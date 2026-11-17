@@ -1,0 +1,54 @@
+# Journal des décisions
+
+> Toute décision qui structure le projet est notée ici : **contexte, options, choix, raison**. Une décision n'est « Validée » que si les 4 membres l'ont discutée. On ne supprime jamais une entrée : si on change d'avis, on ajoute une nouvelle décision qui remplace l'ancienne.
+
+| ID | Sujet | Statut | Date |
+|---|---|---|---|
+| D-001 | Choix du dataset | 🟡 Proposée — en attente de l'enseignant | 17/11/2026 |
+| D-002 | Périmètre temporel | 🟡 Proposée | 17/11/2026 |
+| D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
+| D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
+| D-005 | Version de Python commune | ⚪ À décider en séance 2 | — |
+| D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
+| D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
+| D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
+
+---
+
+### D-001 — Choix du dataset
+- **Contexte** : le sujet exige un dataset multidimensionnel (temporel, spatial, analytique), **validé par l'enseignant**.
+- **Choix proposé** : BAAC — Bases de données annuelles des accidents corporels de la circulation routière (ONISR, data.gouv.fr).
+- **Raisons** : source officielle et ouverte ; les 3 dimensions sont présentes et riches ; les variables catégorielles conviennent à la fouille de motifs ; la série mensuelle se prête à la prévision ; le GPS permet le clustering spatial ; une jointure facile avec l'INSEE donne accès au bonus.
+- **Action** : présenter `docs/dataset.md` à l'enseignant → noter ici sa réponse et la date.
+
+### D-002 — Périmètre temporel
+- **Options** :
+  - A) **2019-2025** (7 ans, 84 mois) ;
+  - B) 2005-2025 (21 ans) avec harmonisation ;
+  - C) une seule année.
+- **Choix proposé** : **A**.
+- **Raisons** : la refonte de 2019 rend les années 2019+ homogènes (même séparateur, mêmes variables, GPS décimal, `vma`, `motor`, `id_vehicule`). On évite aussi la rupture « blessé hospitalisé » de 2018. 84 mois suffisent pour un SARIMA saisonnier. L'option B multiplie les risques d'erreur d'harmonisation pour un gain limité. C est trop court pour la prévision.
+- **Point de vigilance** : 2020 (COVID) est dans la période. Il faudra le traiter et le documenter.
+
+### D-003 — Périmètre géographique
+- **Options** : A) France métropolitaine ; B) France entière (DOM et COM compris).
+- **Choix proposé** : **A** pour la carte et le clustering, avec une mention des DOM dans l'exploration.
+- **Raisons** : environ 6 % des accidents de 2025 sont hors métropole, sur des territoires très éloignés. Ils écraseraient l'échelle des cartes et fausseraient les distances. Les DOM et COM ont aussi des contextes routiers différents.
+
+### D-004 — Organisation du code
+- **Contexte** : le livrable est un **notebook unique** dont les fonctions doivent être visibles (cf. `architecture.md` §3).
+- **Choix proposé** : `src/` comme source de vérité pendant le développement, puis assemblage du notebook final à l'étape 14.
+- **Alternative** : tout écrire directement dans un seul notebook (plus simple, mais source de conflits Git à 4).
+
+### D-005 — Version de Python
+- À constater en séance 2 : version installée chez chacun → choisir la plus ancienne version commune ≥ 3.11.
+
+### D-006 — Date limite et chef d'équipe
+- Le **nom de famille du chef** sert à nommer les livrables (`NOM_notebook.ipynb`…), et c'est lui qui les dépose sur DVLC.
+- Il faut connaître la date de la dernière séance de TP pour recaler le calendrier.
+
+### D-007 — Dashboard : Dash
+- **Raisons** : outil cité par le sujet ; il peut être lancé depuis le `main` du notebook, comme l'exige le sujet ; il réutilise les graphiques Plotly. Streamlit et Power BI ont été écartés (cf. `stack_technique.md`).
+
+### D-008 — Pas de PostgreSQL ni de Git LFS
+- **Raisons** : le volume est gérable par pandas ; on évite l'installation d'un serveur sur 4 machines ; les données brutes sont re-téléchargeables (cf. `stack_technique.md`).

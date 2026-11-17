@@ -51,7 +51,7 @@ Chaque année est découpée en **4 rubriques** (📄 notice) :
 | Table | Grain (1 ligne = …) | Contenu |
 |---|---|---|
 | **CARACTÉRISTIQUES** | 1 accident | Quand, où et dans quelles conditions (date, heure, lumière, météo, collision, commune, GPS) |
-| **LIEUX** | 1 accident (lieu principal) | Type de route, profil, tracé, état de surface, infrastructure, vitesse max autorisée |
+| **LIEUX** | ⚠️ 1 **voie** concernée par l'accident (1 à 5 lignes par accident, cf. ci-dessous) | Type de route, profil, tracé, état de surface, infrastructure, vitesse max autorisée |
 | **VÉHICULES** | 1 véhicule impliqué | Catégorie, obstacle heurté, point de choc, manœuvre, motorisation |
 | **USAGERS** | 1 personne impliquée | Place, catégorie d'usager, **gravité**, sexe, année de naissance, motif du trajet, équipements de sécurité |
 
@@ -62,7 +62,7 @@ Chaque année est découpée en **4 rubriques** (📄 notice) :
                  │ CARACTERISTIQUES │  1 ligne / accident
                  │   PK: Num_Acc    │
                  └────────┬─────────┘
-            1 ── 1        │        1 ── N
+     1 ── N (⚠️ pas 1-1)  │        1 ── N
         ┌─────────────────┼──────────────────┐
 ┌───────▼──────┐                    ┌────────▼────────┐
 │    LIEUX     │                    │    VEHICULES    │  1 ligne / véhicule
@@ -82,7 +82,14 @@ Chaque année est découpée en **4 rubriques** (📄 notice) :
 - `id_vehicule` relie un usager à son véhicule. **Un piéton est rattaché au véhicule qui l'a heurté** (📄 notice).
 - **Avant 2019**, `id_vehicule` n'existe pas : la jointure véhicule ↔ usager se fait sur le couple `(Num_Acc, num_veh)` ✅.
 - \* `id_usager` est absent en 2019 ✅ et présent à partir de 2021 ✅ (2020 🔎 à vérifier).
-- Relation « 1 accident ↔ 1 lieu » : 🔎 **à vérifier** (on contrôlera qu'il n'y a pas de doublons de `Num_Acc` dans LIEUX).
+- ⚠️ **Relation accident ↔ lieux : 1 ↔ N, et non 1 ↔ 1** ✅. La notice parle du « lieu principal », mais en 2025 LIEUX compte **71 116 lignes pour 55 093 accidents** :
+
+  | Lignes LIEUX par accident | 1 | 2 | 3 | 4 | 5 |
+  |---|---|---|---|---|---|
+  | Nombre d'accidents | 39 262 | 15 656 | 159 | 15 | 1 |
+
+  Ce ne sont pas des doublons (0 ligne strictement identique) : un accident à une **intersection** a une ligne **par voie concernée**. Par exemple, l'accident `202500021876` (Marseille) a 5 lignes, une pour chaque rue (Canebière, Libération…). ➡️ **Une jointure naïve CARACTÉRISTIQUES × LIEUX gonfle le nombre d'accidents de 29 %.** Il faudra soit choisir une voie par accident, soit agréger (décision à prendre à l'étape 5). Ce point est 🔎 à vérifier sur les autres années.
+- Intégrité des clés en 2025 ✅ : les 55 093 accidents de CARACTÉRISTIQUES se retrouvent tous dans LIEUX et dans VÉHICULES, sans orphelin.
 - Un véhicule présent dans VÉHICULES mais absent d'USAGERS correspond à un **conducteur en fuite non créé** dans la base (📄 notice : 4 cas en 2025).
 
 > 💡 **Conséquence importante pour nos analyses.** Selon la table choisie, on compte des choses différentes : des accidents (CARACTÉRISTIQUES), des véhicules ou des personnes (USAGERS). Une jointure maladroite **multiplie les lignes**. Par exemple, joindre USAGERS à CARACTÉRISTIQUES puis compter les lignes donne un nombre de *personnes impliquées*, pas un nombre d'accidents. Chaque indicateur devra préciser son **unité de compte**.
@@ -196,16 +203,28 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 | Q7 | **Décimales à virgule** pour lat/long, `lartpc` et `larrout` | 2019+ | Paramétrer le séparateur décimal à la lecture. |
 | Q8 | Zéros de tête incohérents : `jour="5"` mais `mois="05"` (2023+), `mois="3"` (2020) | caract. | Convertir en entiers. |
 | Q9 | Adresse non renseignée (`"N/A"`) : **2 079 accidents en 2025** (3,8 %) | `adr` | Sans gravité : on travaille avec lat/long. |
-| Q10 | Base **brute, non corrigée des erreurs de saisie** (📄 notice) | tout | Contrôles de vraisemblance : coordonnées hors du territoire, âges impossibles, `vma` aberrantes… |
+| Q10 | Base **brute, non corrigée des erreurs de saisie** (📄 notice) | tout | Contrôles de vraisemblance : coordonnées hors du territoire, âges impossibles… |
+| Q11 | **`vma` aberrantes** : 3 accidents à **500 km/h**, d'autres à 1, 2 ou 5 km/h ; 4 250 `-1` (6 %) | LIEUX 2025 | Considérer comme manquantes les valeurs hors de l'ensemble des vitesses réglementaires. |
+| Q12 | **Plusieurs lignes LIEUX par accident** (cf. §3) | LIEUX | Choisir une règle explicite avant toute jointure. |
+| Q13 | Codes sans zéro de tête en 2025 (`catv="7"`) alors que la notice écrit `07` | VÉHICULES | Comparer en **entiers**, jamais en texte. |
 
-**Profil rapide 2025 (table CARACTÉRISTIQUES) ✅ :**
-- **55 094 accidents**, tous avec un `Num_Acc` unique. Aucune latitude ni longitude vide, aucune égale à 0.
-- Dont **3 256 hors de la métropole** (DOM 971-976, COM 977-988).
-- Météo : 80 % « normale », 10 % pluie légère, 2 % pluie forte.
-- Lumière : 66 % en plein jour, 15 % de nuit avec éclairage allumé, 11 % de nuit sans éclairage.
-- Mois : de 3 503 accidents (février) à 5 281 (juin). La saisonnalité est visible.
+**Profil rapide 2025 ✅ :**
 
-🔎 Volumes de LIEUX / VÉHICULES / USAGERS 2025 et unicité de `Num_Acc` dans LIEUX : *à compléter*.
+| Table | Lignes | Grain |
+|---|---|---|
+| CARACTÉRISTIQUES | **55 093** | 1 par accident (`Num_Acc` unique) |
+| LIEUX | **71 116** | 1,29 par accident en moyenne |
+| VÉHICULES | **93 866** | 1,70 véhicule par accident en moyenne |
+
+- **Coordonnées GPS** : aucune latitude ni longitude vide ou égale à 0.
+- **Hors métropole** : **3 256 accidents** (5,9 %), en DOM (971-976) et COM (977-988).
+- **Météo** : 80 % « normale », 10 % pluie légère, 2 % pluie forte.
+- **Lumière** : 66 % en plein jour, 15 % de nuit avec éclairage allumé, 11 % de nuit sans éclairage.
+- **Mois** : de 3 503 accidents (février) à 5 281 (juin). La saisonnalité est visible.
+- **Routes** (lignes LIEUX) : 44 % de voies communales, 39 % de départementales, 7 % d'autoroutes.
+- **Vitesse maximale autorisée** : le plus souvent 50 km/h (44 %), puis 30 km/h (20 %) et 80 km/h (12 %).
+- **Véhicules** : VL 58 %, motos de plus de 125 cm³ 8,5 %, VU 7,4 %, vélos 5,4 %, EDP motorisés (trottinettes) 3,9 %.
+- **Motorisation** : électrique 7,9 %, hybride 4,8 %.
 
 ---
 
