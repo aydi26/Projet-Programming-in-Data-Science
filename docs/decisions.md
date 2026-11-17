@@ -29,6 +29,10 @@
 - **Choix proposé** : **A**.
 - **Raisons** : la refonte de 2019 rend les années 2019+ homogènes (même séparateur, mêmes variables, GPS décimal, `vma`, `motor`, `id_vehicule`). On évite aussi la rupture « blessé hospitalisé » de 2018. 84 mois suffisent pour un SARIMA saisonnier. L'option B multiplie les risques d'erreur d'harmonisation pour un gain limité. C est trop court pour la prévision.
 - **Point de vigilance** : 2020 (COVID) est dans la période. Il faudra le traiter et le documenter.
+- **Option D ajoutée le 17/11 (question de l'équipe : « peut-on mapper 2005-2018 au format 2019+ ? »)** : un **périmètre hybride**.
+  - **2005-2025** pour la **série temporelle** (Q3), avec une harmonisation limitée aux quelques variables nécessaires : date, département, gravité « tué ». Le coût est faible et le gain fort (252 mois).
+  - **2019-2025** pour les motifs fréquents, le clustering spatial et l'EDA détaillée. Ces analyses ont besoin de variables homogènes et d'un GPS complet, qui ne couvre que 4 à 63 % des accidents avant 2018.
+  - Étude complète : `dataset.md` §8. **Option D à discuter en séance 2** face à l'option A.
 
 ### D-003 — Périmètre géographique
 - **Options** : A) France métropolitaine ; B) France entière (DOM et COM compris).

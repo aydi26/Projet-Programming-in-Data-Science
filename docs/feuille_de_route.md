@@ -128,7 +128,7 @@
 - **Connaissances** : support, confiance et lift ; stationnarité, ACF/PACF, SARIMA ; DBSCAN (`eps`, `min_samples`) ; arbres de décision et forêts aléatoires.
 - **Outils** : mlxtend, statsmodels, scikit-learn ; notebooks 05 à 09.
 - **Résultat attendu** : 4 résultats chiffrés et visualisés.
-- **Livrables** : `src/analysis.py`, notebooks 05 à 08.
+- **Livrables** : `src/q1_aggregation.py`, `src/q2_frequent_patterns.py`, `src/q3_forecasting.py`, `src/q4_spatial_clustering.py`, notebooks 05 à 08.
 - **Critère de fin** : chaque requête a son graphique **et une cellule markdown expliquant le calcul et l'interprétation de chaque indicateur** 🎯 (−2 pts par indicateur non décrit).
 
 ## Étape 12 — Évaluation et comparaison

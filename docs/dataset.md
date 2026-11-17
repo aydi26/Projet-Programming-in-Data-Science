@@ -215,6 +215,11 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 | CARACTÉRISTIQUES | **55 093** | 1 par accident (`Num_Acc` unique) |
 | LIEUX | **71 116** | 1,29 par accident en moyenne |
 | VÉHICULES | **93 866** | 1,70 véhicule par accident en moyenne |
+| USAGERS | **126 376** | 2,29 personnes impliquées par accident en moyenne |
+
+- **Gravité** (USAGERS, France entière, DOM et COM compris) : **3 515 tués**, 19 601 blessés hospitalisés, 49 983 blessés légers et 53 277 indemnes. **3 323 accidents mortels** (6,0 % des accidents). ➡️ La classe « mortel » est **rare** : il faudra gérer ce déséquilibre pour la fouille de motifs et le ML.
+- **Usagers** : 74 % de conducteurs, 18 % de passagers, 7 % de piétons. Sexe non renseigné pour 2 220 usagers (1,8 %) ; année de naissance vide pour 2 468 (2,0 %), ce qui est cohérent avec les usagers en fuite.
+- **Intégrité VÉHICULES → USAGERS** : **4 véhicules sans aucun usager**, exactement les 4 conducteurs en fuite annoncés par la notice ✅.
 
 - **Coordonnées GPS** : aucune latitude ni longitude vide ou égale à 0.
 - **Hors métropole** : **3 256 accidents** (5,9 %), en DOM (971-976) et COM (977-988).
@@ -243,7 +248,51 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 
 ---
 
-## 8. Correspondance avec les exigences du projet (proposition à valider)
+## 8. Harmoniser 2005-2018 au format 2019+ : faisabilité
+
+> Étude réalisée à partir des deux notices officielles (2005-2018 du 14/10/2018 et 2005-2025 du 21/10/2026) et de mesures sur les fichiers 2005, 2009, 2015 et 2018 ✅.
+
+**Verdict : c'est possible pour la majorité des variables, mais c'est une *harmonisation* et non une conversion parfaite.** Il y a 5 niveaux de difficulté :
+
+| Niveau | Variables | Règle de passage vers le format 2019+ |
+|---|---|---|
+| **A. Format pur (sans perte)** | séparateur, encodage, `an`, `hrmn`, `lat`/`long`, ordre des colonnes | `an` : 2000 + an. `hrmn` : entier de 1 à 4 chiffres (`5`, `30`, `815`, `1505`) complété à 4 chiffres puis formaté en `HH:MM`. `lat`/`long` : divisés par 100 000. Colonnes lues par nom. |
+| **B. Recodage de codes** | `dep`, `com` | `dep` : `590` → `59`, `201` → `2A`, `202` → `2B`, mais les DOM `971` à `976` restent tels quels (leur dernier chiffre n'est pas un 0 ajouté). `com` = département + commune sur 3 chiffres → code INSEE. 🔎 La règle est à vérifier pour les DOM, dont le code INSEE de commune a une structure différente. |
+| | modalités « non renseigné » | Avant 2019 : cellule vide, `0` ou `.` (📄). Après : `-1`. À unifier. |
+| | `catr`, `infra`, `situ` | Les anciens codes sont un **sous-ensemble** des nouveaux, donc il n'y a pas de recodage. Mais les modalités créées en 2019 (`catr=7` « métropole urbaine », `infra=8` chantier, `situ=6/8`) **n'existent pas avant**. Pour une série longue, il faut les regrouper (par exemple `catr` 7 avec 4). |
+| | `secu` → `secu1` | Ancien code sur 2 chiffres : *équipement* (1 ceinture, 2 casque, 3 enfant, 4 réfléchissant, 9 autre) + *utilisé ?* (1 oui, 2 non, 3 indéterminable). Règle : si utilisé = oui → `secu1` = l'équipement ; si non → `0` ; si indéterminable → `8`. `secu2` et `secu3` → `-1`. **Perte** : les modalités airbag et gants n'existent pas avant 2019. |
+| **C. Clés à fabriquer** | `id_vehicule`, `id_usager` | Absentes avant 2019. On crée une clé synthétique : `Num_Acc` + `num_veh` (+ un rang pour l'usager). |
+| **D. Impossible à reconstruire** | `vma` (vitesse maximale), `motor` (motorisation) | Ces informations n'ont **jamais été collectées** avant 2019, donc il y aura 14 ans de valeurs manquantes. `env1` (proximité d'une école) existe seulement avant 2019 et doit être supprimée. |
+| **E. Ruptures de sens** (aucun mapping ne les corrige) | `grav` = 3 | La définition de « blessé hospitalisé » n'est pas comparable avant et après 2018 (📄 les deux notices). |
+| | trottinettes, rollers | Jusqu'en 2017 : *usager* `catu=4`. En 2018 : *véhicule* `catv=99`. À partir de 2019 : `catv=50/60` (EDP). Il faut un regroupement manuel et le résultat reste approximatif. |
+| | **couverture GPS** | Mesurée ✅ (voir le tableau ci-dessous) |
+
+**Couverture GPS mesurée** (part des accidents dont la latitude et la longitude sont renseignées, non nulles) :
+
+| Année | 2005 | 2009 | 2015 | 2018 | 2025 |
+|---|---|---|---|---|---|
+| Accidents | 87 026 | 74 409 | 58 654 | 57 783 | 55 093 |
+| GPS renseigné | **31 %** | **4 %** | **63 %** | **97 %** | **100 %** |
+
+➡️ Le clustering spatial sur les anciennes années porterait sur un **échantillon très biaisé** : les accidents géolocalisés ne sont pas tirés au hasard. Il faut s'en tenir aux années récentes pour l'analyse spatiale fine.
+
+**Autres pièges de format découverts ✅ :**
+- `caracteristiques_2009.csv` est séparé par des **tabulations** (et non des virgules), avec des fins de ligne Windows.
+- Les accents de ce fichier sont **déjà corrompus à la source**.
+- ➡️ Chaque année doit être lue avec des paramètres **détectés ou vérifiés un par un**. On ne peut pas appliquer une règle unique pour 2005-2018.
+
+**Coût et intérêt selon l'usage :**
+
+| Usage | Variables nécessaires | Coût de l'harmonisation | Gain |
+|---|---|---|---|
+| **Série temporelle** (Q3) : accidents et tués par mois | `Num_Acc`, `an`, `mois`, `dep` + `grav` = 2 | **Faible** (niveaux A et B seulement) | **Fort** : 252 mois au lieu de 84, tendance longue, modèle plus robuste |
+| Agrégations simples (Q1) | lumière, météo, agglomération, route | Moyen | Moyen |
+| Motifs fréquents (Q2) | nombreuses variables catégorielles | Élevé (niveaux B, D et E) | Faible : les modalités ne sont pas homogènes |
+| Clustering spatial (Q4) | `lat` / `long` | — | **Nul ou négatif** (GPS lacunaire avant 2018) |
+
+---
+
+## 9. Correspondance avec les exigences du projet (proposition à valider)
 
 | Exigence du guide | Dimension | Piste avec ce dataset |
 |---|---|---|

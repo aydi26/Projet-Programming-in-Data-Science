@@ -75,6 +75,7 @@ pip install -r requirements.txt
 | [stack_technique.md](docs/stack_technique.md) | Outils retenus et écartés, avec justification |
 | [feuille_de_route.md](docs/feuille_de_route.md) | Les 14 étapes : objectifs, livrables, critères de fin |
 | [organisation_equipe.md](docs/organisation_equipe.md) | Méthode de travail à 4, rôles tournants, calendrier |
+| [repartition.md](docs/repartition.md) | Qui pilote / copilote quel fichier, et quand |
 | [decisions.md](docs/decisions.md) | Journal des décisions |
 | [suivi.md](docs/suivi.md) | Avancement, blocages, checklist de conformité |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Règles Git / GitHub |

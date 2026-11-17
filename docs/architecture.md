@@ -35,7 +35,11 @@ Projet-Programming-in-Data-Science/
 │   ├── data_loading.py        ← téléchargement + lecture des 4 tables
 │   ├── data_cleaning.py       ← valeurs manquantes, types, harmonisation, jointures
 │   ├── feature_engineering.py ← variables dérivées (âge, tranche horaire, jour de semaine…)
-│   ├── analysis.py            ← les 4 requêtes (agrégation, motifs, prévision, clustering)
+│   ├── q1_aggregation.py      ← requête 1 : agrégation
+│   ├── q2_frequent_patterns.py← requête 2 : motifs fréquents
+│   ├── q3_forecasting.py      ← requête 3 : prévision temporelle
+│   ├── q4_spatial_clustering.py ← requête 4 : clustering spatial
+│   │                            (1 fichier par requête = pas de conflit Git entre binômes)
 │   ├── modeling.py            ← entraînement des modèles ML (optionnel)
 │   ├── evaluation.py          ← métriques et comparaison des modèles
 │   └── visualization.py       ← fonctions de graphiques réutilisées par les notebooks et le dashboard
