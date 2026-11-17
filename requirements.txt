@@ -1,0 +1,27 @@
+# Dépendances du projet — les versions seront figées (==) en séance 2,
+# une fois que les 4 membres auront installé le même environnement.
+# Chaque bibliothèque est justifiée dans docs/stack_technique.md.
+
+# Manipulation de données
+pandas
+numpy
+pyarrow            # lecture/écriture Parquet (données intermédiaires)
+
+# Visualisation
+matplotlib
+seaborn
+plotly
+
+# Requêtes du projet
+mlxtend            # Q2 — motifs fréquents (Apriori / FP-Growth)
+statsmodels        # Q3 — prévision (SARIMA)
+scikit-learn       # Q4 — clustering spatial (DBSCAN) + ML éventuel
+
+# Restitution
+dash               # tableau de bord (exigé/recommandé par le guide)
+
+# Environnement de travail
+jupyterlab
+nbdime             # diff/merge lisible des notebooks dans Git
+pytest             # tests
+pyyaml             # lecture de config/config.yaml

@@ -1,0 +1,47 @@
+# =====================================================================
+# .gitignore — Projet Accidents de la route en France (BAAC / ONISR)
+# Règle d'or : on versionne le CODE, la DOC et les RÉSULTATS LÉGERS,
+# jamais les données brutes volumineuses ni les fichiers personnels.
+# =====================================================================
+
+# --- Données ----------------------------------------------------------
+# Les CSV bruts (~600 Mo pour 2005-2025) se re-téléchargent depuis
+# data.gouv.fr : on ne les versionne pas. Les .gitkeep gardent les dossiers.
+data/raw/*
+data/processed/*
+data/external/*
+!data/*/.gitkeep
+!data/*/README.md
+# data/final/ est versionné SI les fichiers restent < 50 Mo (cf. CONTRIBUTING.md)
+
+# --- Modèles entraînés --------------------------------------------------
+models/*
+!models/.gitkeep
+
+# --- Python -----------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# --- Environnements virtuels -----------------------------------------
+.venv/
+venv/
+env/
+
+# --- Secrets / configuration locale ----------------------------------
+.env
+config/*.local.yaml
+
+# --- IDE / Système ----------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Divers -----------------------------------------------------------
+*.log
+*.tmp
+~$*

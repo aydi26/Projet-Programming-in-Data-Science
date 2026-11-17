@@ -1,0 +1,238 @@
+# Étude du dataset — Accidents corporels de la circulation routière (BAAC)
+
+> Document de référence de l'équipe. Tout ce qui est marqué **✅ vérifié** a été constaté directement sur les fichiers téléchargés le **17/11/2026**. Ce qui est marqué **📄 notice** provient de la notice officielle. Ce qui est marqué **🔎 à vérifier** sera contrôlé à l'étape 3 (exploration initiale).
+
+---
+
+## 1. Provenance officielle
+
+| | |
+|---|---|
+| **Producteur** | ONISR — Observatoire national interministériel de la sécurité routière |
+| **Diffuseur** | Ministère de l'Intérieur, sur **data.gouv.fr** |
+| **Page** | [Bases de données annuelles des accidents corporels de la circulation routière — Années de 2005 à 2025](https://www.data.gouv.fr/fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/) |
+| **API (métadonnées)** | `https://www.data.gouv.fr/api/1/datasets/53698f4ca3a729239d2036df/` |
+| **Licence** | Licence Ouverte / Open Licence (Etalab) : réutilisation libre avec citation de la source ✅ |
+| **Dernière mise à jour** | 30/10/2026 (ajout de l'année 2025) ✅ |
+| **Notice de référence** | « Description des bases de données annuelles… Années de 2005 à 2025 », ONISR, 21/10/2026 ✅ |
+
+**Origine des données (📄 notice).** Pour chaque accident corporel, l'unité des forces de l'ordre (police, gendarmerie…) intervenue sur place remplit un **Bulletin d'Analyse d'Accident Corporel (BAAC)**. L'ensemble de ces bulletins forme le *fichier national BAAC*. La base open data en est un **extrait annuel, partiellement anonymisé** (avis CADA du 2 janvier 2012).
+
+**Définitions officielles (📄 notice), indispensables pour interpréter les indicateurs :**
+- **Accident corporel** : il survient sur une voie ouverte à la circulation publique, implique au moins un véhicule et fait au moins une victime ayant nécessité des soins.
+- **Tué** : personne décédée sur le coup ou dans les **30 jours** qui suivent l'accident.
+- **Blessé hospitalisé** : victime hospitalisée **plus de 24 h**.
+- **Blessé léger** : victime soignée, mais pas hospitalisée plus de 24 h.
+- **Indemne** : personne impliquée qui n'a besoin d'aucun soin.
+
+➡️ Les **accidents purement matériels ne figurent pas** dans la base.
+
+---
+
+## 2. Années disponibles
+
+| Période | Contenu | Remarque |
+|---|---|---|
+| **2005 → 2025** | 4 fichiers CSV par an | 21 années ✅ |
+| 2009 → 2025 | Fichier complémentaire « véhicules immatriculés » | Âge du véhicule, code CNIT, motorisation ✅ |
+| 2005-2010 et 2006-2011 | Anciennes bases **agrégées** | Obsolètes : remplacées par les bases annuelles, **à ignorer** |
+
+**Couverture géographique (📄 notice) :**
+- France métropolitaine ;
+- DOM (Guadeloupe, Martinique, Guyane, La Réunion, et Mayotte depuis 2012) ;
+- autres territoires d'outre-mer (Saint-Pierre-et-Miquelon, Saint-Barthélemy, Saint-Martin, Wallis-et-Futuna, Polynésie, Nouvelle-Calédonie) **seulement depuis 2019**.
+
+---
+
+## 3. Structure : 4 tables reliées
+
+Chaque année est découpée en **4 rubriques** (📄 notice) :
+
+| Table | Grain (1 ligne = …) | Contenu |
+|---|---|---|
+| **CARACTÉRISTIQUES** | 1 accident | Quand, où et dans quelles conditions (date, heure, lumière, météo, collision, commune, GPS) |
+| **LIEUX** | 1 accident (lieu principal) | Type de route, profil, tracé, état de surface, infrastructure, vitesse max autorisée |
+| **VÉHICULES** | 1 véhicule impliqué | Catégorie, obstacle heurté, point de choc, manœuvre, motorisation |
+| **USAGERS** | 1 personne impliquée | Place, catégorie d'usager, **gravité**, sexe, année de naissance, motif du trajet, équipements de sécurité |
+
+### Relations (modèle en étoile autour de l'accident)
+
+```
+                 ┌──────────────────┐
+                 │ CARACTERISTIQUES │  1 ligne / accident
+                 │   PK: Num_Acc    │
+                 └────────┬─────────┘
+            1 ── 1        │        1 ── N
+        ┌─────────────────┼──────────────────┐
+┌───────▼──────┐                    ┌────────▼────────┐
+│    LIEUX     │                    │    VEHICULES    │  1 ligne / véhicule
+│ FK: Num_Acc  │                    │  FK: Num_Acc    │
+└──────────────┘                    │  PK: id_vehicule│
+                                    └────────┬────────┘
+                                             │ 1 ── N
+                                    ┌────────▼────────┐
+                                    │     USAGERS     │  1 ligne / usager
+                                    │  FK: Num_Acc    │
+                                    │  FK: id_vehicule│
+                                    │  PK: id_usager* │
+                                    └─────────────────┘
+```
+
+- `Num_Acc` relie les 4 tables (📄 notice ✅).
+- `id_vehicule` relie un usager à son véhicule. **Un piéton est rattaché au véhicule qui l'a heurté** (📄 notice).
+- **Avant 2019**, `id_vehicule` n'existe pas : la jointure véhicule ↔ usager se fait sur le couple `(Num_Acc, num_veh)` ✅.
+- \* `id_usager` est absent en 2019 ✅ et présent à partir de 2021 ✅ (2020 🔎 à vérifier).
+- Relation « 1 accident ↔ 1 lieu » : 🔎 **à vérifier** (on contrôlera qu'il n'y a pas de doublons de `Num_Acc` dans LIEUX).
+- Un véhicule présent dans VÉHICULES mais absent d'USAGERS correspond à un **conducteur en fuite non créé** dans la base (📄 notice : 4 cas en 2025).
+
+> 💡 **Conséquence importante pour nos analyses.** Selon la table choisie, on compte des choses différentes : des accidents (CARACTÉRISTIQUES), des véhicules ou des personnes (USAGERS). Une jointure maladroite **multiplie les lignes**. Par exemple, joindre USAGERS à CARACTÉRISTIQUES puis compter les lignes donne un nombre de *personnes impliquées*, pas un nombre d'accidents. Chaque indicateur devra préciser son **unité de compte**.
+
+---
+
+## 4. Formats des fichiers ✅ (constatés sur les fichiers réels)
+
+Il y a une **rupture majeure en 2019** : la base a été refondue.
+
+| Aspect | 2005 → 2018 | 2019 → 2025 |
+|---|---|---|
+| Séparateur | `,` | `;` |
+| Guillemets | aucun | tous les champs entre `"` |
+| Encodage | Latin-1 / ISO-8859-1 (caract. 2018) | UTF-8 (fichiers ASCII purs pour certaines tables) |
+| Année `an` | 2 chiffres (`18`, `5` pour 2005) | 4 chiffres (`2025`) |
+| Heure `hrmn` | entier `1505` | texte `"15:05"` |
+| Latitude / longitude | entiers ×100 000 (`5055737` = 50,55737) | décimaux **à virgule** (`"48,8962100"`) |
+| Département `dep` | 3 caractères (`590` = Nord, 59) | code INSEE (`"59"`, `"2A"`, `"971"`) |
+| Commune `com` | 3 chiffres (sans le département) | code INSEE à 5 caractères (`"93053"`) |
+| Colonne `gps` | présente (zone géographique) | supprimée |
+| Équipements de sécurité | `secu` (1 code à 2 chiffres) | `secu1`, `secu2`, `secu3` |
+| Nouvelles variables | — | `id_vehicule`, `vma`, `motor` (+ `id_usager` dès 2021) |
+| Variable supprimée | `env1` (lieux) | — |
+| Ordre des colonnes | différent | différent → **lire par nom, jamais par position** |
+
+**Nommage des fichiers incohérent ✅** : `caracteristiques_2016.csv`, `caracteristiques-2019.csv`, `carcteristiques-2021.csv` (*sic*, faute de frappe), `caract-2023.csv`… ➡️ Les URLs exactes seront listées dans la configuration plutôt que reconstruites.
+
+**Volume :** entre 3 et 14 Mo par fichier, **~600 Mo** au total pour 2005-2025 ✅. C'est largement manipulable en mémoire avec pandas.
+
+---
+
+## 5. Dictionnaire des variables (format 2019+)
+
+Les codes complets de chaque modalité sont dans la notice officielle (§ « Liste complète des champs »). Ci-dessous : leur signification et leur intérêt pour le projet.
+
+### 5.1 CARACTÉRISTIQUES (15 colonnes)
+
+| Variable | Signification | Type | Dimension |
+|---|---|---|---|
+| `Num_Acc` | Identifiant de l'accident (année + n° d'ordre) | clé | — |
+| `jour`, `mois`, `an` | Date | entier | ⏱ temporelle |
+| `hrmn` | Heure et minute (`HH:MM`) | texte | ⏱ temporelle |
+| `lum` | Luminosité : 1 plein jour, 2 crépuscule/aube, 3 nuit sans éclairage, 4 nuit éclairage éteint, 5 nuit éclairage allumé | catégorielle | 📊 analytique |
+| `dep` | Département (code INSEE) | catégorielle | 🌍 spatiale |
+| `com` | Commune (code INSEE) | catégorielle | 🌍 spatiale |
+| `agg` | 1 hors agglomération / 2 en agglomération | catégorielle | 📊 / 🌍 |
+| `int` | Type d'intersection (hors intersection, X, T, Y, giratoire, place, passage à niveau…) | catégorielle | 📊 |
+| `atm` | Météo : 1 normale, 2 pluie légère, 3 pluie forte, 4 neige/grêle, 5 brouillard, 6 vent fort, 7 éblouissant, 8 couvert, 9 autre | catégorielle | 📊 |
+| `col` | Type de collision : frontale, par l'arrière, par le côté, en chaîne, multiple, autre, sans collision | catégorielle | 📊 |
+| `adr` | Adresse postale (texte libre, renseignée surtout en agglomération) | texte | 🌍 |
+| `lat`, `long` | Coordonnées GPS (WGS84) | décimal | 🌍 spatiale |
+
+### 5.2 LIEUX (18 colonnes)
+
+| Variable | Signification |
+|---|---|
+| `catr` | Catégorie de route : autoroute, nationale, départementale, communale, hors réseau public, parking, métropole urbaine, autre |
+| `voie`, `v1`, `v2` | Numéro de la route et ses indices |
+| `circ` | Régime de circulation : sens unique, bidirectionnelle, chaussées séparées, voies à affectation variable |
+| `nbv` | Nombre de voies |
+| `vosp` | Voie réservée : piste cyclable, bande cyclable, voie réservée |
+| `prof` | Profil : plat, pente, sommet de côte, bas de côte |
+| `pr`, `pr1` | Point de repère (borne) et distance à ce point en mètres |
+| `plan` | Tracé : rectiligne, courbe à gauche, courbe à droite, en S |
+| `lartpc`, `larrout` | Largeur du terre-plein central et de la chaussée (en m) |
+| `surf` | État de la surface : normale, mouillée, flaques, inondée, enneigée, boue, verglacée, corps gras |
+| `infra` | Infrastructure : tunnel, pont, bretelle, voie ferrée, carrefour aménagé, zone piétonne, péage, chantier |
+| `situ` | Situation : chaussée, bande d'arrêt d'urgence, accotement, trottoir, piste cyclable… |
+| `vma` | Vitesse maximale autorisée (km/h) |
+
+### 5.3 VÉHICULES (11 colonnes)
+
+| Variable | Signification |
+|---|---|
+| `id_vehicule`, `num_veh` | Identifiant numérique du véhicule et code alphanumérique (`A01`, `B01`…) |
+| `senc` | Sens de circulation |
+| `catv` | Catégorie de véhicule (~40 codes : vélo, VL, VU, PL, motos par cylindrée, EDP, VAE…). Plusieurs codes sont **inutilisés depuis 2006** |
+| `obs` / `obsm` | Obstacle fixe heurté (arbre, glissière, poteau…) / obstacle mobile (piéton, véhicule, animal) |
+| `choc` | Point de choc initial |
+| `manv` | Manœuvre principale avant l'accident (26 modalités) |
+| `motor` | Motorisation : hydrocarbures, hybride, électrique, hydrogène, humaine |
+| `occutc` | Nombre d'occupants (transport en commun uniquement) |
+
+### 5.4 USAGERS (16 colonnes)
+
+| Variable | Signification |
+|---|---|
+| `id_usager`, `id_vehicule`, `num_veh` | Identifiants |
+| `place` | Place dans le véhicule (10 = piéton) |
+| `catu` | 1 conducteur, 2 passager, 3 piéton |
+| **`grav`** | **1 indemne, 2 tué, 3 blessé hospitalisé, 4 blessé léger**. C'est la variable cible naturelle. ⚠️ Les codes ne sont **pas ordonnés** par gravité |
+| `sexe` | 1 masculin, 2 féminin |
+| `an_nais` | Année de naissance. L'âge se déduit avec `an − an_nais` |
+| `trajet` | Motif : domicile-travail, domicile-école, courses, professionnel, loisirs |
+| `secu1..3` | Équipements utilisés : ceinture, casque, dispositif enfant, gilet, airbag, gants… |
+| `locp`, `actp`, `etatp` | Piéton : localisation, action, seul ou en groupe |
+
+---
+
+## 6. Problèmes de qualité constatés ✅
+
+| # | Problème | Où | Conséquence / traitement envisagé |
+|---|---|---|---|
+| Q1 | **Plusieurs codes pour « non renseigné »** : `-1`, `" -1"` (avec une espace), `0`, `.`, `""`, `"N/A"` | toutes tables | Les convertir en valeurs manquantes **variable par variable**. Attention : pour certaines variables, `0` est une vraie modalité (`vosp`, `infra`, `obs`…). |
+| Q2 | Identifiants avec **espaces insécables** comme séparateurs de milliers : `"138 306 524"` | `id_vehicule`, `id_usager` | Retirer les espaces avant toute jointure, sinon les clés ne correspondent pas. |
+| Q3 | **Retour à la ligne dans un nom de colonne** : `"id_vehicule\n"` | `vehicules-2025.csv` | Nettoyer systématiquement les noms de colonnes après lecture. |
+| Q4 | **Clé renommée** : `Accident_Id` au lieu de `Num_Acc` | `carcteristiques-2022.csv` | Renommer avant de concaténer les années. |
+| Q5 | **`;` à l'intérieur d'une adresse** (`"D15 ; PK 029.200"`) : 3 lignes en 2025 | `caract-2025.csv` | Sans risque avec un vrai lecteur CSV (champs entre guillemets), mais il **ne faut jamais découper les lignes à la main**. |
+| Q6 | **Ligne vide finale** | `caract-2025.csv` | À supprimer à la lecture. |
+| Q7 | **Décimales à virgule** pour lat/long, `lartpc` et `larrout` | 2019+ | Paramétrer le séparateur décimal à la lecture. |
+| Q8 | Zéros de tête incohérents : `jour="5"` mais `mois="05"` (2023+), `mois="3"` (2020) | caract. | Convertir en entiers. |
+| Q9 | Adresse non renseignée (`"N/A"`) : **2 079 accidents en 2025** (3,8 %) | `adr` | Sans gravité : on travaille avec lat/long. |
+| Q10 | Base **brute, non corrigée des erreurs de saisie** (📄 notice) | tout | Contrôles de vraisemblance : coordonnées hors du territoire, âges impossibles, `vma` aberrantes… |
+
+**Profil rapide 2025 (table CARACTÉRISTIQUES) ✅ :**
+- **55 094 accidents**, tous avec un `Num_Acc` unique. Aucune latitude ni longitude vide, aucune égale à 0.
+- Dont **3 256 hors de la métropole** (DOM 971-976, COM 977-988).
+- Météo : 80 % « normale », 10 % pluie légère, 2 % pluie forte.
+- Lumière : 66 % en plein jour, 15 % de nuit avec éclairage allumé, 11 % de nuit sans éclairage.
+- Mois : de 3 503 accidents (février) à 5 281 (juin). La saisonnalité est visible.
+
+🔎 Volumes de LIEUX / VÉHICULES / USAGERS 2025 et unicité de `Num_Acc` dans LIEUX : *à compléter*.
+
+---
+
+## 7. Limites et précautions d'exploitation
+
+1. **Rupture de comparabilité de « blessé hospitalisé » à partir de 2018** (📄 notice, avertissement en rouge). La saisie par les forces de l'ordre a changé, et l'indicateur n'est plus labellisé depuis 2019. ➡️ Ne pas comparer le nombre de blessés hospitalisés avant et après 2018.
+2. **Usagers en fuite ajoutés à partir de 2021** (📄 notice) : sexe, âge, voire gravité manquants pour eux. ➡️ Il y a une hausse artificielle des valeurs manquantes à partir de 2021.
+3. **Refonte de 2019** : formats, variables et modalités changent (cf. §4). Fusionner 2005-2018 avec 2019+ demande un travail d'harmonisation important et risqué.
+4. **Effet COVID-19 en 2020** : confinements et baisse du trafic. ➡️ Il y a une **rupture dans la série temporelle**, à traiter explicitement dans la prévision (variable indicatrice, exclusion ou commentaire).
+5. **Géolocalisation de précision variable** (📄 notice) : « a minima seule la commune est fournie ». ➡️ Le clustering spatial doit filtrer les coordonnées incohérentes, par exemple un point situé hors de son département.
+6. **Périmètre territorial** : mélanger la métropole et l'outre-mer fausse les cartes et les distances. ➡️ La métropole est recommandée pour la carte et le clustering.
+7. **Pas de données d'exposition** : la base ne contient pas de trafic ni de kilomètres parcourus. Un département a plus d'accidents *parce qu'il a plus d'habitants ou de trafic*. ➡️ Il faut **normaliser** les comptages, par exemple avec la population INSEE (c'est le dataset externe bonus).
+8. **Données sensibles anonymisées** (avis CADA) : certaines informations sur le comportement (alcool, stupéfiants…) **ne sont pas publiées**. On ne peut pas les étudier.
+9. **Biais de déclaration** : seuls les accidents ayant donné lieu à un BAAC par les forces de l'ordre sont présents. Les accidents légers non déclarés sont absents.
+10. **Indicateurs labellisés** : l'ONISR publie des indicateurs officiels. Nos chiffres devront être cohérents avec eux ; c'est un bon test de validation.
+
+---
+
+## 8. Correspondance avec les exigences du projet (proposition à valider)
+
+| Exigence du guide | Dimension | Piste avec ce dataset |
+|---|---|---|
+| Dataset multidimensionnel | ⏱ + 🌍 + 📊 | ✅ date/heure + lat/long/département + ~60 variables descriptives |
+| Requête d'agrégation (1 pt) | 📊 | Ex. nombre de tués par catégorie de route et par luminosité ; départements les plus touchés |
+| Motifs fréquents (2 pts) | 📊 | Apriori / FP-Growth sur les conditions d'un accident (lumière, météo, surface, route, agglomération, catégorie de véhicule) ➜ règles associées aux accidents mortels |
+| Requête temporelle (2 pts) | ⏱ | Série mensuelle des accidents ➜ prévision SARIMA (avec traitement de la rupture COVID) |
+| Requête spatiale (2 pts) | 🌍 | Clustering DBSCAN sur lat/long ➜ zones de concentration (« points noirs ») |
+| Dataset externe (+1 pt) | 🌍 | Population INSEE par département ➜ taux d'accidents pour 100 000 habitants |
+
+Ces choix seront **discutés et validés en équipe** (cf. `docs/decisions.md`) **et par l'enseignant** (validation obligatoire du dataset, selon le guide).

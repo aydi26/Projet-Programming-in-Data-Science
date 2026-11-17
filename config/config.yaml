@@ -1,0 +1,62 @@
+# =====================================================================
+# Configuration centrale du projet.
+# Principe : aucun chemin, aucune année, aucun paramètre "en dur" dans le
+# code — tout se lit ici. Changer une valeur = un seul endroit à modifier.
+# Les valeurs marquées [À VALIDER] sont des propositions à trancher en équipe.
+# =====================================================================
+
+project:
+  name: "Accidents corporels de la circulation routière en France"
+  dataset_name: "BAAC — Bases de données annuelles des accidents corporels (ONISR)"
+  team:
+    - "Richard"
+    - "Clément"
+    - "Adrian"
+    - "Oussama"
+  leader: ""               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
+
+source:
+  provider: "Ministère de l'Intérieur / ONISR — data.gouv.fr"
+  dataset_api: "https://www.data.gouv.fr/api/1/datasets/53698f4ca3a729239d2036df/"
+  dataset_page: "https://www.data.gouv.fr/fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/"
+  license: "Licence Ouverte / Open Licence (Etalab)"
+  tables: ["caracteristiques", "lieux", "vehicules", "usagers"]
+  join_keys:
+    accident: "Num_Acc"
+    vehicule: "id_vehicule"
+
+scope:
+  years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # [À VALIDER] cf. docs/decisions.md D-002
+  territory: "metropole"                              # [À VALIDER] metropole | france_entiere
+
+paths:
+  raw: "data/raw"
+  processed: "data/processed"
+  final: "data/final"
+  external: "data/external"
+  figures: "reports/figures"
+  models: "models"
+
+csv_format:                   # vérifié sur les fichiers réels (cf. docs/dataset.md §4)
+  "2005-2018": { sep: ",", encoding: "latin-1", decimal: "." }
+  "2019-2025": { sep: ";", encoding: "utf-8",   decimal: "," }
+
+missing_values:               # codes "non renseigné" observés / documentés
+  - -1
+  - " -1"
+  - "N/A"
+  - ""
+  - "."
+
+analysis:                     # paramètres des 4 requêtes — à régler pendant l'EDA
+  pattern_mining:
+    min_support: null
+    min_confidence: null
+  forecasting:
+    frequency: "M"            # série mensuelle
+    horizon: 12
+  spatial_clustering:
+    eps_km: null
+    min_samples: null
+
+random_seed: 42

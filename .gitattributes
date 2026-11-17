@@ -1,0 +1,14 @@
+# Normalisation des fins de ligne : évite les faux conflits Windows/Mac/Linux
+* text=auto eol=lf
+
+# Fichiers binaires : jamais de fusion ligne à ligne
+*.pdf    binary
+*.png    binary
+*.jpg    binary
+*.parquet binary
+*.pkl    binary
+*.joblib binary
+*.pptx   binary
+
+# Notebooks : texte JSON, mais les conflits se résolvent avec nbdime (cf. CONTRIBUTING.md)
+*.ipynb  text eol=lf
