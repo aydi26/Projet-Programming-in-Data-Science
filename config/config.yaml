@@ -24,9 +24,49 @@ source:
   join_keys:
     accident: "Num_Acc"
     vehicule: "id_vehicule"
+  # URLs officielles des 28 fichiers du périmètre (7 années x 4 tables), ~223 Mo au total.
+  # Extraites de l'API data.gouv.fr le 18/11/2026 ; les 28 en-têtes ont été vérifiés.
+  # Les noms officiels sont incohérents (caract-, carcteristiques-, ...) : data_loading.py
+  # les enregistre localement sous un nom uniforme "<table>_<année>.csv".
+  files:
+    2025:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141517/caract-2025.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141502/lieux-2025.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141410/vehicules-2025.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/20261030-141441/usagers-2025.csv"
+    2024:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024/20251021-115900/caract-2024.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024/20251021-115812/lieux-2024.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024/20251107-100240/vehicules-2024.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2024/20251021-115506/usagers-2024.csv"
+    2023:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2023/20241028-103125/caract-2023.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2023/20241023-153219/lieux-2023.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2023/20241023-153253/vehicules-2023.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2023/20241023-153328/usagers-2023.csv"
+    2022:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2021/20231005-093927/carcteristiques-2022.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2021/20231005-094112/lieux-2022.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2021/20231005-094147/vehicules-2022.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2021/20231005-094229/usagers-2022.csv"
+    2021:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2020/20221024-113743/carcteristiques-2021.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2020/20221024-113901/lieux-2021.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2020/20221024-113925/vehicules-2021.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2022/20231009-140337/usagers-2021.csv"
+    2020:
+      caracteristiques:  "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2019/20211110-111202/caracteristiques-2020.csv"
+      lieux:             "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2019/20211110-111603/lieux-2020.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2019/20211110-111722/vehicules-2020.csv"
+      usagers:           "https://static.data.gouv.fr/resources/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2019/20211110-111817/usagers-2020.csv"
+    2019:
+      caracteristiques:  "https://static.data.gouv.fr/resources/base-de-donnees-accidents-corporels-de-la-circulation/20201105-104400/caracteristiques-2019.csv"
+      lieux:             "https://static.data.gouv.fr/resources/base-de-donnees-accidents-corporels-de-la-circulation/20201105-104338/lieux-2019.csv"
+      vehicules:         "https://static.data.gouv.fr/resources/base-de-donnees-accidents-corporels-de-la-circulation/20201105-104310/vehicules-2019.csv"
+      usagers:           "https://static.data.gouv.fr/resources/base-de-donnees-accidents-corporels-de-la-circulation/20201105-104232/usagers-2019.csv"
 
 scope:
-  years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # [À VALIDER] cf. docs/decisions.md D-002
+  years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # ✅ validé le 18/11/2026 (D-002, option A)
   territory: "metropole"                              # [À VALIDER] metropole | france_entiere
 
 paths:
@@ -37,9 +77,10 @@ paths:
   figures: "reports/figures"
   models: "models"
 
-csv_format:                   # vérifié sur les fichiers réels (cf. docs/dataset.md §4)
-  "2005-2018": { sep: ",", encoding: "latin-1", decimal: "." }
-  "2019-2025": { sep: ";", encoding: "utf-8",   decimal: "," }
+csv_format:                   # vérifié sur les 28 fichiers 2019-2025 (cf. docs/dataset.md §4)
+  sep: ";"
+  encoding: "utf-8"
+  decimal: ","                # lat, long, lartpc, larrout
 
 missing_values:               # codes "non renseigné" observés / documentés
   - -1

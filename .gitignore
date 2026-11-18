@@ -5,7 +5,7 @@
 # =====================================================================
 
 # --- Données ----------------------------------------------------------
-# Les CSV bruts (~600 Mo pour 2005-2025) se re-téléchargent depuis
+# Les CSV bruts (~223 Mo pour 2019-2025) se re-téléchargent depuis
 # data.gouv.fr : on ne les versionne pas. Les .gitkeep gardent les dossiers.
 data/raw/*
 data/processed/*

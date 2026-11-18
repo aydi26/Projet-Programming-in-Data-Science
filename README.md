@@ -20,6 +20,8 @@
 
 **BAAC — Bases de données annuelles des accidents corporels de la circulation routière** (ONISR / Ministère de l'Intérieur), publiées sur [data.gouv.fr](https://www.data.gouv.fr/fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/) sous Licence Ouverte Etalab.
 
+**Périmètre étudié : 2019 à 2025** (7 années, 28 fichiers, ~223 Mo). Le choix est justifié dans [D-002](docs/decisions.md).
+
 - ⏱ **Temporel** : date et heure de chaque accident
 - 🌍 **Spatial** : département, commune, coordonnées GPS
 - 📊 **Analytique** : conditions (lumière, météo, route), véhicules, usagers et gravité

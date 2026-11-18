@@ -125,7 +125,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 |---|---|---|---|---|
 | 17-19/11 | Clément (+ Richard) | Dépôt : protection de `main`, labels, tableau Projects, une issue par tâche de ce document | — | tout le monde (branches et PR) |
 | 17-19/11 | Adrian (+ Oussama) | Versions de Python des 4 → D-005 → `requirements.txt` figé → installation **testée chez les 4** | — | tout le code |
-| 17-19/11 | Oussama (+ Adrian) | `config.yaml` : URLs exactes des fichiers selon le périmètre choisi (D-002) | décision D-002 | `data_loading.py` |
+| ✅ 18/11 | Oussama (+ Adrian) | `config.yaml` : les 28 URLs 2019-2025 sont **renseignées** (D-002 validée). Reste à relire en PR | — | `data_loading.py` |
 | Prochain TP | Richard (+ Clément) | Présentation du dataset à l'enseignant → réponse notée dans D-001 | — | 🚦 **porte J1** |
 | 20-23/11 | Richard (+ Clément) | `data_loading.py` : téléchargement et lecture des 4 tables | config, requirements | S2 |
 

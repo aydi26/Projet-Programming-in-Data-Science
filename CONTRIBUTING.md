@@ -148,7 +148,7 @@ nbdime config-git --enable --global
 
 | Type de fichier | Versionné ? | Comment |
 |---|---|---|
-| CSV bruts data.gouv.fr (~600 Mo) | ❌ | Re-téléchargés par une fonction de `src/data_loading.py` (URLs dans `config.yaml`). |
+| CSV bruts data.gouv.fr (~223 Mo pour 2019-2025) | ❌ | Re-téléchargés par une fonction de `src/data_loading.py` (URLs dans `config.yaml`). |
 | Données intermédiaires (`data/processed/`) | ❌ | Régénérées par le pipeline (Parquet). |
 | Données finales agrégées (`data/final/`) | ✅ si < 50 Mo | Nécessaires au dashboard et à la démo. |
 | Données externes (INSEE…) | ❌ | Téléchargées ; la source est documentée dans `docs/dataset.md`. |
