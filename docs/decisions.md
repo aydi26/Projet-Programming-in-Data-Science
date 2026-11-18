@@ -8,7 +8,7 @@
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
-| D-005 | Version de Python commune | ⚪ À décider en séance 2 | — |
+| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Richard, Clément et Oussama | 18/11/2026 |
 | D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
 | D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
@@ -50,7 +50,25 @@
 - **Alternative** : tout écrire directement dans un seul notebook (plus simple, mais source de conflits Git à 4).
 
 ### D-005 — Version de Python
-- À constater en séance 2 : version installée chez chacun → choisir la plus ancienne version commune ≥ 3.11.
+- **Règle initiale** : constater la version installée chez chacun → choisir la plus ancienne version commune ≥ 3.11.
+- **Mesures du 17/11/2026, re-vérifiées le 18/11/2026** après la validation de D-002 (étape 2, pilote Adrian, copilote Oussama) :
+
+  | Membre | Version de Python | Tests d'environnement |
+  |---|---|---|
+  | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
+  | Richard | 🔎 à relever | — |
+  | Clément | 🔎 à relever | — |
+  | Oussama | 🔎 à relever | — |
+
+- **Jeu de versions figé** : `requirements.txt` contient désormais 15 versions en `==`, résolues ensemble et vérifiées par les 14 tests de `tests/test_environment.py` (lecture BAAC 2019+, Parquet, Apriori, SARIMAX, DBSCAN haversine, Dash, config, et import des modules de `src/`).
+- ⚠️ **Le plancher réel est Python 3.12, pas 3.11** : `numpy 2.5.5` déclare `Requires-Python >= 3.12`. La règle initiale « ≥ 3.11 » est donc inapplicable en l'état.
+  - **Option A** : tout le monde passe à **3.12 ou plus** → on garde le jeu de versions tel qu'il est testé. *Recommandée.*
+  - **Option B** : si un membre est bloqué en 3.11, il faut abaisser `numpy` (et probablement `pandas`, qui en dépend), puis **refaire tourner les tests** et re-figer.
+- **Décision restante** : les 3 autres membres relèvent leur version avec `python --version` et lancent `pytest tests/test_environment.py -v`. L'option est tranchée en séance 2.
+- **Deux problèmes rencontrés et traités** (détail en commentaire dans `requirements.txt` et dans la section « Problèmes connus » du README) :
+  1. **Pré-release involontaire** : `formulaic` (dépendance de `statsmodels`) déclare `wrapt>=1.17.0rc1` pour Python ≥ 3.13. Cette borne étant une pré-release, PEP 440 autorise pip à installer des pré-releases : on obtenait `wrapt 2.6.0.dev1`, une version de développement, dans un environnement censé être reproductible. ➡️ `wrapt==2.5.2` est figé explicitement.
+  2. **Limite Windows des chemins (260 caractères)** : le fichier le plus profond installé par JupyterLab fait 155 caractères ; avec le dossier de projet actuel (94 caractères), un `.venv` dans le projet atteint **256 caractères, soit 4 de marge**. ➡️ Un membre dont le chemin est un peu plus long **ne pourra pas installer** sans activer `LongPathsEnabled` ou cloner plus près de la racine. À vérifier chez chacun.
+- **Conséquence pour Q4 et le dashboard** (à signaler à Clément et Oussama) : `plotly 7.1.0` a **supprimé** `px.scatter_mapbox`. Les cartes doivent utiliser `px.scatter_map()` / `px.density_map()`.
 
 ### D-006 — Date limite et chef d'équipe
 - Le **nom de famille du chef** sert à nommer les livrables (`NOM_notebook.ipynb`…), et c'est lui qui les dépose sur DVLC.

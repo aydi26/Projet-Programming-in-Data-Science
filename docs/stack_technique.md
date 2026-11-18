@@ -39,3 +39,25 @@ Pour éviter le classique « ça marche sur ma machine » :
 2. un **environnement virtuel `.venv`** par membre, créé à partir de `requirements.txt` ;
 3. des **versions figées** (`==`) dans `requirements.txt` dès que l'environnement fonctionne chez les 4 ;
 4. une vérification : chacun exécute le même notebook *Restart & Run All* et obtient les mêmes chiffres.
+
+### État au 17/11/2026 — versions figées ✅
+
+Les 15 versions sont figées dans `requirements.txt` et vérifiées par `pytest tests/test_environment.py` (14 vérifications qui exercent réellement chaque outil : lecture au format BAAC 2019+, Parquet, Apriori et règles, SARIMAX à 12 mois, DBSCAN haversine, callback Dash, relecture de `config.yaml`).
+
+| | Version figée | | Version figée |
+|---|---|---|---|
+| pandas | 3.1.1 | mlxtend | 0.25.0 |
+| numpy | 2.5.5 | statsmodels | 0.15.0 |
+| pyarrow | 26.0.1 | scikit-learn | 1.9.1 |
+| matplotlib | 3.11.2 | dash | 4.5.0 |
+| seaborn | 0.13.2 | jupyterlab | 4.6.6 |
+| plotly | 7.1.0 | nbdime | 4.0.4 |
+| | | pytest | 9.2.0 |
+| | | pyyaml | 6.0.3 |
+
+*(+ `wrapt==2.5.2`, contrainte transitive expliquée dans `requirements.txt`.)*
+
+**Trois points de vigilance issus de cette installation** (détail dans la décision D-005) :
+- **Python ≥ 3.12 est exigé**, et non 3.11 comme prévu initialement : c'est `numpy 2.5.5` qui l'impose. Testé sur 3.13.16.
+- **`plotly 7` a supprimé `px.scatter_mapbox`** : les cartes de Q4 et du dashboard utilisent `px.scatter_map()` / `px.density_map()`.
+- **Limite Windows de 260 caractères** : un `.venv` placé dans le dossier du projet atteint 256 caractères. La marge est de 4 caractères ; voir « Problèmes connus » dans le README.

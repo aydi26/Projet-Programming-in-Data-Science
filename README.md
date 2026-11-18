@@ -58,15 +58,104 @@ docs/          documentation et pilotage du projet
 
 ## ⚙️ Installation
 
-> Les instructions détaillées seront complétées lors de la mise en place de l'environnement (séance 2).
+### Prérequis
+
+| | |
+|---|---|
+| **Python** | **3.12 ou plus récent** (contrainte de `numpy`, cf. `requirements.txt`). Vérifier avec `python --version`. Testé sur 3.13.16. |
+| **Git** | `git --version` |
+
+> La version exacte de Python commune aux 4 membres est la décision **D-005**, encore ouverte : voir [`docs/decisions.md`](docs/decisions.md).
+
+### 1. Récupérer le dépôt
 
 ```bash
-git clone <url-du-depot>
+git clone https://github.com/aydi26/Projet-Programming-in-Data-Science.git
 cd Projet-Programming-in-Data-Science
+```
+
+### 2. Créer l'environnement virtuel
+
+Un environnement par membre, **jamais versionné** (`.venv/` est dans `.gitignore`).
+
+```bash
 python -m venv .venv
-# Windows : .venv\Scripts\activate   |   macOS/Linux : source .venv/bin/activate
+```
+
+Puis l'activer :
+
+| Système | Commande |
+|---|---|
+| Windows (PowerShell) | `.venv\Scripts\Activate.ps1` |
+| Windows (cmd) | `.venv\Scripts\activate.bat` |
+| macOS / Linux | `source .venv/bin/activate` |
+
+### 3. Installer les dépendances
+
+```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
+
+### 4. Configurer nbdime (une seule fois par machine)
+
+Obligatoire : sans lui, les conflits Git sur les `.ipynb` sont illisibles (cf. [CONTRIBUTING.md](CONTRIBUTING.md) §6).
+
+```bash
+nbdime config-git --enable --global
+```
+
+### 5. Vérifier que tout fonctionne
+
+```bash
+pytest tests/test_environment.py -v
+```
+
+Les 14 vérifications exercent ce dont le projet a réellement besoin : lecture au format BAAC 2019+ (séparateur `;`, décimales à virgule), aller-retour Parquet, Apriori et règles d'association, SARIMAX avec prévision à 12 mois, DBSCAN en métrique *haversine*, callback Dash, et relecture de `config/config.yaml`. **Tant que ces tests ne passent pas chez un membre, il ne doit pas commencer à coder.**
+
+### Problèmes connus
+
+<details>
+<summary><strong>Windows — « Nom de fichier ou extension trop long » pendant l'installation</strong></summary>
+
+Windows limite les chemins à **260 caractères**. Le fichier le plus profond installé par JupyterLab fait à lui seul 155 caractères. Avec ce dépôt placé dans `C:\Users\adria\OneDrive\Bureau\Programming for data science\Projet-Programming-in-Data-Science` (94 caractères), on arrive à **256 caractères : il ne reste que 4 caractères de marge.**
+
+➡️ Si ton dossier de projet est un peu plus long que celui-ci, l'installation **échouera**. Deux solutions :
+
+1. **Activer les chemins longs** (recommandé), dans un PowerShell *administrateur* :
+   ```powershell
+   New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+     -Name LongPathsEnabled -Value 1 -PropertyType DWord -Force
+   ```
+   Puis redémarrer.
+2. **Ou** cloner le dépôt plus près de la racine, par exemple `C:\dev\baac`.
+
+</details>
+
+<details>
+<summary><strong>Windows — « l'exécution de scripts est désactivée sur ce système »</strong></summary>
+
+PowerShell refuse d'exécuter `Activate.ps1`. Au choix : utiliser `.venv\Scripts\activate.bat` dans `cmd`, ou autoriser les scripts pour ton seul compte :
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+</details>
+
+<details>
+<summary><strong>OneDrive</strong></summary>
+
+Si le dépôt est dans un dossier synchronisé OneDrive, la création du `.venv` déclenche la synchronisation de milliers de fichiers. Ce n'est pas bloquant (`.venv/` est ignoré par Git), mais on peut mettre `.venv` en pause dans OneDrive, ou cloner hors de OneDrive.
+
+</details>
+
+<details>
+<summary><strong>`pip` installe une version « .dev » de <code>wrapt</code></strong></summary>
+
+C'est attendu sans la dernière ligne de `requirements.txt`, qui existe précisément pour l'empêcher. Si tu as installé sans ce fichier, corrige avec `pip install "wrapt==2.5.2"`. L'explication complète est en commentaire dans `requirements.txt`.
+
+</details>
 
 ## 📚 Documentation
 

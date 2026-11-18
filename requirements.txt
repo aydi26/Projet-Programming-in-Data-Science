@@ -1,27 +1,56 @@
-# Dépendances du projet — les versions seront figées (==) en séance 2,
-# une fois que les 4 membres auront installé le même environnement.
+# =====================================================================
+# Dépendances du projet — VERSIONS FIGÉES
+# (cf. docs/stack_technique.md § « Environnement commun », point 3)
+#
+# Jeu de versions résolu et testé le 18/11/2026 sur Python 3.13.16
+# (Windows 11). Les 14 vérifications de tests/test_environment.py passent.
 # Chaque bibliothèque est justifiée dans docs/stack_technique.md.
+#
+# ⚠️  PYTHON >= 3.12 EXIGÉ par ce jeu de versions (contrainte de numpy
+#     2.5.5). La version commune de l'équipe est la décision D-005,
+#     encore ouverte : si un membre n'a que Python 3.11, soit il met à
+#     jour, soit on abaisse numpy et pandas et on refait tourner les
+#     vérifications.
+#
+# Vérifier son environnement :  pytest tests/test_environment.py -v
+#
+# Périmètre 2019-2025 validé le 18/11/2026 (D-002) : jeu de versions
+# re-vérifié contre la nouvelle config.yaml (28 URLs) et src/data_loading.py.
+# =====================================================================
 
-# Manipulation de données
-pandas
-numpy
-pyarrow            # lecture/écriture Parquet (données intermédiaires)
+# --- Manipulation de données ------------------------------------------
+pandas==3.1.1
+numpy==2.5.5               # c'est lui qui impose Python >= 3.12
+pyarrow==26.0.1            # lecture/écriture Parquet (données intermédiaires)
 
-# Visualisation
-matplotlib
-seaborn
-plotly
+# --- Visualisation ----------------------------------------------------
+matplotlib==3.11.2
+seaborn==0.13.2
+plotly==7.1.0              # ⚠️ px.scatter_mapbox a été SUPPRIMÉ en v7 :
+                           #    les cartes (Q4, dashboard) utilisent
+                           #    px.scatter_map() / px.density_map()
 
-# Requêtes du projet
-mlxtend            # Q2 — motifs fréquents (Apriori / FP-Growth)
-statsmodels        # Q3 — prévision (SARIMA)
-scikit-learn       # Q4 — clustering spatial (DBSCAN) + ML éventuel
+# --- Requêtes du projet -----------------------------------------------
+mlxtend==0.25.0            # Q2 — motifs fréquents (Apriori / FP-Growth)
+statsmodels==0.15.0        # Q3 — prévision (SARIMA)
+scikit-learn==1.9.1        # Q4 — clustering spatial (DBSCAN) + ML éventuel
 
-# Restitution
-dash               # tableau de bord (exigé/recommandé par le guide)
+# --- Restitution ------------------------------------------------------
+dash==4.5.0                # tableau de bord ; app.run(jupyter_mode=...)
+                           # fonctionne, donc lançable depuis le notebook
+                           # final comme l'exige le sujet
 
-# Environnement de travail
-jupyterlab
-nbdime             # diff/merge lisible des notebooks dans Git
-pytest             # tests
-pyyaml             # lecture de config/config.yaml
+# --- Environnement de travail -----------------------------------------
+jupyterlab==4.6.6
+nbdime==4.0.4              # diff/merge lisible des notebooks dans Git
+pytest==9.2.0              # tests
+pyyaml==6.0.3              # lecture de config/config.yaml
+
+# --- Contrainte transitive (ne pas supprimer) -------------------------
+# formulaic (dépendance de statsmodels) déclare « wrapt>=1.17.0rc1 »
+# pour Python >= 3.13. Cette borne étant elle-même une pré-release,
+# PEP 440 autorise alors pip à installer des pré-releases de wrapt :
+# sans cette ligne on récupère wrapt 2.6.0.dev1, une version de
+# développement, dans un environnement censé être reproductible.
+# La 2.5.2 est la dernière stable ; testée avec SARIMAX et formula.api.
+wrapt==2.5.2
