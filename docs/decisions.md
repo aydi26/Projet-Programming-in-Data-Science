@@ -4,7 +4,7 @@
 
 | ID | Sujet | Statut | Date |
 |---|---|---|---|
-| D-001 | Choix du dataset | 🟡 Proposée — en attente de l'enseignant | 17/11/2026 |
+| D-001 | Choix du dataset : **BAAC / ONISR** | ✅ Validée par l'enseignant | 18/11/2026 |
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
@@ -19,7 +19,8 @@
 - **Contexte** : le sujet exige un dataset multidimensionnel (temporel, spatial, analytique), **validé par l'enseignant**.
 - **Choix proposé** : BAAC — Bases de données annuelles des accidents corporels de la circulation routière (ONISR, data.gouv.fr).
 - **Raisons** : source officielle et ouverte ; les 3 dimensions sont présentes et riches ; les variables catégorielles conviennent à la fouille de motifs ; la série mensuelle se prête à la prévision ; le GPS permet le clustering spatial ; une jointure facile avec l'INSEE donne accès au bonus.
-- **Action** : présenter `docs/dataset.md` à l'enseignant → noter ici sa réponse et la date.
+- ✅ **Validé par l'enseignant le 18/11/2026.** Le dataset BAAC est retenu pour le projet.
+- **Conséquence** : l'étape 3 (exploration initiale, 🎯 tâche 1 du sujet) est débloquée. Le dernier prérequis de la **porte J1** qui reste est l'installation de l'environnement chez les 4 membres (cf. D-005).
 
 ### D-002 — Périmètre temporel
 - **Options** :
