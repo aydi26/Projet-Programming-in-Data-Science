@@ -5,7 +5,7 @@
 | ID | Sujet | Statut | Date |
 |---|---|---|---|
 | D-001 | Choix du dataset | 🟡 Proposée — en attente de l'enseignant | 17/11/2026 |
-| D-002 | Périmètre temporel | 🟡 Proposée | 17/11/2026 |
+| D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
 | D-005 | Version de Python commune | ⚪ À décider en séance 2 | — |
@@ -32,7 +32,12 @@
 - **Option D ajoutée le 17/11 (question de l'équipe : « peut-on mapper 2005-2018 au format 2019+ ? »)** : un **périmètre hybride**.
   - **2005-2025** pour la **série temporelle** (Q3), avec une harmonisation limitée aux quelques variables nécessaires : date, département, gravité « tué ». Le coût est faible et le gain fort (252 mois).
   - **2019-2025** pour les motifs fréquents, le clustering spatial et l'EDA détaillée. Ces analyses ont besoin de variables homogènes et d'un GPS complet, qui ne couvre que 4 à 63 % des accidents avant 2018.
-  - Étude complète : `dataset.md` §8. **Option D à discuter en séance 2** face à l'option A.
+  - Étude complète : `dataset.md` §8.
+- ✅ **Décision du 18/11/2026 : option A, 2019-2025 pour toutes les analyses.** L'option D (hybride) n'est pas retenue.
+  - **Ce qui est gagné** : un seul format de fichier (`;`, UTF-8, mêmes colonnes ; les 28 en-têtes ont été vérifiés le 18/11), aucune harmonisation risquée, et la rupture « blessé hospitalisé » de 2018 reste hors périmètre.
+  - **Ce qui est perdu** : la série temporelle compte 84 mois au lieu de 252. C'est suffisant pour un SARIMA à saisonnalité annuelle (7 cycles complets), mais l'année 2020 (COVID) pèse davantage. Elle devra être traitée explicitement dans Q3 (variable indicatrice ou exclusion documentée).
+  - **Conséquences appliquées** : `config.yaml` contient les 28 URLs (environ 223 Mo) et un format CSV unique ; `dataset.md` §8 est conservé comme étude archivée.
+  - **Point restant** : `id_usager` est absent en 2019 et 2020 (vérifié le 18/11) et n'existe qu'à partir de 2021. Pour ces deux années, l'identifiant d'un usager devra être fabriqué dans `data_cleaning.py`.
 
 ### D-003 — Périmètre géographique
 - **Options** : A) France métropolitaine ; B) France entière (DOM et COM compris).

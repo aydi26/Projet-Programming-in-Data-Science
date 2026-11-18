@@ -2,7 +2,7 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 17/11/2026 — Séance 1
+**Dernière mise à jour** : 18/11/2026 — Périmètre 2019-2025 validé (D-002)
 **Phase en cours** : P1 — Cadrage
 
 ## Avancement par étape
@@ -10,7 +10,7 @@
 | # | Étape | Statut | Jalon |
 |---|---|---|---|
 | 1 | Contexte et objectifs | 🟢 Terminé (à valider à 4) | J1 |
-| 2 | Identification et récupération des données | 🟡 En cours | J1 |
+| 2 | Identification et récupération des données | 🟡 En cours : périmètre validé, 28 URLs dans la config, `data_loading.py` écrit et testé ; reste la validation de l'enseignant et la PR | J1 |
 | 3 | Exploration initiale | ⚪ À faire | J2 |
 | 4 | Qualité des données | ⚪ À faire | J2 |
 | 5 | Nettoyage et prétraitement | ⚪ À faire | J2 |
@@ -44,7 +44,8 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | Validation du dataset par l'enseignant (prérequis pour l'étape 3) | 17/11 | La demander au prochain TP |
 
 ## Décisions en attente
-D-001 (enseignant), D-002, D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md).
+D-001 (enseignant), D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md).
+✅ Tranchée : D-002 (2019-2025, le 18/11/2026).
 
 ---
 

@@ -77,7 +77,7 @@ Projet-Programming-in-Data-Science/
 | **Flux à sens unique** `raw → processed → final` | Chaque dossier est produit par le précédent, au moyen de fonctions. | Les données « bricolées » à la main, impossibles à reproduire. |
 | **Configuration centralisée** | Chemins, années et paramètres sont dans `config.yaml`. | Les chemins Windows d'un membre qui cassent le code des 3 autres. |
 | **Notebooks = récit, `src/` = logique** | Les notebooks expliquent, montrent et interprètent ; les fonctions vivent dans `src/`. | Le copier-coller de code entre notebooks, avec des versions qui divergent. |
-| **Parquet pour l'intermédiaire** | Format binaire, typé et compressé. Les types (dates, catégories) sont conservés. | Relire 600 Mo de CSV et retaper les colonnes à chaque fois. |
+| **Parquet pour l'intermédiaire** | Format binaire, typé et compressé. Les types (dates, catégories) sont conservés. | Relire 223 Mo de CSV et retaper les colonnes à chaque fois. |
 | **Numérotation des notebooks** | L'ordre d'exécution est explicite. | « Quel notebook lancer d'abord ? » |
 
 ## 3. ⚠️ Contrainte du sujet : le notebook final unique

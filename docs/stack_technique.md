@@ -25,7 +25,7 @@ Règle appliquée : **un outil n'entre dans le projet que s'il répond à un bes
 
 | Outil | Pourquoi pas |
 |---|---|
-| **SQL / PostgreSQL** | Le volume (~quelques millions de lignes au maximum) ne le justifie pas, et pandas fait les jointures et agrégations. Un serveur de base de données ajouterait de l'installation sur 4 machines et une démo plus fragile, sans gain pour la note. *À reconsidérer seulement* si l'on charge les 21 années et que la mémoire devient un problème. Alternative légère dans ce cas : **DuckDB**, qui fait du SQL sur Parquet sans serveur. |
+| **SQL / PostgreSQL** | Le volume (~quelques millions de lignes au maximum) ne le justifie pas, et pandas fait les jointures et agrégations. Un serveur de base de données ajouterait de l'installation sur 4 machines et une démo plus fragile, sans gain pour la note. *À reconsidérer seulement* si la mémoire devient un problème (peu probable : 7 années, ~223 Mo). Alternative légère dans ce cas : **DuckDB**, qui fait du SQL sur Parquet sans serveur. |
 | **Power BI** | Il ne peut **pas être lancé depuis le `main` Python** du notebook, contrairement à ce qu'exige le guide. Il n'est disponible que sous Windows, et la démo serait déconnectée du code. |
 | **Streamlit** | Excellent outil, mais une application Streamlit se lance avec la commande `streamlit run`, pas depuis un notebook. Dash, lui, se lance depuis une cellule et est cité par le sujet. |
 | **Deep learning (TensorFlow / PyTorch)** | Ce n'est pas utile pour des données tabulaires de cette taille. Un modèle à base d'arbres (scikit-learn) est plus adapté et plus interprétable. |

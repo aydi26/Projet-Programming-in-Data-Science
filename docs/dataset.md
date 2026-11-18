@@ -1,6 +1,8 @@
 # Étude du dataset — Accidents corporels de la circulation routière (BAAC)
 
-> Document de référence de l'équipe. Tout ce qui est marqué **✅ vérifié** a été constaté directement sur les fichiers téléchargés le **17/11/2026**. Ce qui est marqué **📄 notice** provient de la notice officielle. Ce qui est marqué **🔎 à vérifier** sera contrôlé à l'étape 3 (exploration initiale).
+> 🎯 **Périmètre retenu (D-002, 18/11/2026) : années 2019 à 2025**, soit 7 ans et 28 fichiers. Les informations sur 2005-2018 qui figurent ci-dessous (§2, §4, §8) sont conservées **pour mémoire** : elles justifient ce choix.
+>
+> Document de référence de l'équipe. Tout ce qui est marqué **✅ vérifié** a été constaté directement sur les fichiers téléchargés les **17 et 18/11/2026**. Ce qui est marqué **📄 notice** provient de la notice officielle. Ce qui est marqué **🔎 à vérifier** sera contrôlé à l'étape 3 (exploration initiale).
 
 ---
 
@@ -33,7 +35,7 @@
 
 | Période | Contenu | Remarque |
 |---|---|---|
-| **2005 → 2025** | 4 fichiers CSV par an | 21 années ✅ |
+| **2005 → 2025** | 4 fichiers CSV par an | 21 années disponibles ✅, dont **2019 → 2025 retenues** (D-002) |
 | 2009 → 2025 | Fichier complémentaire « véhicules immatriculés » | Âge du véhicule, code CNIT, motorisation ✅ |
 | 2005-2010 et 2006-2011 | Anciennes bases **agrégées** | Obsolètes : remplacées par les bases annuelles, **à ignorer** |
 
@@ -80,15 +82,24 @@ Chaque année est découpée en **4 rubriques** (📄 notice) :
 
 - `Num_Acc` relie les 4 tables (📄 notice ✅).
 - `id_vehicule` relie un usager à son véhicule. **Un piéton est rattaché au véhicule qui l'a heurté** (📄 notice).
-- **Avant 2019**, `id_vehicule` n'existe pas : la jointure véhicule ↔ usager se fait sur le couple `(Num_Acc, num_veh)` ✅.
-- \* `id_usager` est absent en 2019 ✅ et présent à partir de 2021 ✅ (2020 🔎 à vérifier).
+- `id_vehicule` est présent dans les 7 années du périmètre ✅. Il n'existait pas avant 2019, ce qui fait partie des raisons du choix de 2019 comme borne de départ.
+- \* `id_usager` est **absent en 2019 et 2020** et présent à partir de 2021 ✅ (en-têtes des 28 fichiers vérifiés le 18/11). ➡️ Pour 2019-2020, un identifiant d'usager devra être fabriqué dans `data_cleaning.py`.
 - ⚠️ **Relation accident ↔ lieux : 1 ↔ N, et non 1 ↔ 1** ✅. La notice parle du « lieu principal », mais en 2025 LIEUX compte **71 116 lignes pour 55 093 accidents** :
 
   | Lignes LIEUX par accident | 1 | 2 | 3 | 4 | 5 |
   |---|---|---|---|---|---|
   | Nombre d'accidents | 39 262 | 15 656 | 159 | 15 | 1 |
 
-  Ce ne sont pas des doublons (0 ligne strictement identique) : un accident à une **intersection** a une ligne **par voie concernée**. Par exemple, l'accident `202500021876` (Marseille) a 5 lignes, une pour chaque rue (Canebière, Libération…). ➡️ **Une jointure naïve CARACTÉRISTIQUES × LIEUX gonfle le nombre d'accidents de 29 %.** Il faudra soit choisir une voie par accident, soit agréger (décision à prendre à l'étape 5). Ce point est 🔎 à vérifier sur les autres années.
+  Ce ne sont pas des doublons (0 ligne strictement identique) : un accident à une **intersection** a une ligne **par voie concernée**. Par exemple, l'accident `202500021876` (Marseille) a 5 lignes, une pour chaque rue (Canebière, Libération…). ➡️ **Une jointure naïve CARACTÉRISTIQUES × LIEUX gonfle le nombre d'accidents de 29 %.** Il faudra soit choisir une voie par accident, soit agréger (décision à prendre à l'étape 5).
+
+  ⚠️ **Rupture de structure en 2023** ✅ (vérifié le 18/11 sur les 7 années) : jusqu'en 2022, LIEUX a **exactement une ligne par accident** ; le passage à plusieurs lignes par accident date de 2023.
+
+  | Année | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+  |---|---|---|---|---|---|---|---|
+  | Accidents (CARACTÉRISTIQUES) | 58 840 | 47 744 | 56 518 | 55 302 | 54 822 | 54 402 | 55 093 |
+  | Lignes LIEUX | 58 840 | 47 744 | 56 518 | 55 302 | **70 860** | **70 248** | **71 116** |
+
+  ➡️ Une analyse des LIEUX qui compte des lignes et non des accidents ferait apparaître une **fausse hausse d'environ 29 % en 2023**. La règle de l'étape 5 (une voie par accident, ou une agrégation) doit ramener les 7 années au même grain : 1 ligne = 1 accident.
 - Intégrité des clés en 2025 ✅ : les 55 093 accidents de CARACTÉRISTIQUES se retrouvent tous dans LIEUX et dans VÉHICULES, sans orphelin.
 - Un véhicule présent dans VÉHICULES mais absent d'USAGERS correspond à un **conducteur en fuite non créé** dans la base (📄 notice : 4 cas en 2025).
 
@@ -98,7 +109,7 @@ Chaque année est découpée en **4 rubriques** (📄 notice) :
 
 ## 4. Formats des fichiers ✅ (constatés sur les fichiers réels)
 
-Il y a une **rupture majeure en 2019** : la base a été refondue.
+Il y a une **rupture majeure en 2019** : la base a été refondue. **Notre périmètre (2019-2025) se trouve entièrement dans la colonne de droite** : les 28 fichiers ont le même séparateur, le même encodage et les mêmes colonnes ✅ (à deux exceptions près : `Accident_Id` en 2022 et `id_usager` absent en 2019-2020).
 
 | Aspect | 2005 → 2018 | 2019 → 2025 |
 |---|---|---|
@@ -116,9 +127,9 @@ Il y a une **rupture majeure en 2019** : la base a été refondue.
 | Variable supprimée | `env1` (lieux) | — |
 | Ordre des colonnes | différent | différent → **lire par nom, jamais par position** |
 
-**Nommage des fichiers incohérent ✅** : `caracteristiques_2016.csv`, `caracteristiques-2019.csv`, `carcteristiques-2021.csv` (*sic*, faute de frappe), `caract-2023.csv`… ➡️ Les URLs exactes seront listées dans la configuration plutôt que reconstruites.
+**Nommage des fichiers incohérent ✅** : `caracteristiques_2016.csv`, `caracteristiques-2019.csv`, `carcteristiques-2021.csv` (*sic*, faute de frappe), `caract-2023.csv`… ➡️ Les 28 URLs exactes sont listées dans `config/config.yaml` (section `source.files`), extraites de l'API le 18/11/2026.
 
-**Volume :** entre 3 et 14 Mo par fichier, **~600 Mo** au total pour 2005-2025 ✅. C'est largement manipulable en mémoire avec pandas.
+**Volume :** entre 4,5 et 14 Mo par fichier, **~223 Mo** au total pour 2019-2025 ✅ (contre ~600 Mo pour 2005-2025). C'est largement manipulable en mémoire avec pandas.
 
 ---
 
@@ -205,8 +216,19 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 | Q9 | Adresse non renseignée (`"N/A"`) : **2 079 accidents en 2025** (3,8 %) | `adr` | Sans gravité : on travaille avec lat/long. |
 | Q10 | Base **brute, non corrigée des erreurs de saisie** (📄 notice) | tout | Contrôles de vraisemblance : coordonnées hors du territoire, âges impossibles… |
 | Q11 | **`vma` aberrantes** : 3 accidents à **500 km/h**, d'autres à 1, 2 ou 5 km/h ; 4 250 `-1` (6 %) | LIEUX 2025 | Considérer comme manquantes les valeurs hors de l'ensemble des vitesses réglementaires. |
-| Q12 | **Plusieurs lignes LIEUX par accident** (cf. §3) | LIEUX | Choisir une règle explicite avant toute jointure. |
+| Q12 | **Plusieurs lignes LIEUX par accident, mais seulement à partir de 2023** (cf. §3) | LIEUX 2023+ | Choisir une règle explicite avant toute jointure, pour que les 7 années aient le même grain. |
 | Q13 | Codes sans zéro de tête en 2025 (`catv="7"`) alors que la notice écrit `07` | VÉHICULES | Comparer en **entiers**, jamais en texte. |
+
+**Volumes du périmètre complet 2019-2025 ✅** (chargés par `src/data_loading.py` le 18/11/2026) :
+
+| Table | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | **Total** |
+|---|---|---|---|---|---|---|---|---|
+| CARACTÉRISTIQUES | 58 840 | 47 744 | 56 518 | 55 302 | 54 822 | 54 402 | 55 093 | **382 721** |
+| LIEUX | 58 840 | 47 744 | 56 518 | 55 302 | 70 860 | 70 248 | 71 116 | **430 628** |
+| VÉHICULES | 100 710 | 81 066 | 97 315 | 94 493 | 93 585 | 92 678 | 93 865 | **653 712** |
+| USAGERS | 132 977 | 105 295 | 129 248 | 126 662 | 125 789 | 125 187 | 126 376 | **871 534** |
+
+L'effet COVID est visible dès ce premier comptage : **−19 % d'accidents en 2020** par rapport à 2019.
 
 **Profil rapide 2025 ✅ :**
 
@@ -214,7 +236,7 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 |---|---|---|
 | CARACTÉRISTIQUES | **55 093** | 1 par accident (`Num_Acc` unique) |
 | LIEUX | **71 116** | 1,29 par accident en moyenne |
-| VÉHICULES | **93 866** | 1,70 véhicule par accident en moyenne |
+| VÉHICULES | **93 865** | 1,70 véhicule par accident en moyenne |
 | USAGERS | **126 376** | 2,29 personnes impliquées par accident en moyenne |
 
 - **Gravité** (USAGERS, France entière, DOM et COM compris) : **3 515 tués**, 19 601 blessés hospitalisés, 49 983 blessés légers et 53 277 indemnes. **3 323 accidents mortels** (6,0 % des accidents). ➡️ La classe « mortel » est **rare** : il faudra gérer ce déséquilibre pour la fouille de motifs et le ML.
@@ -248,7 +270,9 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 
 ---
 
-## 8. Harmoniser 2005-2018 au format 2019+ : faisabilité
+## 8. Harmoniser 2005-2018 au format 2019+ : faisabilité *(étude archivée)*
+
+> 📁 **Non retenu** : l'équipe a choisi le périmètre 2019-2025 le 18/11/2026 (D-002). Cette étude est conservée car elle **justifie ce choix** et répond à la question « pourquoi ne pas avoir pris toutes les années ? », probable lors des questions-réponses de la soutenance.
 
 > Étude réalisée à partir des deux notices officielles (2005-2018 du 14/10/2018 et 2005-2025 du 21/10/2026) et de mesures sur les fichiers 2005, 2009, 2015 et 2018 ✅.
 
