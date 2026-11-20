@@ -147,9 +147,15 @@ def normaliser_departement(serie):
 # Output : Series de flottants — NaN pour les valeurs manquantes ou illisibles
 # Note   : la virgule décimale est remplacée par un point : lat, long, lartpc et
 #          larrout sont écrits "48,8962100" dans les fichiers (dataset.md Q7).
+#          Les blancs (dont l'espace insécable U+00A0) sont retirés AVANT : pr et
+#          pr1 écrivent les milliers "1 000", "3 900". Sans cela, ~1 790 valeurs
+#          valides de pr/pr1 devenaient manquantes (constaté le 20/11, notebook 03).
+#          Restent illisibles, donc manquants : "(1)" dans pr/pr1 (un -1 au format
+#          comptable d'Excel, 2019-2022) et "#VALEURMULTI"/"#ERREUR" dans nbv.
 def en_nombre(serie, codes):
     propre = serie.where(~est_non_renseigne(serie, codes))
-    return pd.to_numeric(propre.str.replace(",", ".", regex=False), errors="coerce")
+    texte = propre.str.replace(r"\s+", "", regex=True).str.replace(",", ".", regex=False)
+    return pd.to_numeric(texte, errors="coerce")
 
 
 # Fonction : convertir une colonne de codes en catégorie, codes manquants exclus
