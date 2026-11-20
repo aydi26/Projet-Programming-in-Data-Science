@@ -29,8 +29,14 @@ retenir une autre option ne demande que de changer une valeur.
 Usage : python -m src.data_cleaning
 """
 
+import sys
 import unicodedata
 from pathlib import Path
+
+# Permet aussi de résoudre src lorsque le fichier de test est lancé directement.
+racine_projet = Path(__file__).resolve().parents[1]
+if str(racine_projet) not in sys.path:
+    sys.path.insert(0, str(racine_projet))
 
 import pandas as pd
 
