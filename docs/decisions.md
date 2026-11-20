@@ -12,6 +12,15 @@
 | D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
 | D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
+| D-009 | Valeurs manquantes : interprétation des codes | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-010 | Normalisation de `dep`, `mois` et des identifiants | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-011 | **Grain de la table LIEUX** | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-012 | Véhicules sans usager | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-013 | Critères de vraisemblance : `vma`, `larrout`, `an_nais` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-014 | Coordonnées suspectes : signaler sans corriger | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-015 | Doublons | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-016 | Année 2020 (COVID) : conserver et documenter | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-017 | Colonnes écartées de `data/processed/` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 
 ---
 
@@ -80,3 +89,70 @@
 
 ### D-008 — Pas de PostgreSQL ni de Git LFS
 - **Raisons** : le volume est gérable par pandas ; on évite l'installation d'un serveur sur 4 machines ; les données brutes sont re-téléchargeables (cf. `stack_technique.md`).
+
+
+---
+
+> **Décisions D-009 à D-017 — préparation de l'étape 5 (nettoyage).**
+> Elles reprennent une à une les **9 propositions** du §11 du notebook 02 (Clément), qui précisait : « *Statut : propositions non validées. Les décisions retenues devront être consignées dans `docs/decisions.md` avant l'étape 5.* »
+> Chaque entrée ci-dessous ajoute les **mesures** qui manquaient et une **recommandation chiffrée**, pour que la séance du 26/11 n'ait plus qu'à trancher. Consigné par le scribe de S1 (Adrian).
+> ⚠️ `src/data_cleaning.py` implémente ces recommandations sous forme de **paramètres regroupés en tête de fichier** : retenir une autre option ne demande que de changer une valeur, pas de réécrire le module.
+
+### D-009 — Valeurs manquantes : interprétation des codes
+- **Contexte** : le jeu de données utilise plusieurs codes pour « non renseigné » (`-1`, `" -1"`, `"N/A"`, `""`, `"."`), et la concaténation des années crée en plus de vrais `NaN` (`id_usager`, absent en 2019-2020).
+- **Mesure** : 0,17 % de cellules non renseignées dans CARACTÉRISTIQUES, 20,34 % dans LIEUX, 9,07 % dans VÉHICULES, 21,98 % dans USAGERS (notebook 01 §6).
+- **Choix proposé** : appliquer les codes de `config.yaml` **et** `isna()`, sans jamais convertir `0` globalement — `0` est une modalité réelle pour `vosp`, `infra`, `obs` et `obsm`.
+- **Pourquoi** : `isna()` seul annonce zéro manquant dans 3 tables sur 4 ; les codes seuls passent à côté des 238 272 `NaN` d'`id_usager`.
+
+### D-010 — Normalisation de `dep`, `mois` et des identifiants
+- **Mesures** : `dep` s'écrit sans zéro de tête en 2019 et avec de 2020 à 2025, d'où **116 modalités** au lieu d'une centaine et 9 départements en double. `mois` a le même défaut à partir de 2021, d'où 21 modalités pour 12 mois. **Tous** les identifiants contiennent une espace insécable `U+00A0` : 653 712 valeurs pour `vehicules.id_vehicule`, 871 534 pour `usagers.id_vehicule`, 633 262 pour `usagers.id_usager`.
+- **Choix proposé** :
+  - `dep` : compléter à 2 caractères si la valeur est numérique et plus courte ; **laisser intacts** `2A`, `2B` et les codes à 3 chiffres (971 à 988) ;
+  - `jour`, `mois`, `an` : convertir en entiers, ce qui fait disparaître le zéro de tête de lui-même ;
+  - identifiants : retirer **tous** les caractères blancs avant toute jointure.
+- **Pourquoi** : sans cela un `groupby("dep")` compte l'Ain deux fois, et la jointure avec la population INSEE (bonus +1 point) échoue **silencieusement** sur 9 départements.
+
+### D-011 — Grain de la table LIEUX ⚠️ *le point le plus structurant*
+- **Mesure** : 430 628 lignes pour 382 721 accidents. Exactement 1 ligne par accident de 2019 à 2022, puis **environ 1,29 à partir de 2023** (une ligne par voie aux intersections). **Aucune ligne strictement identique** : ce ne sont pas des doublons.
+- **Options** :
+  - **A) première voie par accident**, en conservant le nombre de voies dans une colonne `nb_voies_accident` ;
+  - B) voie « principale » désignée par une règle métier (par exemple la catégorie de route la plus importante) ;
+  - C) agrégation des 1 à 5 voies en une seule ligne (maximum de `vma`, modalité dominante de `catr`, etc.).
+- **Choix proposé** : **A**. C'est déterministe, reproductible, et l'information n'est pas perdue puisque le nombre de voies est conservé. B demande une règle métier que nous ne savons pas justifier aujourd'hui ; C mélange des modalités et rend les indicateurs difficiles à interpréter.
+- **À assumer explicitement** : A suppose que la première voie listée est la voie principale de l'accident. C'est **une hypothèse**, à énoncer dans le notebook 03.
+- **Pourquoi c'est critique** : sans règle, une analyse qui compte des lignes de LIEUX observe une **fausse hausse de 29 % en 2023**.
+
+### D-012 — Véhicules sans usager
+- **Mesure** : **4 013 véhicules** sans aucun usager rattaché, répartis sur **3 925 accidents**, et **0 usager** sans véhicule. La notice officielle n'annonçait que 4 cas pour la seule année 2025 : l'écart est donc bien plus large que documenté.
+- ⚠️ **Le comptage dépend de la clé employée**, ce qui a d'abord faussé notre chiffre : mesuré sur le couple `(Num_Acc, num_veh)` on obtient 4 012, car ce couple n'est pas unique (cf. Q18). Seul `id_vehicule` donne le bon résultat.
+- **Choix proposé** : les **conserver** et les **signaler** par une colonne, sans les supprimer ni conclure à une fuite du conducteur. Le phénomène est à examiner année par année à l'étape 6.
+- **Pourquoi** : 4 012 est trop élevé pour la seule explication « conducteur en fuite non créé dans la base ». Supprimer ces lignes sans comprendre fausserait le comptage des véhicules.
+
+### D-013 — Critères de vraisemblance : `vma`, `larrout`, `an_nais`
+- **Mesures** :
+  - `vma` : **99,73 %** des valeurs renseignées appartiennent à l'ensemble réglementaire {10 … 130}. On observe aussi 300, 500 et jusqu'à 901 km/h, ainsi que des valeurs de 1 à 9. Hors de `[5 ; 130]` : **272 lignes**.
+  - `larrout` : médiane **5,5 m**, 99ᵉ centile 17,5 m, maximum **730**. Au-delà de 50 m : **146 lignes**.
+  - `an_nais` : âge maximum **120 ans**, dont **148 lignes** exactement à `an_nais = 1900` (valeur sentinelle probable). Âge supérieur à 110 ans : **191 lignes**. Aucun âge négatif.
+- **Choix proposé** : considérer comme **manquantes** — et non supprimer la ligne — les valeurs hors de `vma ∈ [5 ; 130]`, `larrout ≤ 50` et `âge ≤ 110`.
+- **Alternative plus stricte pour `vma`** : n'accepter que l'ensemble réglementaire exact, ce qui écarterait 1 105 lignes au lieu de 272.
+- **Pourquoi ces bornes** : elles sont larges, donc peu contestables, et ne touchent au total que **609 valeurs** sur des tables de 400 000 à 870 000 lignes. Aucun indicateur n'en est déplacé.
+
+### D-014 — Coordonnées suspectes : signaler sans corriger
+- **Mesures** : aucune coordonnée absente ni illisible. **4 latitudes** hors du territoire français, et **10 inversions latitude/longitude** dont **8 qu'un filtre de latitude ne détecte pas** (Mayotte, Haute-Corse).
+- **Choix proposé** : ajouter une colonne `coordonnees_suspectes` et **ne rien corriger automatiquement**. Q4 filtrera sur cette colonne.
+- **Pourquoi** : échanger automatiquement latitude et longitude « réparerait » 10 lignes mais risquerait d'en abîmer d'autres. 10 lignes sur 382 721 ne justifient pas ce risque — en revanche 10 points aberrants suffisent à créer un faux « point noir » dans un DBSCAN, donc il faut pouvoir les exclure.
+
+### D-015 — Doublons
+- **Mesure** : **0 ligne strictement identique** dans LIEUX, et `Num_Acc` est unique dans CARACTÉRISTIQUES.
+- **Choix proposé** : **aucune déduplication**. Les lignes multiples de LIEUX relèvent du grain (D-011), pas de doublons.
+
+### D-016 — Année 2020 (COVID) : conserver et documenter
+- **Mesure** : 47 744 accidents en 2020 contre 58 840 en 2019, soit **−19 %**.
+- **Choix proposé** : **conserver** l'année et **documenter** la rupture. Ce n'est pas une erreur de donnée mais un fait réel.
+- **Conséquence** : à traiter explicitement dans Q3 (variable indicatrice, ou exclusion commentée), jamais en silence.
+
+### D-017 — Colonnes écartées de `data/processed/`
+- **Choix proposé** : écarter **4 colonnes** des tables nettoyées, les fichiers source restant bien sûr intacts dans `data/raw/` :
+  - `adr` — adresse en texte libre, 2,2 % de non renseigné et 136 993 modalités ; nous travaillons sur `lat` et `long` ;
+  - `voie`, `v1`, `v2` — numéros et noms de route en **texte libre** mêlés (« Rue Edmond Locard », « BD PERIPHERIQUE INTERIEUR »), plus de 14 000 modalités par année, inutilisables comme clé ou comme catégorie.
+- **Pourquoi c'est consigné ici** : le barème pénalise de **−2 points** toute suppression non justifiée. Aucune autre colonne n'est retirée.
