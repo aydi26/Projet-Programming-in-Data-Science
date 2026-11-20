@@ -5,7 +5,15 @@ Pilote : Clément — Copilote : Richard.
 Ces tests utilisent des données synthétiques et ne téléchargent rien depuis Internet.
 """
 
+import sys
+from pathlib import Path
+
 import pytest
+
+# Permet aussi de résoudre src lorsque le fichier de test est lancé directement.
+racine_projet = Path(__file__).resolve().parents[1]
+if str(racine_projet) not in sys.path:
+    sys.path.insert(0, str(racine_projet))
 
 from src import data_loading
 
