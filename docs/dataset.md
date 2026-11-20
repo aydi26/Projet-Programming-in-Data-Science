@@ -218,6 +218,10 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 | Q11 | **`vma` aberrantes** : 3 accidents à **500 km/h**, d'autres à 1, 2 ou 5 km/h ; 4 250 `-1` (6 %) | LIEUX 2025 | Considérer comme manquantes les valeurs hors de l'ensemble des vitesses réglementaires. |
 | Q12 | **Plusieurs lignes LIEUX par accident, mais seulement à partir de 2023** (cf. §3) | LIEUX 2023+ | Choisir une règle explicite avant toute jointure, pour que les 7 années aient le même grain. |
 | Q13 | Codes sans zéro de tête en 2025 (`catv="7"`) alors que la notice écrit `07` | VÉHICULES | Comparer en **entiers**, jamais en texte. |
+| **Q14** | 🔴 **`dep` change de convention en cours de période** ✅ : écrit **sans** zéro de tête en **2019** (`"1"`), **avec** de **2020 à 2025** (`"01"`). Les 9 premiers départements existent donc sous **deux écritures** → **116 modalités** au lieu d'une centaine (mesuré sur 2019-2025 le 18/11) | CARACTÉRISTIQUES | **Priorité haute.** `dep` est comparé en **texte** : un `groupby("dep")` compte l'Ain deux fois et la jointure INSEE (bonus +1) échoue **silencieusement** sur ces 9 départements. À harmoniser à l'étape 5. |
+| **Q15** | **`mois` a le même défaut, mais à une autre date** ✅ : sans zéro de tête en **2019-2020**, avec de **2021 à 2025** → **21 modalités** pour 12 mois. `jour` n'est **pas** affecté (31 modalités sur les 7 années) | CARACTÉRISTIQUES | Faible : `mois` étant utilisé comme un **nombre**, `int("03") == int("3")` et le défaut s'annule. À ne jamais grouper en texte. |
+
+> ⚠️ Q13, Q14 et Q15 sont trois manifestations du **même problème de fond** : la convention d'écriture des codes n'est pas stable d'une année à l'autre. La règle à retenir pour tout le projet est celle de Q13 : **comparer et grouper les codes en entiers, jamais en texte** — sauf pour `dep`, qui contient `"2A"` et `"2B"` et ne peut donc pas être converti en entier. Pour lui, il faut une normalisation explicite (remplissage sur 2 ou 3 caractères).
 
 **Volumes du périmètre complet 2019-2025 ✅** (chargés par `src/data_loading.py` le 18/11/2026) :
 
