@@ -2,17 +2,17 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 18/11/2026 — Périmètre 2019-2025 validé (D-002)
-**Phase en cours** : P1 — Cadrage
+**Dernière mise à jour** : 20/11/2026 — partie « Données » terminée (PR #15 à #19)
+**Phase en cours** : P2 — Comprendre les données (démarrée en avance sur le calendrier)
 
 ## Avancement par étape
 
 | # | Étape | Statut | Jalon |
 |---|---|---|---|
 | 1 | Contexte et objectifs | 🟢 Terminé (à valider à 4) | J1 |
-| 2 | Identification et récupération des données | 🟡 En cours : périmètre validé, 28 URLs dans la config, `data_loading.py` écrit et testé ; reste la validation de l'enseignant et la PR | J1 |
-| 3 | Exploration initiale | ⚪ À faire | J2 |
-| 4 | Qualité des données | ⚪ À faire | J2 |
+| 2 | Identification et récupération des données | 🟢 Terminé : dataset validé par l'enseignant (D-001), périmètre 2019-2025 (D-002), `data_loading.py` + 20 tests fusionnés (PR #15, #16) | J1 ✅* |
+| 3 | Exploration initiale | 🟢 Terminé : notebook 01, tâche 1 du sujet (PR #17, #18, #19) | J2 |
+| 4 | Qualité des données | 🟡 À démarrer : notebook 02 (Clément + Oussama), à partir des 10 points du §8 du notebook 01 | J2 |
 | 5 | Nettoyage et prétraitement | ⚪ À faire | J2 |
 | 6 | EDA approfondie | ⚪ À faire | J3 |
 | 7 | Visualisation et tendances | ⚪ À faire | J3 |
@@ -30,8 +30,10 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
 | Action | Responsable | Échéance |
 |---|---|---|
-| Relire `docs/` à 4 et valider ou modifier les décisions D-001 à D-008 | Tous | Séance 2 |
-| Présenter le dataset à l'enseignant pour validation (D-001) | à désigner | Prochain TP |
+| **Notebook 02 (qualité)** : quantifier les 10 points du §8 du notebook 01, intégrité des jointures, classer chaque variable | Clément (+ Oussama) | 26/11 |
+| Préparer la **séance commune du 26/11** (décisions de nettoyage : `dep`, LIEUX 2023+, `vma`, `an_nais`, inversions lat/long) | Coordinateur S2 | 26/11 |
+| Relever sa version de Python et passer `pytest tests/test_environment.py` **dans un `.venv` avec `requirements.txt`** (D-005) | Richard, Clément, Oussama | 23/11 |
+| Valider à 4 les décisions D-003, D-004, D-007, D-008 | Tous | Séance 2 |
 | Désigner le chef d'équipe et confirmer la date limite (D-006) | Tous | Séance 2 |
 | Dépôt existant (`github.com/aydi26/Projet-Programming-in-Data-Science`) : vérifier qu'il est **public**, que les 4 membres y sont invités, et protéger `main` (cf. CONTRIBUTING §1) | Gardien Git S1 + propriétaire du dépôt | Séance 2 |
 | Créer le tableau GitHub Projects et une issue par action de cette liste | Coordinateur S1 | Séance 2 |
@@ -41,11 +43,11 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
 | Blocage | Depuis | Piste |
 |---|---|---|
-| Validation du dataset par l'enseignant (prérequis pour l'étape 3) | 17/11 | La demander au prochain TP |
+| *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Richard, Clément et Oussama* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-001 (enseignant), D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md).
-✅ Tranchée : D-002 (2019-2025, le 18/11/2026).
+D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md).
+✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
 
 ---
 
