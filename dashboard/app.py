@@ -380,8 +380,10 @@ app.layout = html.Div(
 )
 
 
+# Fonction : récupérer les figures Plotly contenues dans un composant Dash
+# Input : component (composant Dash, liste ou texte), parcouru récursivement
+# Output : liste des figures Plotly trouvées, dans l'ordre d'affichage
 def collect_graphs(component):
-    """Collect Plotly figures nested in Dash components."""
     if isinstance(component, dcc.Graph):
         return [component.figure]
     children = getattr(component, "children", None)
@@ -392,8 +394,10 @@ def collect_graphs(component):
     return []
 
 
+# Fonction : récupérer les textes contenus dans un composant Dash
+# Input : component (composant Dash, liste ou texte), parcouru récursivement
+# Output : liste des textes trouvés, pour les reprendre dans l'export statique
 def collect_text(component):
-    """Collect textual Dash output for static export."""
     if isinstance(component, str):
         return [component]
     children = getattr(component, "children", None)
@@ -405,10 +409,11 @@ def collect_text(component):
 
 
 # Fonction : exporter les graphiques du dashboard vers un HTML statique
-# Input : output_path (str | Path | None), chemin de sortie facultatif
+# Input : output_path (str | Path | None), chemin de sortie facultatif ;
+#         par défaut celui de config.yaml (paths.dashboard_export)
 # Output : Path du fichier HTML contenant les graphiques Q1-Q4
 def export_static_dashboard(output_path=None):
-    output_path = Path(output_path or PROJECT_ROOT / "deliverables" / "Khadraoui_dashboard.html")
+    output_path = Path(output_path or PROJECT_ROOT / CONFIG["paths"]["dashboard_export"])
     output_path.parent.mkdir(parents=True, exist_ok=True)
     tabs = app.layout.children[1].children
     sections = []
@@ -436,7 +441,7 @@ def export_static_dashboard(output_path=None):
     document = (
         "<!doctype html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-        "<title>Dashboard BAAC — Khadraoui</title>"
+        "<title>Dashboard BAAC</title>"
         "<style>body{font-family:Arial,sans-serif;max-width:1200px;margin:auto;padding:20px}"
         "header{background:#17324d;color:white;padding:18px}section{margin:28px 0}"
         "</style></head><body>"

@@ -83,6 +83,7 @@ paths:
   external: "data/external"
   figures: "reports/figures"
   models: "models"
+  dashboard_export: "deliverables/Khadraoui_dashboard.html"   # [À VALIDER] à renommer NOM_dashboard.html quand le chef d'équipe est désigné (D-006)
 
 csv_format:                   # vérifié sur les 28 fichiers 2019-2025 (cf. docs/dataset.md §4)
   sep: ";"
