@@ -93,13 +93,13 @@ missing_values:               # codes "non renseigné" observés / documentés
 
 analysis:                     # paramètres des 4 requêtes — à régler pendant l'EDA
   pattern_mining:
-    min_support: null
-    min_confidence: null
+    min_support: 0.01         # réglage exploratoire; à valider avec l'équipe
+    min_confidence: 0.15      # réglage exploratoire; à valider avec l'équipe
   forecasting:
-    frequency: "M"            # série mensuelle
+    frequency: "MS"           # début de mois, compatible pandas 3
     horizon: 12
   spatial_clustering:
-    eps_km: null
-    min_samples: null
+    eps_km: 2.0               # réglage exploratoire; à valider avec l'équipe
+    min_samples: 10           # réglage exploratoire; à valider avec l'équipe
 
 random_seed: 42
