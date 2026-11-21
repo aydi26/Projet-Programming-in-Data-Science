@@ -278,3 +278,21 @@ def test_load_all_concatene_toutes_les_tables(tmp_path, monkeypatch):
         table["annee_fichier"].tolist() == [2024, 2025]
         for table in tables.values()
     )
+
+
+def test_load_insee_population_normalise_les_codes(tmp_path):
+    """Le fichier externe est agrégé au niveau département et sans octets insécables."""
+    chemin = tmp_path / "population.csv"
+    chemin.write_text(
+        "Code département;population\n"
+        "1;80000\n"
+        "59;2600000\n"
+        "59;100000\n",
+        encoding="utf-8",
+    )
+    config = creer_config(tmp_path)
+
+    population = data_loading.load_insee_population(config, path=chemin)
+
+    assert population.set_index("dep").loc["01", "population"] == 80000
+    assert population.set_index("dep").loc["59", "population"] == 2700000

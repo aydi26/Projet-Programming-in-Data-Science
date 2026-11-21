@@ -20,6 +20,8 @@ source:
   dataset_api: "https://www.data.gouv.fr/api/1/datasets/53698f4ca3a729239d2036df/"
   dataset_page: "https://www.data.gouv.fr/fr/datasets/bases-de-donnees-annuelles-des-accidents-corporels-de-la-circulation-routiere-annees-de-2005-a-2025/"
   license: "Licence Ouverte / Open Licence (Etalab)"
+  external:
+    insee_population_url: null  # [À CONFIGURER] URL CSV INSEE/data.gouv au format dep,population
   tables: ["caracteristiques", "lieux", "vehicules", "usagers"]
   join_keys:
     accident: "Num_Acc"
