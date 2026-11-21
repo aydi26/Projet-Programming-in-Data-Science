@@ -52,3 +52,20 @@ def test_add_population_normalization():
 
     assert result.set_index("dep").loc["59", "taux_accidents_pour_100k"] == 10.0
     assert result.set_index("dep").loc["75", "taux_accidents_pour_100k"] == 10.0
+
+
+def test_run_q1_calcule_le_taux_annuel_moyen():
+    """Avec la population, le taux cumulé est ramené à une année moyenne."""
+    accidents = pd.DataFrame({
+        "dep": ["59", "59", "59", "59"],
+        "Num_Acc": ["A", "B", "C", "D"],
+        "accident_mortel": [True, False, False, False],
+        "an": [2024, 2024, 2025, 2025],
+    })
+    population = pd.DataFrame({"dep": ["59"], "population": [100_000]})
+
+    result, population_available = q1_aggregation.run_q1(accidents, population)
+
+    assert population_available
+    assert result.loc[0, "taux_accidents_pour_100k"] == 4.0
+    assert result.loc[0, "taux_annuel_moyen_pour_100k"] == 2.0

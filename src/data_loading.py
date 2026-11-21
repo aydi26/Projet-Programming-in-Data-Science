@@ -24,6 +24,7 @@ import io                       # lecture d'un texte déjà décodé comme un fi
 import time                     # pause entre deux tentatives de téléchargement
 import unicodedata
 import urllib.request           # téléchargement HTTP (bibliothèque standard : aucune dépendance en plus)
+import zipfile                  # extraction du fichier INSEE des départements depuis son archive
 from pathlib import Path        # chemins indépendants du système (Windows / macOS / Linux)
 
 import pandas as pd
@@ -258,7 +259,18 @@ def load_insee_population(config, path=None, download=False):
                 "URL INSEE absente : ajouter source.external.insee_population_url "
                 "dans config/config.yaml"
             )
-        download_file(url, path)
+        if url.lower().endswith(".zip"):
+            # L'INSEE diffuse une archive : on la télécharge puis on n'en extrait
+            # que le fichier des départements (une ligne par département).
+            member = config["source"]["external"].get(
+                "insee_population_member", "donnees_departements.csv"
+            )
+            archive = download_file(url, path.with_suffix(".zip"))
+            if not path.exists() or path.stat().st_size == 0:
+                with zipfile.ZipFile(archive) as zipped:
+                    path.write_bytes(zipped.read(member))
+        else:
+            download_file(url, path)
 
     if not path.exists() or path.stat().st_size == 0:
         raise FileNotFoundError(
@@ -266,7 +278,8 @@ def load_insee_population(config, path=None, download=False):
             "appelez load_insee_population(config, download=True) avec une URL configurée."
         )
 
-    df = pd.read_csv(path, sep=None, engine="python", encoding="utf-8-sig")
+    # dtype=str : les codes département ("01", "2A") ne doivent pas devenir des nombres
+    df = pd.read_csv(path, sep=None, engine="python", encoding="utf-8-sig", dtype=str)
     df.columns = [
         unicodedata.normalize("NFKD", "".join(str(col).split()).lower())
         .encode("ascii", "ignore")
@@ -281,8 +294,8 @@ def load_insee_population(config, path=None, download=False):
     )
     population_column = next(
         (name for name in (
-            "population", "nbhabitants", "populationmunicipale",
-            "populationtotale",
+            "population", "pmun", "nbhabitants", "populationmunicipale",
+            "populationtotale", "ptot",
         ) if name in df.columns),
         None,
     )

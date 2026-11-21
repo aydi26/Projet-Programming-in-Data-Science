@@ -53,8 +53,10 @@ def aggregate_accidents_by_department(accidents):
 # Fonction : ajouter les populations INSEE à l'agrégation
 # Input  : aggregation (DataFrame) — résultat par département
 #          population (DataFrame) — colonnes ["dep", "population"]
-# Output : DataFrame — taux d'accidents pour 100 000 habitants
-def add_population_normalization(aggregation, population):
+#          n_years (int | None) — nombre d'années couvertes par les accidents
+# Output : DataFrame — taux d'accidents pour 100 000 habitants (cumulé sur la
+#          période) et, si n_years est fourni, taux annuel moyen pour 100 000
+def add_population_normalization(aggregation, population, n_years=None):
     if not {"dep", "population"}.issubset(population.columns):
         raise ValueError("population doit contenir les colonnes dep et population")
 
@@ -68,6 +70,12 @@ def add_population_normalization(aggregation, population):
         result["nombre_accidents"] * 100_000
         / result["population"]
     )
+    if n_years:
+        # Les accidents sont cumulés sur plusieurs années alors que la population
+        # est celle d'une seule année : on ramène le taux à une année moyenne.
+        result["taux_annuel_moyen_pour_100k"] = (
+            result["taux_accidents_pour_100k"] / n_years
+        )
     return result
 
 
@@ -78,7 +86,9 @@ def add_population_normalization(aggregation, population):
 def run_q1(accidents, population=None):
     result = aggregate_accidents_by_department(accidents)
     if population is not None:
-        result = add_population_normalization(result, population)
+        # Nombre d'années réellement présentes dans les données (7 pour 2019-2025)
+        n_years = accidents["an"].nunique() if "an" in accidents.columns else None
+        result = add_population_normalization(result, population, n_years=n_years)
         population_available = result["taux_accidents_pour_100k"].notna().any()
     else:
         population_available = False
