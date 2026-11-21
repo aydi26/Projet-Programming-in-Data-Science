@@ -19,7 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.data_loading import load_config
+from src.data_loading import load_config, load_insee_population
 from src.q1_aggregation import run_q1
 
 TEAM_MEMBERS = ["Richard", "Clément", "Adrian", "Oussama"]
@@ -31,11 +31,62 @@ EARTH_RADIUS_KM = 6371.0088
 SAMPLE_SEED = CONFIG["random_seed"]
 
 
-# Fonction : afficher le tableau Q1
-# Input : accidents (DataFrame), configuration (dict)
-# Output : contenu Dash pour les comptages par département
-def build_q1(accidents):
-    result, _ = run_q1(accidents)
+# Fonction : charger la population INSEE si elle est disponible
+# Input : config (dict), configuration du projet
+# Output : DataFrame ["dep", "population"], ou None si le fichier est introuvable
+def load_population_or_none(config):
+    try:
+        # Télécharge le fichier INSEE seulement s'il n'est pas déjà dans data/external/
+        return load_insee_population(config, download=True)
+    except (RuntimeError, FileNotFoundError, KeyError, ValueError):
+        return None
+
+
+# Fonction : tracer le taux annuel d'accidents pour 100 000 habitants (Q1 + INSEE)
+# Input : result (DataFrame) issu de run_q1 avec population, n_years (int)
+# Output : liste de composants Dash (texte explicatif + graphique)
+def build_q1_rate(result, n_years):
+    ranking = result.dropna(subset=["taux_annuel_moyen_pour_100k"]).sort_values(
+        "taux_annuel_moyen_pour_100k", ascending=False
+    )
+    figure = px.bar(
+        ranking.head(20),
+        x="dep",
+        y="taux_annuel_moyen_pour_100k",
+        color="taux_mortalite_accidents_pct",
+        title="Top 20 des départements — accidents par an pour 100 000 habitants",
+        labels={
+            "dep": "Département",
+            "taux_annuel_moyen_pour_100k": "Accidents par an pour 100 000 hab.",
+            "taux_mortalite_accidents_pct": "Part d'accidents mortels (%)",
+        },
+    )
+    figure.update_xaxes(type="category")   # "75" est un code, pas un nombre
+    missing = int(result["population"].isna().sum())
+    year = CONFIG["source"]["external"].get("insee_population_year", "")
+    return [
+        html.P(
+            f"Dataset externe : populations municipales INSEE {year} par département. "
+            "Taux annuel moyen = accidents × 100 000 / population / "
+            f"{n_years} années. {missing} territoires absents du fichier INSEE "
+            "des départements n'ont pas de taux."
+        ),
+        dcc.Graph(figure=figure),
+    ]
+
+
+# Fonction : afficher les résultats de Q1 (agrégation par département)
+# Input : accidents (DataFrame), population (DataFrame | None) issue de l'INSEE
+# Output : contenu Dash avec les comptages, le taux pour 100 000 habitants et le tableau
+def build_q1(accidents, population=None):
+    result, population_available = run_q1(accidents, population)
+    if population_available:
+        rate_content = build_q1_rate(result, accidents["an"].nunique())
+    else:
+        rate_content = [
+            html.P("Population INSEE indisponible : le taux pour 100 000 habitants n'est pas affiché.")
+        ]
+    result = result.round(1)               # tableau lisible
     figure = px.bar(
         result.head(20),
         x="dep",
@@ -55,6 +106,7 @@ def build_q1(accidents):
                 "d'accidents avec au moins un usager tué."
             ),
             dcc.Graph(figure=figure),
+            *rate_content,
             dash_table.DataTable(
                 data=result.to_dict("records"),
                 columns=[{"name": column, "id": column} for column in result.columns],
@@ -285,7 +337,7 @@ def build_q4(accidents, config):
 
 if ACCIDENTS_PATH.exists() and USERS_PATH.exists():
     accidents = pd.read_parquet(ACCIDENTS_PATH)
-    q1_content = build_q1(accidents)
+    q1_content = build_q1(accidents, load_population_or_none(CONFIG))
     q2_content = build_q2(accidents, CONFIG)
     q3_content = build_q3(accidents, CONFIG)
     q4_content = build_q4(accidents, CONFIG)

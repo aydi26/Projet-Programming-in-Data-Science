@@ -8,7 +8,7 @@
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
-| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Richard, Clément et Oussama | 18/11/2026 |
+| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Richard et Clément (Adrian et Oussama : ✅) | 18/11/2026 |
 | D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
 | D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
@@ -68,7 +68,7 @@
   | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
   | Richard | 🔎 à relever | — |
   | Clément | 🔎 à relever | — |
-  | Oussama | 🔎 à relever | — |
+  | Oussama | **3.14.8** (Windows 10, `.venv` installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 21/11/2026 |
 
 - **Jeu de versions figé** : `requirements.txt` contient désormais 15 versions en `==`, résolues ensemble et vérifiées par les 14 tests de `tests/test_environment.py` (lecture BAAC 2019+, Parquet, Apriori, SARIMAX, DBSCAN haversine, Dash, config, et import des modules de `src/`).
 - ⚠️ **Le plancher réel est Python 3.12, pas 3.11** : `numpy 2.5.5` déclare `Requires-Python >= 3.12`. La règle initiale « ≥ 3.11 » est donc inapplicable en l'état.
