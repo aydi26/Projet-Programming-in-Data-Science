@@ -8,8 +8,7 @@ Ces tests utilisent des données synthétiques et ne nécessitent aucun téléch
 import sys
 from pathlib import Path
 
-import pandas as pd 
-
+import pandas as pd
 import pytest
 
 racine_projet = Path(__file__).resolve().parents[1]

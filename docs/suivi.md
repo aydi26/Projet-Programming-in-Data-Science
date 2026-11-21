@@ -2,21 +2,21 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 20/11/2026 — partie « Données » terminée (PR #15 à #19)
-**Phase en cours** : P2 — Comprendre les données (démarrée en avance sur le calendrier)
+**Dernière mise à jour** : 21/11/2026 — étapes 2 à 6 terminées, environ 1,5 semaine d'avance sur le calendrier initial
+**Phase en cours** : fin de P3 — Explorer (il reste l'étape 7 et la séance du 26/11 pour l'étape 8)
 
 ## Avancement par étape
 
 | # | Étape | Statut | Jalon |
 |---|---|---|---|
-| 1 | Contexte et objectifs | 🟢 Terminé (à valider à 4) | J1 |
-| 2 | Identification et récupération des données | 🟢 Terminé : dataset validé par l'enseignant (D-001), périmètre 2019-2025 (D-002), `data_loading.py` + 20 tests fusionnés (PR #15, #16) | J1 ✅* |
-| 3 | Exploration initiale | 🟢 Terminé : notebook 01, tâche 1 du sujet (PR #17, #18, #19) | J2 |
-| 4 | Qualité des données | 🟡 À démarrer : notebook 02 (Clément + Oussama), à partir des 10 points du §8 du notebook 01 | J2 |
-| 5 | Nettoyage et prétraitement | ⚪ À faire | J2 |
-| 6 | EDA approfondie | ⚪ À faire | J3 |
-| 7 | Visualisation et tendances | ⚪ À faire | J3 |
-| 8 | Problématiques métier | ⚪ À faire | J3 |
+| 1 | Contexte et objectifs | 🟢 Terminé | J1 |
+| 2 | Identification et récupération des données | 🟢 Terminé : dataset validé par l'enseignant (D-001), périmètre 2019-2025 (D-002), `data_loading.py` + 20 tests (PR #15, #16) | J1 ✅* |
+| 3 | Exploration initiale | 🟢 Terminé : notebook 01, tâche 1 du sujet (PR #17 à #19) | J2 ✅ |
+| 4 | Qualité des données | 🟢 Terminé : notebook 02 (PR #20) | J2 ✅ |
+| 5 | Nettoyage et prétraitement | 🟢 Terminé, **règles à valider le 26/11** : `data_cleaning.py` (PR #21), notebook 03 (PR #22), `test_data_cleaning.py` (11 tests) | J2 ✅ |
+| 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques) — *à committer* | J3 |
+| 7 | Visualisation et tendances | ⚪ À faire : `src/visualization.py` (Clément) | J3 |
+| 8 | Problématiques métier | ⚪ À faire : fiches des 4 requêtes, **séance du 26/11** | J3 |
 | 9 | Feature Engineering | ⚪ À faire | J4 |
 | 10 | Préparation à la modélisation | ⚪ À faire | J4 |
 | 11 | Les 4 requêtes (+ ML éventuel) | ⚪ À faire | J4 |
@@ -26,27 +26,38 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
+**Tests** : 45 tests passent (20 chargement, 11 nettoyage, 14 environnement).
+
 ## Prochaines actions
 
 | Action | Responsable | Échéance |
 |---|---|---|
-| **Notebook 02 (qualité)** : quantifier les 10 points du §8 du notebook 01, intégrité des jointures, classer chaque variable | Clément (+ Oussama) | 26/11 |
-| Préparer la **séance commune du 26/11** (décisions de nettoyage : `dep`, LIEUX 2023+, `vma`, `an_nais`, inversions lat/long) | Coordinateur S2 | 26/11 |
-| Relever sa version de Python et passer `pytest tests/test_environment.py` **dans un `.venv` avec `requirements.txt`** (D-005) | Richard, Clément, Oussama | 23/11 |
-| Valider à 4 les décisions D-003, D-004, D-007, D-008 | Tous | Séance 2 |
-| Désigner le chef d'équipe et confirmer la date limite (D-006) | Tous | Séance 2 |
-| Dépôt existant (`github.com/aydi26/Projet-Programming-in-Data-Science`) : vérifier qu'il est **public**, que les 4 membres y sont invités, et protéger `main` (cf. CONTRIBUTING §1) | Gardien Git S1 + propriétaire du dépôt | Séance 2 |
-| Créer le tableau GitHub Projects et une issue par action de cette liste | Coordinateur S1 | Séance 2 |
-| Installer l'environnement (Python, `.venv`, `requirements.txt`, nbdime) chez chacun | Chacun | Séance 2 |
+| Committer le notebook 04 (EDA) sur une branche, puis ouvrir une PR | Richard (+ Oussama) | 22/11 |
+| `src/visualization.py` : reprendre les graphiques de l'EDA sous forme de fonctions réutilisables (étape 7) | Clément (+ Adrian) | 25/11 |
+| Relire la correction d'`en_nombre()` (espaces insécables) et corriger `est_tue` (valeurs NA → `False`) dans `data_cleaning.py` | Adrian (+ Richard) | 25/11 |
+| Trouver une **source officielle INSEE** des populations par département et renseigner son URL dans `config.yaml` (bonus +1) | Oussama (+ Adrian) | 25/11 |
+| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005 | Richard, Clément, Oussama | 25/11 |
+| Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02 | Clément | 25/11 |
+| Préparer l'ordre du jour de la **séance commune du 26/11** | Coordinateur S2 (Clément) | 25/11 |
+| 🤝 **Séance du 26/11** : valider D-009 à D-017 (+ compléments ci-dessous), trancher D-003 à D-008, rédiger les **4 fiches de requête** | Tous | 26/11 |
+| Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
+
+**Compléments à porter à la séance du 26/11** (issus du notebook 03) :
+- **D-009** : nommer les non-renseignés déguisés de LIEUX — `"(1)"` dans `pr`/`pr1`, `#VALEURMULTI`/`#ERREUR` dans `nbv` (Q19 de `dataset.md`) ;
+- **D-012** : 98 % des véhicules sans usager sont en 2019-2020, probablement un effet de l'ancien format de fichier ;
+- **D-013** : ajouter une borne basse pour `larrout` (largeurs de 0 m conservées) ;
+- **D-015** : mentionner les 164 lignes d'USAGERS identiques en 2019-2020 (personnes distinctes, conservées).
 
 ## Blocages
 
 | Blocage | Depuis | Piste |
 |---|---|---|
+| Règles de nettoyage D-009 à D-017 non validées : les requêtes ne doivent pas démarrer sur des données susceptibles de changer | 20/11 | Séance du 26/11 |
+| Chef d'équipe et date limite inconnus (D-006) : nommage des livrables impossible, calendrier non recalé | 17/11 | Séance du 26/11 |
 | *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Richard, Clément et Oussama* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md).
+D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-017 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
 ✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
 
 ---
@@ -54,7 +65,7 @@ D-003, D-004, D-005, D-006, D-007, D-008 → voir [`decisions.md`](decisions.md)
 ## Conformité au sujet (checklist de rendu)
 
 ### Barème
-- [ ] **T1 (2 pts)** : nombre de colonnes et types, lignes × colonnes, valeurs manquantes par colonne, plage de chaque variable, description en langage courant
+- [x] **T1 (2 pts)** *(notebook 01)* : nombre de colonnes et types, lignes × colonnes, valeurs manquantes par colonne, plage de chaque variable, description en langage courant
 - [ ] **T2a (1 pt)** : requête d'agrégation, avec visualisation et explication
 - [ ] **T2b (2 pts)** : motifs fréquents, avec visualisation et explication
 - [ ] **T2c (2 pts)** : requête temporelle (prévision), avec visualisation et explication
