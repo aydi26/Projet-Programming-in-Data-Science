@@ -76,16 +76,18 @@ Ces rôles sont **transverses et temporaires**. Ils ne donnent pas la propriét�
 
 ## 4. Calendrier prévisionnel
 
-> ⚠️ **Date de la dernière séance de TP à confirmer** (décision D-006). Le calendrier ci-dessous suppose environ 5 semaines à partir du 17/11/2026 ; il sera recalé dès que la date est connue.
+> ⚠️ **Date de la dernière séance de TP à confirmer** (décision D-006, à trancher le 26/11).
+>
+> 🔄 **Calendrier recalé le 21/11/2026.** Les étapes 2 à 6, prévues jusqu'au 07/12, ont été terminées dès la S1. Tout le calendrier est donc **avancé d'environ une semaine et demie**. La semaine S5 devient une **semaine de marge**, utilisable pour les corrections, le ML optionnel ou les répétitions supplémentaires.
 
-| Semaine | Dates (indicatives) | Phase | Étapes | Jalon |
-|---|---|---|---|---|
-| **S1** | 17/11 → 23/11 | P1 Cadrage | 1, 2 | **J1** : dataset validé par l'enseignant, dépôt GitHub public, environnement installé chez les 4 |
-| **S2** | 24/11 → 30/11 | P2 Données | 3, 4, 5 | **J2** : tâche 1 du sujet terminée, `data/processed/` propre |
-| **S3** | 01/12 → 07/12 | P3 Exploration | 6, 7, 8 | **J3** : 4 requêtes spécifiées et validées |
-| **S4** | 08/12 → 14/12 | P4 Indicateurs | 9 → 13 | **J4** : 4 requêtes implémentées, évaluées et expliquées ; dataset externe intégré |
-| **S5** | 15/12 → dernière séance | P5 Restitution | 14 | **J5** : notebook final, dashboard et slides déposés ; 4 démos blanches réalisées |
+| Semaine | Dates (indicatives) | Phase | Étapes | Jalon | État |
+|---|---|---|---|---|---|
+| **S1** | 17/11 → 23/11 | P1 + P2 + début P3 | 1 → 6 | **J1** + **J2** : dataset validé, données propres dans `data/processed/`, EDA faite | ✅ (sauf D-005) |
+| **S2** | 24/11 → 30/11 | Fin P3 + début P4 | 7, 8, puis 9 → 11 | **J3** le 26/11 : règles de nettoyage validées, **4 fiches de requête** | 🟡 en cours |
+| **S3** | 01/12 → 07/12 | P4 Indicateurs | 11 → 13 | **J4** le 07/12 : 4 requêtes implémentées, évaluées et expliquées ; INSEE intégré ; 🔒 **gel du code** | ⚪ |
+| **S4** | 08/12 → 14/12 | P5 Restitution | 14 | **J5** le 14/12 : notebook final, dashboard, export HTML, slides ; 4 démos blanches | ⚪ |
+| **S5** | 15/12 → dernière séance | Marge | — | Corrections, ML optionnel (étape 11), répétitions ; **dépôt DVLC 48 h avant la dernière séance** | ⚪ |
 
-**Marge** : le dépôt sur DVLC est visé **48 h avant** la dernière séance.
+Le détail jour par jour, avec qui fait quoi, se trouve dans [`repartition.md`](repartition.md) §5.2.
 
 Le suivi détaillé (fait / en cours / à faire / blocages / décisions en attente) se trouve dans [`suivi.md`](suivi.md).
