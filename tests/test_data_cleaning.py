@@ -140,6 +140,31 @@ def test_reduire_lieux_refuse_regle_inconnue():
             regle="fusion_des_voies",
         )
 
+
+# Les fichiers BAAC alignent les négatifs à droite (" -1") et pandas relit une
+# colonne d'entiers trouée en décimal ("2.0") : le code gravité peut donc arriver
+# sous trois écritures. Un seul de ces cas non traité suffit à faire tomber le
+# nombre de tués à zéro en silence.
+@pytest.mark.parametrize("ecriture", ["2", " 2", "2.0"])
+def test_est_code_reconnait_le_code_quelle_que_soit_son_ecriture(ecriture):
+    """Le code gravité est reconnu malgré les espaces et la relecture en décimal."""
+    serie = pd.Series([ecriture, "4", None], dtype="string")
+
+    resultat = data_cleaning.est_code(serie, data_cleaning.GRAV_TUE)
+
+    assert resultat.dtype == bool
+    assert resultat.tolist() == [True, False, False]
+
+
+def test_est_code_accepte_les_categories_et_les_nombres():
+    """grav sort du nettoyage en catégorie ; une colonne numérique doit marcher aussi."""
+    categorie = data_cleaning.est_code(pd.Series(pd.Categorical(["2", "4"])), 2)
+    nombre = data_cleaning.est_code(pd.Series([2.0, 4.0]), 2)
+
+    assert categorie.tolist() == [True, False]
+    assert nombre.tolist() == [True, False]
+
+
 def test_est_tue_vaut_false_quand_gravite_non_renseignee():
     """est_tue est un booléen sans manquant, même si la gravité est inconnue."""
     propres = {
@@ -168,3 +193,31 @@ def test_est_tue_vaut_false_quand_gravite_non_renseignee():
 
     assert usagers["est_tue"].dtype == bool
     assert usagers["est_tue"].tolist() == [True, False, False]
+
+
+def test_verifier_coherence_detecte_une_normalisation_du_code_gravite_cassee(monkeypatch):
+    """Le contrôle recoupe les tués sur les fichiers bruts, pas sur lui-même.
+
+    nb_tues et est_tue passent tous deux par est_code() : les comparer entre eux
+    ne peut rien détecter. On simule donc une normalisation cassée et on vérifie
+    que le troisième terme — le comptage direct sur le brut — lève bien.
+    """
+    brutes = {
+        "caracteristiques": pd.DataFrame({"Num_Acc": ["1", "2"]}),
+        "usagers": pd.DataFrame({"grav": ["2", "4"]}),
+    }
+    accidents = pd.DataFrame({
+        "Num_Acc": ["1", "2"],
+        "date_heure": pd.to_datetime(["2022-05-01 10:00", "2022-05-02 11:00"]),
+        "nb_tues": [0, 0],
+        "vma": [50.0, 50.0],
+    })
+    usagers = pd.DataFrame({
+        "id_usager": ["u1", "u2"],
+        "est_tue": [False, False],
+        "age": [40.0, 50.0],
+    })
+
+    # Cohérents entre eux (0 tué de part et d'autre), faux face au brut (1 tué).
+    with pytest.raises(AssertionError, match="normalisation du code gravité"):
+        data_cleaning.verifier_coherence(accidents, usagers, brutes)

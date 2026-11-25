@@ -64,6 +64,11 @@ LATITUDE_BORNES = (-25, 55)
 # Facteur de rapprochement au-delà duquel on conclut à une inversion lat/long.
 FACTEUR_INVERSION = 10
 
+# D-018 — Code de gravité « tué » de la notice BAAC. Isolé ici parce que c'est lui
+# qui définit nb_tues, accident_mortel et est_tue : les trois variables de mortalité
+# du projet dépendent de cette seule valeur.
+GRAV_TUE = 2
+
 # D-017 — Colonnes écartées des tables nettoyées, avec leur justification.
 # Les fichiers source restent intacts dans data/raw/.
 COLONNES_ECARTEES = {
@@ -166,6 +171,29 @@ def en_nombre(serie, codes):
 #          modalités, ce que le CSV perd à chaque relecture.
 def en_categorie(serie, codes):
     return serie.where(~est_non_renseigne(serie, codes)).astype("category")
+
+
+# Fonction : tester l'égalité à un code, quel que soit le stockage de la colonne
+# Input  : serie (Series) — colonne de codes (texte, catégorie ou nombre)
+#          code          — le code attendu, écrit comme dans la notice BAAC
+# Output : Series de booléens numpy — jamais de valeur manquante : un code non
+#          renseigné répond False
+# Note   : trois pièges, et il faut les traiter tous les trois.
+#          1) les fichiers écrivent les négatifs alignés à droite (" -1") ;
+#          2) une colonne d'entiers contenant des manquants est relue en décimal
+#             par pandas, donc le code 2 peut arriver sous la forme "2.0" ;
+#          3) le dtype du résultat d'une comparaison dépend de la version de
+#             pandas ("boolean" en 2, "bool[pyarrow]" en 3). On force le booléen
+#             numpy pour que les tables produites aient le même type partout.
+#          Un seul passage par cette fonction garantit que nb_tues et est_tue ne
+#          peuvent pas diverger : ils comptent la même chose de la même façon.
+def est_code(serie, code):
+    texte = (
+        serie.astype("string")
+        .str.strip()
+        .str.replace(r"^(-?\d+)\.0$", r"\1", regex=True)
+    )
+    return (texte == str(code)).fillna(False).astype(bool)
 
 
 # Fonction : borner une mesure et compter ce qui a été écarté
@@ -349,13 +377,17 @@ def construire_table_accidents(propres):
     compteurs = pd.DataFrame({
         "nb_vehicules": vehicules.groupby("Num_Acc", observed=True).size(),
         "nb_usagers": usagers.groupby("Num_Acc", observed=True).size(),
-        "nb_tues": usagers.assign(_t=usagers["grav"].astype("string") == "2")
+        "nb_tues": usagers.assign(_t=est_code(usagers["grav"], GRAV_TUE))
                           .groupby("Num_Acc", observed=True)["_t"].sum(),
     })
     accidents = accidents.merge(compteurs, on="Num_Acc", how="left", validate="one_to_one")
 
+    # Un accident sans usager référencé compte 0 tué, pas un tué inconnu : la
+    # jointure à gauche a introduit des manquants qu'on ramène à 0 tout de suite.
+    # Les types sont forcés pour ne pas dépendre de la version de pandas (cf. D-018).
+    accidents["nb_tues"] = accidents["nb_tues"].fillna(0).astype("int64")
     # Un accident est mortel dès qu'au moins une personne impliquée est tuée.
-    accidents["accident_mortel"] = accidents["nb_tues"].fillna(0) > 0
+    accidents["accident_mortel"] = (accidents["nb_tues"] > 0).astype(bool)
 
     # D-012 : on signale les véhicules sans usager, on ne les supprime pas.
     # Le rattachement se fait sur id_vehicule, seule clé unique (cf. Q18).
@@ -408,9 +440,13 @@ def construire_table_usagers(propres, accidents):
     usagers["age"], n_age = borner_mesure(usagers["age"], mini=0, maxi=AGE_MAX)
     print(f"  âge hors [0 ; {AGE_MAX}] → manquant : {n_age} valeurs")
 
-    # Gravité non renseignée → False : même convention que nb_tues et accident_mortel.
-    # Pour un taux de tués, filtrer d'abord sur grav renseignée (cf. notebook 04).
-    usagers["est_tue"] = (usagers["grav"].astype("string") == "2").fillna(False).astype(bool)
+    # D-018 — gravité non renseignée (419 usagers, code " -1") → est_tue vaut False,
+    # exactement comme pour nb_tues et accident_mortel, via la même fonction.
+    # Ce choix rend est_tue utilisable comme cible binaire sans valeur manquante,
+    # mais il ne convient PAS tel quel à un taux de mortalité : au dénominateur, il
+    # faut d'abord filtrer sur grav renseignée, sinon les 419 gravités inconnues
+    # comptent comme des survivants (cf. notebook 04 et docs/decisions.md D-018).
+    usagers["est_tue"] = est_code(usagers["grav"], GRAV_TUE)
     print(f"  usagers : {len(usagers)} lignes, {int(usagers['est_tue'].sum())} tués")
     return usagers
 
@@ -443,13 +479,24 @@ def verifier_coherence(accidents, usagers, brutes):
     assert vma.between(*VMA_BORNES).all(), "accidents : vma hors bornes après nettoyage"
 
     # Le nombre de tués doit se retrouver à l'identique dans les deux tables.
-    tues_accidents = int(accidents["nb_tues"].fillna(0).sum())
+    # ATTENTION : nb_tues et est_tue passent tous deux par est_code(). Les comparer
+    # entre eux ne prouverait donc rien — ils ne peuvent pas diverger par
+    # construction. Le contrôle utile est le troisième terme : un comptage refait
+    # DIRECTEMENT sur le texte brut, sans réutiliser est_code(). Si un jour la
+    # normalisation des codes se casse, c'est cette comparaison qui le dira, et
+    # c'est elle qui aurait rattrapé un "2" devenu "2.0" ou " 2" en silence.
+    tues_accidents = int(accidents["nb_tues"].sum())
     tues_usagers = int(usagers["est_tue"].sum())
-    assert tues_accidents == tues_usagers, (
-        f"incohérence : {tues_accidents} tués côté accidents, {tues_usagers} côté usagers"
+    tues_brut = int(
+        brutes["usagers"]["grav"].astype("string").str.strip().eq(str(GRAV_TUE)).sum()
     )
-    print(f"\n  contrôles de cohérence : OK ({tues_usagers} tués, "
-          f"{len(accidents)} accidents, {len(usagers)} usagers)")
+    assert tues_accidents == tues_usagers == tues_brut, (
+        f"incohérence sur le nombre de tués : {tues_accidents} côté accidents, "
+        f"{tues_usagers} côté usagers, {tues_brut} comptés directement dans les "
+        f"fichiers bruts — la normalisation du code gravité est en cause"
+    )
+    print(f"\n  contrôles de cohérence : OK ({tues_usagers} tués recoupés sur les "
+          f"fichiers bruts, {len(accidents)} accidents, {len(usagers)} usagers)")
 
 
 # Fonction : écrire les tables nettoyées en Parquet
