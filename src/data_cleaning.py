@@ -408,7 +408,9 @@ def construire_table_usagers(propres, accidents):
     usagers["age"], n_age = borner_mesure(usagers["age"], mini=0, maxi=AGE_MAX)
     print(f"  âge hors [0 ; {AGE_MAX}] → manquant : {n_age} valeurs")
 
-    usagers["est_tue"] = usagers["grav"].astype("string") == "2"
+    # Gravité non renseignée → False : même convention que nb_tues et accident_mortel.
+    # Pour un taux de tués, filtrer d'abord sur grav renseignée (cf. notebook 04).
+    usagers["est_tue"] = (usagers["grav"].astype("string") == "2").fillna(False).astype(bool)
     print(f"  usagers : {len(usagers)} lignes, {int(usagers['est_tue'].sum())} tués")
     return usagers
 

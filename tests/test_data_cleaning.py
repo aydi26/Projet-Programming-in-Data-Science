@@ -139,3 +139,32 @@ def test_reduire_lieux_refuse_regle_inconnue():
             pd.DataFrame({"Num_Acc": ["A"]}),
             regle="fusion_des_voies",
         )
+
+def test_est_tue_vaut_false_quand_gravite_non_renseignee():
+    """est_tue est un booléen sans manquant, même si la gravité est inconnue."""
+    propres = {
+        "usagers": pd.DataFrame({
+            "Num_Acc": ["1", "1", "1"],
+            "num_veh": ["A01", "A01", "A01"],
+            "id_vehicule": ["v1", "v1", "v1"],
+            "id_usager": ["u1", "u2", "u3"],
+            "grav": pd.Categorical(["2", "4", None]),
+            "an_nais": [1980.0, 1990.0, 2000.0],
+        }),
+        "vehicules": pd.DataFrame({
+            "id_vehicule": ["v1"], "catv": ["7"], "obs": ["0"], "obsm": ["0"],
+            "choc": ["1"], "manv": ["1"], "motor": ["1"],
+        }),
+    }
+    accidents = pd.DataFrame({
+        "Num_Acc": ["1"], "date": pd.to_datetime(["2022-05-01"]),
+        "date_heure": pd.to_datetime(["2022-05-01 10:00"]), "heure": [10],
+        "jour_semaine": [6], "dep": ["75"], "agg": ["2"], "lum": ["1"],
+        "atm": ["1"], "catr": ["4"], "vma": [50.0], "accident_mortel": [True],
+        "coordonnees_suspectes": [False], "lat": [48.85], "long": [2.35],
+    })
+
+    usagers = data_cleaning.construire_table_usagers(propres, accidents)
+
+    assert usagers["est_tue"].dtype == bool
+    assert usagers["est_tue"].tolist() == [True, False, False]
