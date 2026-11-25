@@ -17,7 +17,7 @@
 | 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques, 14 constats chiffrés) — PR #24 | J3 |
 | 7 | Visualisation et tendances | 🟡 En cours : `src/visualization.py` tient les 14 figures du notebook 04 (PR #24) ; **reste à brancher le dashboard dessus** | J3 |
 | 8 | Problématiques métier | ⚪ À faire : fiches des 4 requêtes, **séance du 26/11** | J3 |
-| 9 | Feature Engineering | ⚪ À faire | J4 |
+| 9 | Feature Engineering | 🟡 Variables **communes** faites : `src/feature_engineering.py` + 20 tests + dictionnaire (`dataset.md` §5.5). Reste les encodages propres à chaque requête, dans les modules `q*` | J4 |
 | 10 | Préparation à la modélisation | ⚪ À faire | J4 |
 | 11 | Les 4 requêtes (+ ML éventuel) | ⚪ À faire | J4 |
 | 12 | Évaluation | ⚪ À faire | J4 |
@@ -26,7 +26,7 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : 60 tests passent hors environnement (20 chargement, 16 nettoyage, 24 visualisation) ; 14 tests d'environnement restent liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage + visualisation à chaque PR.
+**Tests** : 80 tests passent hors environnement (20 chargement, 16 nettoyage, 24 visualisation, 20 variables dérivées) ; 14 tests d'environnement restent liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage + visualisation + variables dérivées à chaque PR, sous les versions figées.
 
 ## Prochaines actions
 
@@ -43,6 +43,9 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | ~~Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02~~ | Clément | ✅ 25/11 |
 | Décider comment les 14 figures du notebook 04 arrivent dans le livrable : elles sont au format `plotly_mimetype` et **ne s'affichent ni sur GitHub ni dans un export nbconvert simple** (export HTML avec plotly.js, ou PNG dans `reports/figures/` via `kaleido`) | Oussama (+ Clément) | 27/11 |
 | **Analyser la mortalité des piétons séparément** (66 794 usagers), exclus du constat 14 par D-019 faute de dénominateur d'exposition | à attribuer le 26/11 | — |
+| ~~`src/feature_engineering.py` : variables **communes** (tranche d'âge, tranche horaire, week-end, férié, famille de véhicule)~~ → D-020 à D-024 | Adrian (+ Oussama) | ✅ 25/11 (PR #25) |
+| **Q2 motifs fréquents** : l'encodage en transactions et le seuil de support attendent la **fiche de requête** de l'étape 8. `config.yaml` garde `min_support: null` et `min_confidence: null` : à renseigner en séance | Adrian (+ Oussama) | 27/11 |
+| Corriger la feuille de route (étape 9) ou rejeter **D-024** : elle annonce les tables enrichies dans `data/final/`, qui est versionné — 48 Mo de Parquet régénérable dans le dépôt | Clément | 26/11 |
 | Préparer l'ordre du jour de la **séance commune du 26/11** | Coordinateur S2 (Clément) | 25/11 |
 | 🤝 **Séance du 26/11** : valider D-009 à D-019 (+ compléments ci-dessous), trancher D-003 à D-008, rédiger les **4 fiches de requête** | Tous | 26/11 |
 | Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
@@ -59,6 +62,11 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 - **D-019** : les piétons sont exclus du taux par catégorie de véhicule. Le BAAC les rattache au véhicule qui les a heurtés : sans ce filtre, l'indicateur mesurait l'inverse de ce qu'il annonçait (tramway 2,49 % → **0,00 %**, train 16,16 % → **0,32 %**) ;
 - **effectifs minimaux** : chaque comparaison de taux annonce désormais combien de modalités elle compare, écarte et trace. Le constat 6 écartait **6 départements sur 107** en silence ; les constats 7, 8, 10 et 14 en écartaient aussi (1, 1, 2 et 7).
 
+**Compléments issus de l'étape 9** (PR #25) — tous chiffrés, à porter en séance :
+- **D-021** : la nuit est presque **trois fois** plus meurtrière par accident que la pointe du matin (12,1 % à 3h contre 4,2 % à 8h), alors que le volume y est le plus bas. Volume et gravité varient en sens inverse : un comptage horaire ne se lit jamais comme un niveau de risque. À reprendre dans Q1 et à la soutenance ;
+- **D-022** : le vendredi (5,62 % de mortels) est plus proche du jeudi (5,21 %) que du samedi (6,79 %). La convention « vendredi = week-end » n'est pas soutenue par les données ;
+- **D-024** : écart assumé avec la feuille de route, qui place les tables enrichies dans `data/final/` — soit 48 Mo de Parquet régénérable dans un dépôt versionné.
+
 ## Blocages
 
 | Blocage | Depuis | Piste |
@@ -68,7 +76,7 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Richard, Clément et Oussama* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-019 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
+D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-024 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
 ✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
 
 ---

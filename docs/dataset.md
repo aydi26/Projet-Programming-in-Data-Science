@@ -199,6 +199,42 @@ Les codes complets de chaque modalité sont dans la notice officielle (§ « Lis
 | `secu1..3` | Équipements utilisés : ceinture, casque, dispositif enfant, gilet, airbag, gants… |
 | `locp`, `actp`, `etatp` | Piéton : localisation, action, seul ou en groupe |
 
+### 5.5 Variables dérivées (créées par le projet, absentes des fichiers source)
+
+Aucune ne vient des fichiers BAAC : elles sont **calculées**, et se régénèrent par
+`python -m src.data_cleaning` puis `python -m src.feature_engineering`.
+
+**Produites par `src/data_cleaning.py`** (étape 5) — tables `accidents` et `usagers` :
+
+| Variable | Table | Type | Définition |
+|---|---|---|---|
+| `date_heure`, `date`, `heure` | accidents, usagers | datetime, Int64 | Reconstruites depuis `jour`, `mois`, `an` et `hrmn` |
+| `jour_semaine` | accidents, usagers | Int64 | **0 = lundi** (convention pandas), 6 = dimanche |
+| `age` | usagers | float64 | `date.dt.year − an_nais`, borné à [0 ; 110] ; hors bornes → manquant (D-013) |
+| `est_tue` | usagers | bool | `grav == 2`. Gravité non renseignée → `False` (**D-018**) |
+| `nb_vehicules`, `nb_usagers`, `nb_tues` | accidents | int64 | Comptages issus des tables VÉHICULES et USAGERS |
+| `accident_mortel` | accidents | bool | `nb_tues > 0` |
+| `nb_voies_accident` | accidents | int64 | Nombre de lignes LIEUX de l'accident avant réduction (D-011) |
+| `nb_vehicules_sans_usager` | accidents | Int64 | Véhicules signalés sans usager rattaché (D-012) |
+| `coordonnees_suspectes` | accidents | bool | Latitude hors fenêtre française, ou inversion lat/long probable (D-014) |
+| `id_usager_reconstruit` | usagers | bool | `True` pour les 238 272 usagers de 2019-2020 dont l'identifiant a été fabriqué (D-010) |
+
+**Produites par `src/feature_engineering.py`** (étape 9) — tables `accidents_features`
+et `usagers_features`. Les découpages sont les propositions **D-020 à D-023** :
+
+| Variable | Table | Type | Définition |
+|---|---|---|---|
+| `tranche_age` | usagers | catégorie **ordonnée** | 8 tranches, `0-17` à `75-110`, bornes fermées à droite, la première incluant 0. Identiques au constat 12 du notebook 04 (**D-020**) |
+| `tranche_horaire` | les deux | catégorie **ordonnée** | 5 tranches lues dans les données : `Nuit (22h-05h)`, `Pointe du matin (06h-09h)`, `Milieu de journée (10h-15h)`, `Pointe du soir (16h-19h)`, `Soirée (20h-21h)` (**D-021**) |
+| `est_weekend` | les deux | bool | Samedi ou dimanche. Le vendredi reste en semaine (**D-022**) |
+| `est_jour_ferie` | les deux | bool | Un des 11 jours fériés légaux français, Pâques calculée par comput grégorien. Hors particularités d'Alsace-Moselle et d'outre-mer |
+| `famille_vehicule` | usagers | catégorie | 9 familles regroupant les 32 codes `catv` : `Vélo ou EDP`, `Deux ou trois-roues motorisé`, `Quad`, `Voiture`, `Utilitaire`, `Poids lourd`, `Transport en commun`, `Engin spécial ou agricole`, `Autre ou indéterminé` (**D-023**). Un code imprévu vaut **manquant**, pas « Autre » |
+
+⚠️ Les encodages propres à **une seule** requête ne sont pas ici : les transactions
+d'Apriori vivent dans `q2_frequent_patterns.py`, la série mensuelle dans
+`q3_forecasting.py`, les coordonnées en radians dans `q4_spatial_clustering.py`
+(cf. `docs/repartition.md`).
+
 ---
 
 ## 6. Problèmes de qualité constatés ✅
