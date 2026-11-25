@@ -5,8 +5,9 @@
 #
 # Périmètre volontairement restreint aux tests qui ne dépendent ni des CSV bruts
 # (223 Mo, non versionnés) ni des Parquet régénérés localement :
-#   - tests/test_data_cleaning.py   → règles de nettoyage sur des tables en dur
-#   - tests/test_visualization.py   → fonctions de graphique
+#   - tests/test_data_cleaning.py        → règles de nettoyage sur des tables en dur
+#   - tests/test_visualization.py        → fonctions de graphique
+#   - tests/test_feature_engineering.py  → variables dérivées communes
 # tests/test_data_loading.py et tests/test_environment.py sont exclus : le premier
 # a besoin des données, le second vérifie une installation locale complète (Dash,
 # mlxtend, statsmodels) et relève de D-005, pas de la CI.
@@ -42,4 +43,8 @@ jobs:
             pytest==9.2.0
 
       - name: Lancer les tests unitaires
-        run: pytest tests/test_data_cleaning.py tests/test_visualization.py -v
+        run: |
+          pytest -v \
+            tests/test_data_cleaning.py \
+            tests/test_visualization.py \
+            tests/test_feature_engineering.py
