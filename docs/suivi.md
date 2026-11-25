@@ -2,8 +2,8 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 21/11/2026 — étapes 2 à 6 terminées, environ 1,5 semaine d'avance sur le calendrier initial
-**Phase en cours** : fin de P3 — Explorer (il reste l'étape 7 et la séance du 26/11 pour l'étape 8)
+**Dernière mise à jour** : 25/11/2026 — étapes 2 à 7 terminées, environ 1,5 semaine d'avance sur le calendrier initial
+**Phase en cours** : fin de P3 — Explorer (il reste la séance du 26/11 pour l'étape 8)
 
 ## Avancement par étape
 
@@ -14,8 +14,8 @@
 | 3 | Exploration initiale | 🟢 Terminé : notebook 01, tâche 1 du sujet (PR #17 à #19) | J2 ✅ |
 | 4 | Qualité des données | 🟢 Terminé : notebook 02 (PR #20) | J2 ✅ |
 | 5 | Nettoyage et prétraitement | 🟢 Terminé, **règles à valider le 26/11** : `data_cleaning.py` (PR #21), notebook 03 (PR #22), `test_data_cleaning.py` (11 tests) | J2 ✅ |
-| 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques) — *à committer* | J3 |
-| 7 | Visualisation et tendances | ⚪ À faire : `src/visualization.py` (Clément) | J3 |
+| 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques, 14 constats chiffrés) — PR #24 | J3 |
+| 7 | Visualisation et tendances | 🟡 En cours : `src/visualization.py` tient les 14 figures du notebook 04 (PR #24) ; **reste à brancher le dashboard dessus** | J3 |
 | 8 | Problématiques métier | ⚪ À faire : fiches des 4 requêtes, **séance du 26/11** | J3 |
 | 9 | Feature Engineering | ⚪ À faire | J4 |
 | 10 | Préparation à la modélisation | ⚪ À faire | J4 |
@@ -26,27 +26,38 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : 45 tests passent (20 chargement, 11 nettoyage, 14 environnement).
+**Tests** : 60 tests passent hors environnement (20 chargement, 16 nettoyage, 24 visualisation) ; 14 tests d'environnement restent liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage + visualisation à chaque PR.
 
 ## Prochaines actions
 
 | Action | Responsable | Échéance |
 |---|---|---|
-| Committer le notebook 04 (EDA) sur une branche, puis ouvrir une PR | Richard (+ Oussama) | 22/11 |
-| `src/visualization.py` : reprendre les graphiques de l'EDA sous forme de fonctions réutilisables (étape 7) | Clément (+ Adrian) | 25/11 |
-| Relire la correction d'`en_nombre()` (espaces insécables) et corriger `est_tue` (valeurs NA → `False`) dans `data_cleaning.py` | Adrian (+ Richard) | 25/11 |
+| ~~Committer le notebook 04 (EDA) sur une branche, puis ouvrir une PR~~ | Richard (+ Oussama) | ✅ 25/11 (PR #24) |
+| ~~`src/visualization.py` : reprendre les graphiques de l'EDA sous forme de fonctions réutilisables (étape 7)~~ | Clément (+ Adrian) | ✅ 25/11 (PR #24) |
+| ~~Corriger `est_tue` (valeurs NA → `False`) dans `data_cleaning.py`~~ → consigné en **D-018** | Adrian (+ Richard) | ✅ 25/11 |
+| **Relire PR #24** : `visualization.py` est piloté par Clément, qui doit valider le renommage `tracer_taux_mortel` → `tracer_taux` et les ajouts `compter_modalites` / `GABARIT` | Clément | 26/11 |
+| Relire la correction d'`en_nombre()` (espaces insécables) dans `data_cleaning.py` | Adrian (+ Richard) | 26/11 |
+| **Relancer le notebook 03** dans l'environnement figé : `nb_tues` et `accident_mortel` sont passés en types numpy (D-018), les dtypes affichés dans ses sorties sont périmés | Richard | 26/11 |
 | Trouver une **source officielle INSEE** des populations par département et renseigner son URL dans `config.yaml` (bonus +1) | Oussama (+ Adrian) | 25/11 |
-| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005 | Richard, Clément, Oussama | 25/11 |
-| Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02 | Clément | 25/11 |
+| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005. **Inclut les deux nouveaux pins `numexpr` et `bottleneck`, non validés** | Richard, Clément, Oussama | 26/11 |
+| ~~Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02~~ | Clément | ✅ 25/11 |
+| Décider comment les 14 figures du notebook 04 arrivent dans le livrable : elles sont au format `plotly_mimetype` et **ne s'affichent ni sur GitHub ni dans un export nbconvert simple** (export HTML avec plotly.js, ou PNG dans `reports/figures/` via `kaleido`) | Oussama (+ Clément) | 27/11 |
+| **Analyser la mortalité des piétons séparément** (66 794 usagers), exclus du constat 14 par D-019 faute de dénominateur d'exposition | à attribuer le 26/11 | — |
 | Préparer l'ordre du jour de la **séance commune du 26/11** | Coordinateur S2 (Clément) | 25/11 |
-| 🤝 **Séance du 26/11** : valider D-009 à D-017 (+ compléments ci-dessous), trancher D-003 à D-008, rédiger les **4 fiches de requête** | Tous | 26/11 |
+| 🤝 **Séance du 26/11** : valider D-009 à D-019 (+ compléments ci-dessous), trancher D-003 à D-008, rédiger les **4 fiches de requête** | Tous | 26/11 |
 | Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
+| **Rappeler la convention de nommage des branches** (`CONTRIBUTING.md` §2) : 4 des 8 PR fusionnées utilisent une branche personnelle (`richard_*`, `clément_*`), ce que le guide interdit — et c'est noté au barème (tâche 4) | Clément | 26/11 |
 
 **Compléments à porter à la séance du 26/11** (issus du notebook 03) :
 - **D-009** : nommer les non-renseignés déguisés de LIEUX — `"(1)"` dans `pr`/`pr1`, `#VALEURMULTI`/`#ERREUR` dans `nbv` (Q19 de `dataset.md`) ;
 - **D-012** : 98 % des véhicules sans usager sont en 2019-2020, probablement un effet de l'ancien format de fichier ;
 - **D-013** : ajouter une borne basse pour `larrout` (largeurs de 0 m conservées) ;
 - **D-015** : mentionner les 164 lignes d'USAGERS identiques en 2019-2020 (personnes distinctes, conservées).
+
+**Compléments issus de l'audit du 25/11** (PR #24, issue #23) :
+- **D-018** : `est_tue` vaut `False` pour les 419 gravités non renseignées. **Aucun effet sur les résultats publiés** (23 392 tués avant comme après) : l'intérêt est en aval, pour avoir une cible binaire propre. En revanche, tout **taux** doit filtrer `grav.notna()` au dénominateur ;
+- **D-019** : les piétons sont exclus du taux par catégorie de véhicule. Le BAAC les rattache au véhicule qui les a heurtés : sans ce filtre, l'indicateur mesurait l'inverse de ce qu'il annonçait (tramway 2,49 % → **0,00 %**, train 16,16 % → **0,32 %**) ;
+- **effectifs minimaux** : chaque comparaison de taux annonce désormais combien de modalités elle compare, écarte et trace. Le constat 6 écartait **6 départements sur 107** en silence ; les constats 7, 8, 10 et 14 en écartaient aussi (1, 1, 2 et 7).
 
 ## Blocages
 
@@ -57,7 +68,7 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Richard, Clément et Oussama* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-017 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
+D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-019 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
 ✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
 
 ---

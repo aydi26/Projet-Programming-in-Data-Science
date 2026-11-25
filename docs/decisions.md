@@ -21,6 +21,8 @@
 | D-015 | Doublons | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 | D-016 | Année 2020 (COVID) : conserver et documenter | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 | D-017 | Colonnes écartées de `data/processed/` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-018 | Gravité non renseignée : `est_tue` vaut `False` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-019 | Piétons exclus des taux par catégorie de véhicule | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 
 ---
 
@@ -156,3 +158,30 @@
   - `adr` — adresse en texte libre, 2,2 % de non renseigné et 136 993 modalités ; nous travaillons sur `lat` et `long` ;
   - `voie`, `v1`, `v2` — numéros et noms de route en **texte libre** mêlés (« Rue Edmond Locard », « BD PERIPHERIQUE INTERIEUR »), plus de 14 000 modalités par année, inutilisables comme clé ou comme catégorie.
 - **Pourquoi c'est consigné ici** : le barème pénalise de **−2 points** toute suppression non justifiée. Aucune autre colonne n'est retirée.
+
+### D-018 — Gravité non renseignée : `est_tue` vaut `False`
+- **Contexte** : `usagers.grav` compte **419 valeurs non renseignées** sur 871 534 (0,05 %), écrites `" -1"` — avec une espace de cadrage, d'où son entrée explicite dans `missing_values` de `config.yaml`. Il faut décider ce que vaut `est_tue` pour ces 419 personnes.
+- **Options** :
+  - **A — `False`** : la gravité inconnue n'est pas un décès. Même convention que `nb_tues` et `accident_mortel`, qui comptent déjà les tués et ne peuvent pas compter un « tué inconnu ».
+  - **B — manquant (`pd.NA`)** : honnête sur l'ignorance, mais `est_tue` devient un booléen à trois états. Toute moyenne, tout modèle et tout export Parquet doivent alors traiter le cas, et une agrégation distraite propage le manquant en silence.
+- **Choix proposé : A.** `est_tue` est un booléen sans valeur manquante, calculé par `est_code()` — la même fonction que `nb_tues`, pour qu'ils ne puissent pas diverger.
+- **Limite, et elle compte** : ce choix convient à une **cible binaire**, pas à un **taux de mortalité**. Au dénominateur d'un taux, les 419 gravités inconnues compteraient comme des survivants. Tout calcul de taux doit donc filtrer `grav.notna()` d'abord — c'est ce que fait le notebook 04 aux constats 12 et 14.
+- **Effet mesuré sur les résultats publiés : aucun.** `calculer_taux()` écarte déjà les lignes incomplètes et le notebook 04 filtre explicitement. Le total reste de **23 392 tués** avant comme après. L'intérêt du choix est en aval : une cible binaire propre pour le feature engineering, la modélisation et le dashboard.
+- **Types** : `nb_tues` (`int64`), `accident_mortel` (`bool`) et `est_tue` (`bool`) sont forcés en types numpy. Sans cela, ils valaient `Int64`/`boolean` sous pandas 2 et `int64[pyarrow]`/`bool[pyarrow]` sous pandas 3 : le type des trois variables de mortalité dépendait de la version de pandas du membre qui relançait le pipeline.
+- **Paramètre** : `GRAV_TUE = 2` dans `src/data_cleaning.py`.
+
+### D-019 — Piétons exclus des taux par catégorie de véhicule
+- **Contexte** : le BAAC ne décrit pas les piétons comme un mode de déplacement. Il les rattache, en tant qu'usagers (`catu = 3`), **au véhicule qui les a heurtés**. Ils sont **66 794** à gravité renseignée.
+- **Problème** : un taux de tués par `catv` calculé sur tous les usagers répond donc à « être tué **par** ce véhicule » et non « être tué **dans** ce véhicule ». Mesuré sur `data/processed/usagers.parquet` :
+
+  | catégorie | taux tous usagers | taux des seuls occupants |
+  |---|---|---|
+  | Train | 16,16 % | 0,32 % |
+  | Tramway | 2,49 % | 0,00 % |
+  | Autobus | 1,18 % | 0,19 % |
+  | PL > 7,5 t | 3,76 % | 1,22 % |
+  | Voiture (VL) | 2,40 % | 2,20 % |
+
+  Pour le tramway, **la totalité** des tués de la catégorie sont des piétons : l'indicateur non filtré mesurait l'inverse de ce qu'il annonçait.
+- **Choix proposé** : restreindre le constat 14 aux **occupants** (`catu` 1 conducteur et 2 passager) et renommer l'indicateur en conséquence. Les piétons ne sont pas supprimés des données, seulement de ce taux-là.
+- **À faire** : la mortalité des piétons demande une analyse séparée, avec un dénominateur d'exposition propre. Signalé en limite d'interprétation du notebook 04, hors périmètre de l'étape 6.

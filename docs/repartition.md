@@ -134,7 +134,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | 20/11 | Adrian (+ Richard) | `data_cleaning.py` | ✅ PR #21 (règles à valider) |
 | 20/11 | Richard (+ Adrian) | Notebook 03 — nettoyage, `data/processed/` | ✅ PR #22 |
 | 21/11 | Oussama (+ Clément) | `test_data_cleaning.py` (11 tests) | ✅ |
-| 21/11 | Oussama (+ Richard) | Notebook 04 — EDA | ✅ à committer |
+| 21/11 | Oussama (+ Richard) | Notebook 04 — EDA | ✅ PR #24 |
 
 🚦 **Portes J1 et J2 franchies**, sauf la confirmation de l'environnement (D-005) chez Richard, Clément et Oussama.
 
@@ -143,12 +143,14 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
 | 22/11 | Richard | Committer le notebook 04 + PR ; tenir `suivi.md` à jour | — | — |
-| 24-25/11 | Clément (+ Adrian) | `visualization.py` : graphiques de l'EDA en fonctions réutilisables (étape 7) | notebook 04 | dashboard |
+| 24-25/11 | ~~Clément (+ Adrian)~~ **fait par Richard** | `visualization.py` : graphiques de l'EDA en fonctions réutilisables (étape 7) | notebook 04 | dashboard |
+| 25/11 | Adrian | Audit de la branche de Richard → issue #23, corrections en PR #24 (D-018, D-019, CI, transparence des effectifs minimaux) | — | séance 26/11 |
+| **26/11** | **Clément** | **Relire PR #24** : `visualization.py` est son fichier et a été modifié sans lui, y compris un renommage de fonction publique. À valider ou à reprendre | PR #24 | dashboard, Q1-Q4 |
 | 24-25/11 | Adrian (+ Richard) | Relire la correction d'`en_nombre()`, corriger `est_tue` | — | séance 26/11 |
 | 24-25/11 | Oussama (+ Adrian) | Source officielle INSEE (populations par département) → URL dans `config.yaml` | — | Q1 |
 | 24-25/11 | Richard, Clément, Oussama | Tests d'environnement dans un `.venv` → D-005 | — | porte J1 complète |
 | 25/11 | Clément (coordinateur S2) | Ordre du jour de la séance | — | séance |
-| 🤝 **26/11** | **Les 4** | **Séance commune** : valider D-009 à D-017 (+ compléments Q19, D-012, D-013, D-015) ; trancher D-003 à D-008, **dont le chef d'équipe** ; rédiger les **4 fiches de requête** (étape 8) | tout ce qui précède | 🚦 **J3**, toutes les requêtes |
+| 🤝 **26/11** | **Les 4** | **Séance commune** : valider D-009 à D-019 (+ compléments Q19, D-012, D-013, D-015) ; trancher D-003 à D-008, **dont le chef d'équipe** ; rédiger les **4 fiches de requête** (étape 8) ; rappeler la convention de nommage des branches (§2 de `CONTRIBUTING.md`) | tout ce qui précède | 🚦 **J3**, toutes les requêtes |
 | 27/11 | Adrian | Si une règle change : modifier le paramètre de `data_cleaning.py` ; Richard relance le notebook 03 | décisions du 26/11 | données définitives |
 | 27-28/11 | Adrian (+ Oussama) | `feature_engineering.py` : variables communes (âge, tranche horaire, jour…) | J3 | Q1, Q2 |
 | 27/11 → | Richard (+ Clément) | **Q3** : `q3_forecasting.py` + notebook 07 (série mensuelle, rupture 2020, SARIMA, baseline naïve) | J3 | `evaluation.py` |

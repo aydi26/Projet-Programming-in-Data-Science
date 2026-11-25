@@ -1,14 +1,18 @@
 """Tests des fonctions Plotly réutilisables du projet."""
 
 import pandas as pd
+import plotly.io as pio
 import pytest
 
 from src.visualization import (
+    GABARIT,
+    calculer_taux,
+    compter_modalites,
     libeller,
     tracer_accidents_par_mois,
     tracer_comptage,
     tracer_distribution_numerique,
-    tracer_taux_mortel,
+    tracer_taux,
 )
 
 
@@ -41,26 +45,26 @@ def test_tracer_comptage_refuse_parametres_ou_donnees_invalides():
         tracer_comptage(pd.DataFrame({"x": [None]}), "x", "Test")
 
 
-def test_tracer_taux_mortel_applique_effectif_minimal_et_retourne_taux():
+def test_tracer_taux_applique_effectif_minimal_et_retourne_taux():
     """Le calcul compare les proportions binaires et exclut les groupes trop petits."""
     frame = pd.DataFrame({
         "zone": ["A", "A", "A", "A", "B"],
         "mortel": [True, False, False, False, True],
     })
 
-    figure = tracer_taux_mortel(frame, "zone", "mortel", "Part mortelle", minimum=2)
+    figure = tracer_taux(frame, "zone", "mortel", "Part mortelle", minimum=2)
 
     assert list(figure.data[0].x) == ["A"]
     assert list(figure.data[0].y) == [25.0]
     assert figure.data[0].customdata[0][0] == 4
 
 
-def test_tracer_taux_mortel_refuse_cible_non_binaire():
+def test_tracer_taux_refuse_cible_non_binaire():
     """Le taux n'accepte pas une cible catégorielle dont la moyenne serait trompeuse."""
     frame = pd.DataFrame({"groupe": ["A", "A"], "gravite": [1, 4]})
 
     with pytest.raises(ValueError, match="doit être binaire"):
-        tracer_taux_mortel(frame, "groupe", "gravite", "Taux", minimum=1)
+        tracer_taux(frame, "groupe", "gravite", "Taux", minimum=1)
 
 
 def test_tracer_distribution_numerique_conserve_les_intervalles_vides():
@@ -91,3 +95,183 @@ def test_tracer_accidents_par_mois_retourne_douze_mois_dans_ordre_calendaire():
         "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre",
     ]
     assert list(figure.data[0].y) == [2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+
+def test_libeller_accepte_les_codes_decimaux():
+    """Un code lu en décimal (1.0) retrouve le libellé du code entier."""
+    resultat = libeller(pd.Series([1.0, None]), {1: "Plein jour"})
+
+    assert resultat.tolist() == ["Plein jour", "Non renseigné"]
+
+
+@pytest.mark.parametrize("theme", ["none", "plotly"])
+def test_axe_des_codes_est_categoriel_quel_que_soit_le_theme(monkeypatch, theme):
+    """Les codes numériques et 2A/2B restent des modalités, pas des nombres."""
+    monkeypatch.setattr("plotly.express.defaults.template", theme)
+    frame = pd.DataFrame({"dep": ["2A", "75", "974"], "mortel": [True, False, False]})
+
+    comptage = tracer_comptage(frame, "dep", "Test")
+    taux = tracer_taux(frame, "dep", "mortel", "Test", minimum=1)
+
+    assert comptage.layout.yaxis.type == "category"
+    assert taux.layout.xaxis.type == "category"
+    assert set(taux.data[0].x) == {"2A", "75", "974"}
+
+
+def test_tracer_comptage_ordre_naturel_puis_impose():
+    """Les heures suivent leur valeur ; une liste impose son propre ordre."""
+    frame = pd.DataFrame({"h": ["10", "10", "2", "0"], "j": ["Mardi", "Mardi", "Lundi", "Mardi"]})
+
+    naturel = tracer_comptage(frame, "h", "Test", ordre="naturel")
+    impose = tracer_comptage(frame, "j", "Test", ordre=["Lundi", "Mardi"])
+
+    assert list(naturel.data[0].x) == ["0", "2", "10"]
+    assert list(naturel.data[0].y) == [1, 1, 2]
+    assert naturel.layout.xaxis.type == "category"
+    assert list(impose.data[0].x) == ["Lundi", "Mardi"]
+
+
+def test_tracer_comptage_refuse_un_ordre_invalide():
+    """Un ordre inconnu ou incomplet ne fait disparaître aucune modalité en silence."""
+    frame = pd.DataFrame({"j": ["Lundi", "Mardi"]})
+
+    with pytest.raises(ValueError, match="ordre"):
+        tracer_comptage(frame, "j", "Test", ordre="inconnu")
+    with pytest.raises(ValueError, match="Mardi"):
+        tracer_comptage(frame, "j", "Test", ordre=["Lundi"])
+
+
+def test_calculer_taux_ecrit_les_modalites_sans_decimale():
+    """Une vitesse stockée en décimal s'affiche 30 et non 30.0."""
+    frame = pd.DataFrame({"vma": [30.0, 30.0, None], "mortel": [True, False, True]})
+
+    resultat = calculer_taux(frame, "vma", "mortel", minimum=1)
+
+    assert resultat["vma"].tolist() == ["30"]
+    assert resultat["taux"].tolist() == [0.5]
+
+
+def test_tracer_distribution_sans_bornes_n_embarque_que_les_effectifs():
+    """Sans bornes, la figure contient 30 effectifs et non les valeurs brutes."""
+    figure = tracer_distribution_numerique(pd.DataFrame({"x": range(1000)}), "x", "Test")
+
+    assert len(figure.data[0].y) == 30
+    assert sum(figure.data[0].y) == 1000
+
+
+def test_tracer_distribution_etiquette_chaque_intervalle_avec_son_effectif():
+    """Chaque libellé porte l'effectif de SON intervalle, pas celui d'un voisin."""
+    # Valeurs en ordre décroissant : l'ordre d'apparition diffère de celui des
+    # classes. Un alignement par position se verrait ici.
+    frame = pd.DataFrame({"x": [95, 95, 95, 55, 55, 5]})
+
+    figure = tracer_distribution_numerique(frame, "x", "Test", bornes=[0, 10, 60, 100])
+
+    assert list(figure.data[0].x) == ["[0 ; 10]", "]10 ; 60]", "]60 ; 100]"]
+    assert list(figure.data[0].y) == [1, 2, 3]
+
+
+def test_compter_modalites_est_la_source_unique_du_comptage():
+    """Le constat du notebook et la figure lisent le même comptage normalisé."""
+    frame = pd.DataFrame({"vma": [30.0, 30.0, 50.0, None]})
+
+    comptes, total = compter_modalites(frame, "vma")
+    figure = tracer_comptage(frame, "vma", "Test")
+
+    assert comptes.index.tolist() == ["30", "50"]      # et non "30.0"
+    assert total == 3                                   # le manquant est exclu
+    assert set(figure.data[0].y) == set(comptes.index)
+
+
+def test_compter_modalites_tranche_les_ex_aequo_de_facon_reproductible():
+    """À effectif égal, le top_n ne dépend pas de l'ordre interne de pandas."""
+    frame = pd.DataFrame({"x": ["b", "b", "c", "a"]})
+
+    premiers = [compter_modalites(frame, "x", top_n=2)[0].index.tolist() for _ in range(5)]
+
+    assert premiers == [["b", "a"]] * 5
+
+
+def test_tracer_comptage_refuse_de_tronquer_un_axe_en_ordre_naturel():
+    """Un axe naturel tronqué aurait des trous : mieux vaut refuser que tromper."""
+    frame = pd.DataFrame({"h": ["1"] * 10 + ["2"] * 9 + ["20"] * 8 + ["21"] * 7})
+
+    with pytest.raises(ValueError, match="4 modalités pour top_n=2"):
+        tracer_comptage(frame, "h", "Test", top_n=2, ordre="naturel")
+
+    assert list(tracer_comptage(frame, "h", "Test", top_n=4, ordre="naturel").data[0].x) == [
+        "1", "2", "20", "21",
+    ]
+
+
+def test_tracer_taux_top_n_garde_les_taux_les_plus_eleves():
+    """Avec trop de modalités pour être lues, on ne garde que les taux du haut."""
+    frame = pd.DataFrame({
+        "dep": ["01"] * 4 + ["02"] * 4 + ["03"] * 4,
+        "mortel": [True, True, True, False] + [True, False, False, False] + [False] * 4,
+    })
+
+    figure = tracer_taux(frame, "dep", "mortel", "Test", minimum=1, top_n=2)
+
+    assert list(figure.data[0].x) == ["02", "01"]
+    assert list(figure.data[0].y) == [25.0, 75.0]
+
+
+def test_les_figures_imposent_le_meme_gabarit_que_le_dashboard(monkeypatch):
+    """Le rendu ne dépend pas du thème ambiant du notebook qui appelle le module."""
+    monkeypatch.setattr("plotly.express.defaults.template", "plotly")
+    frame = pd.DataFrame({"dep": ["75", "92"], "mortel": [True, False]})
+
+    dates = pd.DataFrame({"d": pd.to_datetime(["2024-01-03"])})
+    figures = [
+        tracer_comptage(frame, "dep", "Test"),
+        tracer_taux(frame, "dep", "mortel", "Test", minimum=1),
+        tracer_distribution_numerique(pd.DataFrame({"x": [1, 2, 3]}), "x", "Test"),
+        tracer_accidents_par_mois(dates, "d", "Test"),
+    ]
+
+    attendu = pio.templates[GABARIT].to_plotly_json()
+    for figure in figures:
+        assert figure.layout.template.to_plotly_json() == attendu
+        assert figure.layout.plot_bgcolor == "white"
+
+
+# Les tables Parquet n'arrivent pas en types numpy : selon la version de pandas,
+# accident_mortel est "boolean" ou "bool[pyarrow]", les codes sont des catégories
+# et les tranches d'âge sortent de pd.cut. Ces trois formes sont exactement celles
+# que le notebook 04 passe au module, et aucune n'était couverte.
+@pytest.mark.parametrize("dtype", ["bool", "boolean", "bool[pyarrow]"])
+def test_calculer_taux_accepte_les_cibles_booleennes_des_parquet(dtype):
+    """La cible binaire est acceptée quel que soit le dtype issu du Parquet."""
+    frame = pd.DataFrame({
+        "dep": ["75"] * 4,
+        "mortel": pd.array([True, False, False, False], dtype=dtype),
+    })
+
+    resultat = calculer_taux(frame, "dep", "mortel", minimum=1)
+
+    assert resultat["taux"].tolist() == [0.25]
+    assert resultat["effectif"].tolist() == [4]
+
+
+def test_calculer_taux_accepte_un_groupe_categoriel_et_des_tranches():
+    """Les codes BAAC sont des catégories et les tranches d'âge viennent de pd.cut."""
+    frame = pd.DataFrame({
+        "grav": pd.Categorical(["2", "4", "4", "2"]),
+        "age": [5, 20, 30, 80],
+        "tue": [1, 0, 0, 1],
+    })
+    frame["tranche"] = pd.cut(frame["age"], bins=[0, 17, 110], include_lowest=True)
+
+    par_code = calculer_taux(frame, "grav", "tue", minimum=1)
+    par_tranche = calculer_taux(frame, "tranche", "tue", minimum=1)
+
+    assert par_code.set_index("grav")["taux"].to_dict() == {"4": 0.0, "2": 1.0}
+    assert par_tranche["effectif"].tolist() == [3, 1]
+
+
+def test_libeller_accepte_une_colonne_categorielle():
+    """grav, lum et catv sortent du nettoyage en catégories, pas en texte."""
+    resultat = libeller(pd.Series(pd.Categorical(["2", "9", None])), {2: "Tué"})
+
+    assert resultat.tolist() == ["Tué", "Code 9", "Non renseigné"]
