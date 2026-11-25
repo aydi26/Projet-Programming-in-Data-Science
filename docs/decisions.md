@@ -21,6 +21,13 @@
 | D-015 | Doublons | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 | D-016 | Année 2020 (COVID) : conserver et documenter | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 | D-017 | Colonnes écartées de `data/processed/` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
+| D-018 | Gravité non renseignée : `est_tue` vaut `False` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-019 | Piétons exclus des taux par catégorie de véhicule | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-020 | Tranches d'âge : celles du notebook 04 | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-021 | Tranches horaires : 5 régimes lus dans les données | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-022 | Week-end = samedi et dimanche, vendredi exclu | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-023 | Regroupement des 32 codes `catv` en 9 familles | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-024 | Tables enrichies dans `data/processed/`, pas `data/final/` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 
 ---
 
@@ -156,3 +163,71 @@
   - `adr` — adresse en texte libre, 2,2 % de non renseigné et 136 993 modalités ; nous travaillons sur `lat` et `long` ;
   - `voie`, `v1`, `v2` — numéros et noms de route en **texte libre** mêlés (« Rue Edmond Locard », « BD PERIPHERIQUE INTERIEUR »), plus de 14 000 modalités par année, inutilisables comme clé ou comme catégorie.
 - **Pourquoi c'est consigné ici** : le barème pénalise de **−2 points** toute suppression non justifiée. Aucune autre colonne n'est retirée.
+
+### D-018 — Gravité non renseignée : `est_tue` vaut `False`
+- **Contexte** : `usagers.grav` compte **419 valeurs non renseignées** sur 871 534 (0,05 %), écrites `" -1"` — avec une espace de cadrage, d'où son entrée explicite dans `missing_values` de `config.yaml`. Il faut décider ce que vaut `est_tue` pour ces 419 personnes.
+- **Options** :
+  - **A — `False`** : la gravité inconnue n'est pas un décès. Même convention que `nb_tues` et `accident_mortel`, qui comptent déjà les tués et ne peuvent pas compter un « tué inconnu ».
+  - **B — manquant (`pd.NA`)** : honnête sur l'ignorance, mais `est_tue` devient un booléen à trois états. Toute moyenne, tout modèle et tout export Parquet doivent alors traiter le cas, et une agrégation distraite propage le manquant en silence.
+- **Choix proposé : A.** `est_tue` est un booléen sans valeur manquante, calculé par `est_code()` — la même fonction que `nb_tues`, pour qu'ils ne puissent pas diverger.
+- **Limite, et elle compte** : ce choix convient à une **cible binaire**, pas à un **taux de mortalité**. Au dénominateur d'un taux, les 419 gravités inconnues compteraient comme des survivants. Tout calcul de taux doit donc filtrer `grav.notna()` d'abord — c'est ce que fait le notebook 04 aux constats 12 et 14.
+- **Effet mesuré sur les résultats publiés : aucun.** `calculer_taux()` écarte déjà les lignes incomplètes et le notebook 04 filtre explicitement. Le total reste de **23 392 tués** avant comme après. L'intérêt du choix est en aval : une cible binaire propre pour le feature engineering, la modélisation et le dashboard.
+- **Types** : `nb_tues` (`int64`), `accident_mortel` (`bool`) et `est_tue` (`bool`) sont forcés en types numpy. Sans cela, ils valaient `Int64`/`boolean` sous pandas 2 et `int64[pyarrow]`/`bool[pyarrow]` sous pandas 3 : le type des trois variables de mortalité dépendait de la version de pandas du membre qui relançait le pipeline.
+- **Paramètre** : `GRAV_TUE = 2` dans `src/data_cleaning.py`.
+
+### D-019 — Piétons exclus des taux par catégorie de véhicule
+- **Contexte** : le BAAC ne décrit pas les piétons comme un mode de déplacement. Il les rattache, en tant qu'usagers (`catu = 3`), **au véhicule qui les a heurtés**. Ils sont **66 794** à gravité renseignée.
+- **Problème** : un taux de tués par `catv` calculé sur tous les usagers répond donc à « être tué **par** ce véhicule » et non « être tué **dans** ce véhicule ». Mesuré sur `data/processed/usagers.parquet` :
+
+  | catégorie | taux tous usagers | taux des seuls occupants |
+  |---|---|---|
+  | Train | 16,16 % | 0,32 % |
+  | Tramway | 2,49 % | 0,00 % |
+  | Autobus | 1,18 % | 0,19 % |
+  | PL > 7,5 t | 3,76 % | 1,22 % |
+  | Voiture (VL) | 2,40 % | 2,20 % |
+
+  Pour le tramway, **la totalité** des tués de la catégorie sont des piétons : l'indicateur non filtré mesurait l'inverse de ce qu'il annonçait.
+- **Choix proposé** : restreindre le constat 14 aux **occupants** (`catu` 1 conducteur et 2 passager) et renommer l'indicateur en conséquence. Les piétons ne sont pas supprimés des données, seulement de ce taux-là.
+- **À faire** : la mortalité des piétons demande une analyse séparée, avec un dénominateur d'exposition propre. Signalé en limite d'interprétation du notebook 04, hors périmètre de l'étape 6.
+
+### D-020 — Tranches d'âge : celles du notebook 04
+- **Contexte** : les requêtes Q1 et Q2 ont besoin d'un âge discrétisé. Le notebook 04 en avait déjà fixé un découpage pour son constat 12.
+- **Choix proposé** : reprendre **exactement** ce découpage — `[0, 17, 24, 34, 44, 54, 64, 74, 110]`, soit `0-17`, `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75-110`. Bornes fermées à droite, la première incluant 0. La borne haute est `AGE_MAX` de `data_cleaning.py`.
+- **Raison** : si les requêtes retenaient d'autres tranches, l'EDA et les résultats ne parleraient plus des mêmes groupes, et la soutenance aurait deux chiffres pour « les jeunes conducteurs ». La cohérence vaut plus que l'optimisation du découpage.
+- **Type** : catégorie **ordonnée**, pour que tout `groupby` et tout graphique range les tranches de la plus jeune à la plus âgée sans avoir à le redire.
+- **Limite** : `18-24` est la tranche la plus exposée dans la littérature de sécurité routière, mais elle mélange ici des profils différents (jeune permis, deux-roues). À rediscuter si Q2 en a besoin.
+
+### D-021 — Tranches horaires : 5 régimes lus dans les données
+- **Contexte** : il faut une variable horaire exploitable par Q1 et Q2. Un découpage par convention (matin / après-midi / nuit) n'aurait aucune justification chiffrée.
+- **Méthode** : taux d'accidents mortels **par heure**, mesuré sur les 382 721 accidents le 25/11. Quatre ruptures nettes apparaissent :
+
+  | Tranche | Mortalité par accident | Lecture |
+  |---|---|---|
+  | `Nuit (22h-05h)` | 7,4 % à **12,1 %** | la plus meurtrière, la moins fréquentée |
+  | `Pointe du matin (06h-09h)` | 8,5 % puis chute à **4,2 %** | le trafic monte, la mortalité s'effondre |
+  | `Milieu de journée (10h-15h)` | 4,5 % à 5,8 % | plateau |
+  | `Pointe du soir (16h-19h)` | 4,6 % à 5,4 % | **pic de volume** (17h, 32 825 accidents) |
+  | `Soirée (20h-21h)` | 5,6 % puis 6,5 % | la mortalité remonte, le trafic baisse |
+
+- **Choix proposé** : ces 5 tranches, en catégorie ordonnée.
+- **Ce que ça dit déjà** : **12,1 % à 3h contre 4,2 % à 8h**, soit presque trois fois plus meurtrier par accident. Le volume et la gravité varient en sens inverse — un résultat à garder pour la soutenance, et une raison de ne jamais lire un comptage horaire comme un niveau de risque.
+- **Détail d'implémentation** : la tranche de nuit enjambe minuit, ce n'est donc pas un intervalle de valeurs croissantes ; `pd.cut` ne convient pas et le découpage passe par une correspondance explicite heure → tranche, dont un test vérifie qu'elle couvre les 24 heures une fois et une seule.
+
+### D-022 — Week-end = samedi et dimanche, vendredi exclu
+- **Contexte** : la convention range souvent le vendredi soir avec le week-end.
+- **Mesure** : part d'accidents mortels par jour (0 = lundi) — lundi 5,25 %, mardi 5,06 %, mercredi 5,28 %, jeudi 5,21 %, **vendredi 5,62 %**, **samedi 6,79 %**, **dimanche 7,36 %**. Agrégé : 7,05 % le week-end contre 5,29 % en semaine.
+- **Choix proposé** : `JOURS_WEEKEND = (5, 6)`. Le vendredi est plus proche du jeudi (+0,41 point) que du samedi (−1,17 point) : les données ne justifient pas de l'y mettre.
+- **Limite** : le BAAC donne l'heure, donc un « vendredi soir » serait séparable. On ne le fait pas : `tranche_horaire` porte déjà cette information, et croiser les deux est le travail de Q2, pas d'une variable commune.
+
+### D-023 — Regroupement des 32 codes `catv` en 9 familles
+- **Contexte** : les 32 codes `catv` présents dans 2019-2025 sont trop fins pour la fouille de motifs (Q2 produirait des règles sur 3 cyclomoteurs) comme pour une agrégation lisible (Q1).
+- **Choix proposé** : 9 familles, suivant le **mode de déplacement et le niveau de protection**, qui est ce qui pèse sur la gravité : `Vélo ou EDP`, `Deux ou trois-roues motorisé`, `Quad`, `Voiture`, `Utilitaire`, `Poids lourd`, `Transport en commun`, `Engin spécial ou agricole`, `Autre ou indéterminé`.
+- **Pourquoi les quads à part** : le constat 14 du notebook 04 leur donne le taux d'occupants tués le plus élevé (7,98 %, n = 1 566). Les noyer dans « deux-roues motorisé » effacerait ce signal.
+- **Un code imprévu vaut manquant, pas « Autre »** : `Autre ou indéterminé` correspond aux codes réels 0 et 99 de la notice. Y verser un code inconnu le rendrait invisible. Le module compte ces cas et les annonce — mesuré le 25/11 : **0 code hors familles** sur 871 534 usagers.
+
+### D-024 — Tables enrichies dans `data/processed/`, pas `data/final/`
+- **Contexte** : l'étape 9 de la feuille de route annonce « tables prêtes pour chaque requête dans `data/final/` ». Or `data/final/` **est versionné** (`.gitignore`, et CONTRIBUTING §7 : « ✅ si < 50 Mo »).
+- **Problème** : les tables enrichies pèsent 16,4 Mo et 32,0 Mo. Chacune passe sous les 50 Mo, mais les committer mettrait **48 Mo de Parquet régénérable** dans un dépôt que l'enseignant doit cloner.
+- **Choix proposé** : écrire `accidents_features.parquet` et `usagers_features.parquet` dans `data/processed/`, qui est ignoré par git et régénérable en une commande. `data/final/` est réservé à ce que CONTRIBUTING §7 décrit vraiment — les « données finales **agrégées** […] nécessaires au dashboard » — c'est-à-dire les sorties légères des modules `q*`, pas les tables de travail.
+- **Conséquence** : la feuille de route est à corriger sur ce point, ou cette décision à rejeter. C'est un écart assumé par rapport à l'étape 9, pas un oubli.

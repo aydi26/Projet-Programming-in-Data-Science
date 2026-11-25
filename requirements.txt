@@ -23,6 +23,16 @@ pandas==3.1.1
 numpy==2.5.5               # c'est lui qui impose Python >= 3.12
 pyarrow==26.0.1            # lecture/écriture Parquet (données intermédiaires)
 
+# Accélérateurs optionnels de pandas, mais pas facultatifs ici : pandas 3.1.1
+# réclame numexpr >= 2.11.0 et bottleneck >= 1.5.0, et émet sinon un UserWarning
+# à chaque import. Les versions antérieures installées par défaut dans Anaconda
+# (numexpr 2.10.1, bottleneck 1.4.2) déclenchaient cet avertissement, qui s'est
+# retrouvé committé dans les sorties des notebooks 02 et 03 le 25/11.
+# ⚠️ Ces deux lignes n'ont PAS été validées par tests/test_environment.py dans
+#    l'environnement figé : à confirmer en même temps que D-005.
+numexpr==2.14.2
+bottleneck==1.6.1
+
 # --- Visualisation ----------------------------------------------------
 matplotlib==3.11.2
 seaborn==0.13.2

@@ -1,0 +1,50 @@
+# Vérification automatique des tests unitaires à chaque PR.
+#
+# Pourquoi : le renommage de tracer_taux_mortel() en tracer_taux() est passé sans
+# aucun contrôle le 25/11. Rien dans le dépôt ne relançait les tests.
+#
+# Périmètre volontairement restreint aux tests qui ne dépendent ni des CSV bruts
+# (223 Mo, non versionnés) ni des Parquet régénérés localement :
+#   - tests/test_data_cleaning.py        → règles de nettoyage sur des tables en dur
+#   - tests/test_visualization.py        → fonctions de graphique
+#   - tests/test_feature_engineering.py  → variables dérivées communes
+# tests/test_data_loading.py et tests/test_environment.py sont exclus : le premier
+# a besoin des données, le second vérifie une installation locale complète (Dash,
+# mlxtend, statsmodels) et relève de D-005, pas de la CI.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  unitaires:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      # Versions figées de requirements.txt, limitées à ce dont ces deux fichiers
+      # de tests ont besoin. Si cette étape échoue, c'est que le jeu de versions
+      # de requirements.txt ne résout pas : c'est la réponse à D-005.
+      - name: Installer les dépendances figées
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            pandas==3.1.1 \
+            numpy==2.5.5 \
+            pyarrow==26.0.1 \
+            plotly==7.1.0 \
+            pyyaml==6.0.3 \
+            pytest==9.2.0
+
+      - name: Lancer les tests unitaires
+        run: |
+          pytest -v \
+            tests/test_data_cleaning.py \
+            tests/test_visualization.py \
+            tests/test_feature_engineering.py
