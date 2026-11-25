@@ -69,3 +69,54 @@ def test_run_q1_calcule_le_taux_annuel_moyen():
     assert population_available
     assert result.loc[0, "taux_accidents_pour_100k"] == 4.0
     assert result.loc[0, "taux_annuel_moyen_pour_100k"] == 2.0
+
+
+def test_aggregate_accidents_by_time_band_suit_l_ordre_de_la_journee():
+    """Les tranches horaires (D-021) sont calculées si besoin et restent ordonnées."""
+    accidents = pd.DataFrame({
+        "Num_Acc": ["A", "B", "C", "D"],
+        "heure": [3, 8, 8, 17],
+        "accident_mortel": [True, False, False, False],
+    })
+
+    result = q1_aggregation.aggregate_accidents_by_time_band(accidents)
+
+    assert result["tranche_horaire"].astype(str).tolist() == [
+        "Nuit (22h-05h)", "Pointe du matin (06h-09h)", "Pointe du soir (16h-19h)",
+    ]
+    assert result["nombre_accidents"].tolist() == [1, 2, 1]
+    assert result["part_accidents_pct"].tolist() == [25.0, 50.0, 25.0]
+    assert result["taux_mortalite_accidents_pct"].tolist() == [100.0, 0.0, 0.0]
+
+
+def test_tracer_classement_ignore_les_valeurs_manquantes():
+    """Un territoire sans population n'est pas classé ; les codes restent du texte."""
+    from src.visualization import tracer_classement
+
+    resultat = pd.DataFrame({
+        "dep": ["75", "2A", "976"],
+        "taux": [200.0, 150.0, None],
+    })
+
+    figure = tracer_classement(resultat, "dep", "taux", "Titre", top_n=5)
+
+    assert list(figure.data[0].x) == ["75", "2A"]
+    assert figure.layout.xaxis.type == "category"
+
+
+def test_tracer_volume_et_taux_utilise_deux_axes():
+    """Le volume est en barres et le taux en ligne sur un second axe."""
+    from src.visualization import tracer_volume_et_taux
+
+    resultat = pd.DataFrame({
+        "tranche": ["Nuit", "Jour"],
+        "nombre_accidents": [10, 90],
+        "taux_mortalite_accidents_pct": [10.0, 5.0],
+    })
+
+    figure = tracer_volume_et_taux(
+        resultat, "tranche", "nombre_accidents", "taux_mortalite_accidents_pct", "Titre"
+    )
+
+    assert [trace.type for trace in figure.data] == ["bar", "scatter"]
+    assert figure.data[1].yaxis == "y2"

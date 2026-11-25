@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.feature_engineering import tranche_horaire
+
 
 # Fonction : charger la table accidents nettoyée
 # Input  : processed_path (str | Path) — chemin du fichier accidents.parquet
@@ -25,29 +27,54 @@ def load_accidents(processed_path="data/processed/accidents.parquet"):
     return pd.read_parquet(processed_path)
 
 
-# Fonction : agréger les accidents par département
+# Fonction : agréger les accidents selon une variable de regroupement
 # Input  : accidents (DataFrame) — table accidents nettoyée
-# Output : DataFrame — nombre d'accidents, nombre d'accidents mortels
-#          et part mortelle des accidents
-def aggregate_accidents_by_department(accidents):
-    required = {"dep", "Num_Acc", "accident_mortel"}
+#          groupe (str) — colonne de regroupement ("dep", "tranche_horaire"…)
+# Output : DataFrame — par modalité : nombre d'accidents, part du total,
+#          nombre d'accidents mortels et part mortelle des accidents
+def aggregate_accidents(accidents, groupe):
+    required = {groupe, "Num_Acc", "accident_mortel"}
     missing = required.difference(accidents.columns)
     if missing:
         raise ValueError(f"Colonnes Q1 manquantes : {sorted(missing)}")
 
     result = (
-        accidents.groupby("dep", observed=True)
+        accidents.groupby(groupe, observed=True)
         .agg(
             nombre_accidents=("Num_Acc", "size"),
             nombre_accidents_mortels=("accident_mortel", "sum"),
         )
         .reset_index()
     )
+    # Part de chaque modalité dans le total des accidents renseignés
+    result["part_accidents_pct"] = (
+        100 * result["nombre_accidents"] / result["nombre_accidents"].sum()
+    )
     result["taux_mortalite_accidents_pct"] = (
         100 * result["nombre_accidents_mortels"]
         / result["nombre_accidents"]
     )
+    return result
+
+
+# Fonction : agréger les accidents par département
+# Input  : accidents (DataFrame) — table accidents nettoyée
+# Output : DataFrame — une ligne par département, triée par nombre d'accidents
+def aggregate_accidents_by_department(accidents):
+    result = aggregate_accidents(accidents, "dep")
     return result.sort_values("nombre_accidents", ascending=False).reset_index(drop=True)
+
+
+# Fonction : agréger les accidents par tranche horaire (variable commune D-021)
+# Input  : accidents (DataFrame) — table accidents nettoyée, enrichie ou non
+# Output : DataFrame — une ligne par tranche horaire, dans l'ordre de la journée
+# Note   : la tranche horaire vient de src/feature_engineering.py ; si la table
+#          n'est pas déjà enrichie, on la calcule ici avec la même fonction.
+def aggregate_accidents_by_time_band(accidents):
+    if "tranche_horaire" not in accidents.columns:
+        accidents = accidents.assign(tranche_horaire=tranche_horaire(accidents["heure"]))
+    # groupby respecte l'ordre de la catégorie ordonnée : pas de tri à refaire
+    return aggregate_accidents(accidents, "tranche_horaire")
 
 
 # Fonction : ajouter les populations INSEE à l'agrégation

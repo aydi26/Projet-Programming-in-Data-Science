@@ -20,7 +20,8 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.data_loading import load_config, load_insee_population
-from src.q1_aggregation import run_q1
+from src.q1_aggregation import aggregate_accidents_by_time_band, run_q1
+from src.visualization import tracer_classement, tracer_volume_et_taux
 
 TEAM_MEMBERS = ["Richard", "Clément", "Adrian", "Oussama"]
 DATASET_NAME = "BAAC — ONISR / Ministère de l'Intérieur"
@@ -29,6 +30,13 @@ USERS_PATH = PROJECT_ROOT / "data" / "processed" / "usagers.parquet"
 CONFIG = load_config(PROJECT_ROOT / "config" / "config.yaml")
 EARTH_RADIUS_KM = 6371.0088
 SAMPLE_SEED = CONFIG["random_seed"]
+# Libellés lisibles des indicateurs de Q1 (axes et légendes des graphiques)
+Q1_LABELS = {
+    "dep": "Département",
+    "nombre_accidents": "Accidents",
+    "taux_annuel_moyen_pour_100k": "Accidents par an pour 100 000 hab.",
+    "taux_mortalite_accidents_pct": "Part d'accidents mortels (%)",
+}
 
 
 # Fonction : charger la population INSEE si elle est disponible
@@ -42,81 +50,90 @@ def load_population_or_none(config):
         return None
 
 
-# Fonction : tracer le taux annuel d'accidents pour 100 000 habitants (Q1 + INSEE)
-# Input : result (DataFrame) issu de run_q1 avec population, n_years (int)
-# Output : liste de composants Dash (texte explicatif + graphique)
-def build_q1_rate(result, n_years):
-    ranking = result.dropna(subset=["taux_annuel_moyen_pour_100k"]).sort_values(
-        "taux_annuel_moyen_pour_100k", ascending=False
-    )
-    figure = px.bar(
-        ranking.head(20),
-        x="dep",
-        y="taux_annuel_moyen_pour_100k",
-        color="taux_mortalite_accidents_pct",
-        title="Top 20 des départements — accidents par an pour 100 000 habitants",
-        labels={
-            "dep": "Département",
-            "taux_annuel_moyen_pour_100k": "Accidents par an pour 100 000 hab.",
-            "taux_mortalite_accidents_pct": "Part d'accidents mortels (%)",
-        },
-    )
-    figure.update_xaxes(type="category")   # "75" est un code, pas un nombre
-    missing = int(result["population"].isna().sum())
-    year = CONFIG["source"]["external"].get("insee_population_year", "")
-    return [
-        html.P(
-            f"Dataset externe : populations municipales INSEE {year} par département. "
-            "Taux annuel moyen = accidents × 100 000 / population / "
-            f"{n_years} années. {missing} territoires absents du fichier INSEE "
-            "des départements n'ont pas de taux."
-        ),
-        dcc.Graph(figure=figure),
-    ]
-
-
-# Fonction : afficher les résultats de Q1 (agrégation par département)
+# Fonction : afficher les résultats de Q1 (agrégation par département et par tranche horaire)
 # Input : accidents (DataFrame), population (DataFrame | None) issue de l'INSEE
-# Output : contenu Dash avec les comptages, le taux pour 100 000 habitants et le tableau
+# Output : contenu Dash : classement en volume, taux pour 100 000 habitants,
+#          volume et gravité par tranche horaire, tableau par département
+# Note : les graphiques viennent de src/visualization.py, pour que le dashboard
+#        et le notebook 05 affichent exactement les mêmes figures.
 def build_q1(accidents, population=None):
     result, population_available = run_q1(accidents, population)
+    count_figure = tracer_classement(
+        result,
+        "dep",
+        "nombre_accidents",
+        "Top 20 des départements par nombre d'accidents",
+        couleur="taux_mortalite_accidents_pct",
+        libelles=Q1_LABELS,
+    )
+    children = [
+        html.P(
+            "Unité : accidents. Le taux de mortalité correspond à la part "
+            "d'accidents avec au moins un usager tué."
+        ),
+        dcc.Graph(figure=count_figure),
+    ]
+
     if population_available:
-        rate_content = build_q1_rate(result, accidents["an"].nunique())
-    else:
-        rate_content = [
-            html.P("Population INSEE indisponible : le taux pour 100 000 habitants n'est pas affiché.")
-        ]
-    result = result.round(1)               # tableau lisible
-    figure = px.bar(
-        result.head(20),
-        x="dep",
-        y="nombre_accidents",
-        color="nombre_accidents_mortels",
-        title="Top 20 des départements par nombre d'accidents",
-        labels={
-            "dep": "Département",
-            "nombre_accidents": "Accidents",
-            "nombre_accidents_mortels": "Accidents mortels",
-        },
-    )
-    return html.Div(
-        [
+        rate_figure = tracer_classement(
+            result,
+            "dep",
+            "taux_annuel_moyen_pour_100k",
+            "Top 20 des départements — accidents par an pour 100 000 habitants",
+            couleur="taux_mortalite_accidents_pct",
+            libelles=Q1_LABELS,
+        )
+        missing = int(result["population"].isna().sum())
+        year = CONFIG["source"]["external"].get("insee_population_year", "")
+        children += [
             html.P(
-                "Unité : accidents. Le taux de mortalité correspond à la part "
-                "d'accidents avec au moins un usager tué."
+                f"Dataset externe : populations municipales INSEE {year} par département. "
+                "Taux annuel moyen = accidents × 100 000 / population / "
+                f"{accidents['an'].nunique()} années. {missing} territoires absents "
+                "du fichier INSEE des départements n'ont pas de taux."
             ),
-            dcc.Graph(figure=figure),
-            *rate_content,
-            dash_table.DataTable(
-                data=result.to_dict("records"),
-                columns=[{"name": column, "id": column} for column in result.columns],
-                page_size=12,
-                sort_action="native",
-                style_table={"overflowX": "auto"},
-                style_cell={"textAlign": "left", "padding": "8px"},
-            ),
+            dcc.Graph(figure=rate_figure),
         ]
+    else:
+        children.append(
+            html.P("Population INSEE indisponible : le taux pour 100 000 habitants n'est pas affiché.")
+        )
+
+    # Même agrégation, par tranche horaire (variable commune de feature_engineering.py)
+    time_bands = aggregate_accidents_by_time_band(accidents)
+    night = time_bands.loc[time_bands["taux_mortalite_accidents_pct"].idxmax()]
+    busiest = time_bands.loc[time_bands["nombre_accidents"].idxmax()]
+    children += [
+        html.P(
+            f"Par tranche horaire : « {busiest['tranche_horaire']} » concentre le plus "
+            f"d'accidents ({busiest['part_accidents_pct']:.1f} %), mais c'est "
+            f"« {night['tranche_horaire']} » qui est la plus grave "
+            f"({night['taux_mortalite_accidents_pct']:.1f} % d'accidents mortels). "
+            "Un nombre d'accidents ne se lit donc pas comme un niveau de risque."
+        ),
+        dcc.Graph(
+            figure=tracer_volume_et_taux(
+                time_bands,
+                "tranche_horaire",
+                "nombre_accidents",
+                "taux_mortalite_accidents_pct",
+                "Volume et gravité des accidents par tranche horaire",
+            )
+        ),
+    ]
+
+    table = result.round(1)                # tableau lisible
+    children.append(
+        dash_table.DataTable(
+            data=table.to_dict("records"),
+            columns=[{"name": column, "id": column} for column in table.columns],
+            page_size=12,
+            sort_action="native",
+            style_table={"overflowX": "auto"},
+            style_cell={"textAlign": "left", "padding": "8px"},
+        )
     )
+    return html.Div(children)
 
 
 # Fonction : calculer des règles d'association orientées vers les accidents mortels

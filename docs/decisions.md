@@ -75,7 +75,7 @@
   | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
   | Richard | 🔎 à relever | — |
   | Clément | 🔎 à relever | — |
-  | Oussama | **3.14.8** (Windows 10, `.venv` installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 21/11/2026 |
+  | Oussama | **3.14.8** (Windows 10, `.venv` installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 21/11/2026, revalidé le 25/11/2026 avec les pins `numexpr==2.14.2` et `bottleneck==1.6.1` |
 
 - **Jeu de versions figé** : `requirements.txt` contient désormais 15 versions en `==`, résolues ensemble et vérifiées par les 14 tests de `tests/test_environment.py` (lecture BAAC 2019+, Parquet, Apriori, SARIMAX, DBSCAN haversine, Dash, config, et import des modules de `src/`).
 - ⚠️ **Le plancher réel est Python 3.12, pas 3.11** : `numpy 2.5.5` déclare `Requires-Python >= 3.12`. La règle initiale « ≥ 3.11 » est donc inapplicable en l'état.
