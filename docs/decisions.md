@@ -23,6 +23,11 @@
 | D-017 | Colonnes écartées de `data/processed/` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
 | D-018 | Gravité non renseignée : `est_tue` vaut `False` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 | D-019 | Piétons exclus des taux par catégorie de véhicule | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-020 | Tranches d'âge : celles du notebook 04 | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-021 | Tranches horaires : 5 régimes lus dans les données | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-022 | Week-end = samedi et dimanche, vendredi exclu | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-023 | Regroupement des 32 codes `catv` en 9 familles | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-024 | Tables enrichies dans `data/processed/`, pas `data/final/` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 
 ---
 
@@ -185,3 +190,44 @@
   Pour le tramway, **la totalité** des tués de la catégorie sont des piétons : l'indicateur non filtré mesurait l'inverse de ce qu'il annonçait.
 - **Choix proposé** : restreindre le constat 14 aux **occupants** (`catu` 1 conducteur et 2 passager) et renommer l'indicateur en conséquence. Les piétons ne sont pas supprimés des données, seulement de ce taux-là.
 - **À faire** : la mortalité des piétons demande une analyse séparée, avec un dénominateur d'exposition propre. Signalé en limite d'interprétation du notebook 04, hors périmètre de l'étape 6.
+
+### D-020 — Tranches d'âge : celles du notebook 04
+- **Contexte** : les requêtes Q1 et Q2 ont besoin d'un âge discrétisé. Le notebook 04 en avait déjà fixé un découpage pour son constat 12.
+- **Choix proposé** : reprendre **exactement** ce découpage — `[0, 17, 24, 34, 44, 54, 64, 74, 110]`, soit `0-17`, `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75-110`. Bornes fermées à droite, la première incluant 0. La borne haute est `AGE_MAX` de `data_cleaning.py`.
+- **Raison** : si les requêtes retenaient d'autres tranches, l'EDA et les résultats ne parleraient plus des mêmes groupes, et la soutenance aurait deux chiffres pour « les jeunes conducteurs ». La cohérence vaut plus que l'optimisation du découpage.
+- **Type** : catégorie **ordonnée**, pour que tout `groupby` et tout graphique range les tranches de la plus jeune à la plus âgée sans avoir à le redire.
+- **Limite** : `18-24` est la tranche la plus exposée dans la littérature de sécurité routière, mais elle mélange ici des profils différents (jeune permis, deux-roues). À rediscuter si Q2 en a besoin.
+
+### D-021 — Tranches horaires : 5 régimes lus dans les données
+- **Contexte** : il faut une variable horaire exploitable par Q1 et Q2. Un découpage par convention (matin / après-midi / nuit) n'aurait aucune justification chiffrée.
+- **Méthode** : taux d'accidents mortels **par heure**, mesuré sur les 382 721 accidents le 25/11. Quatre ruptures nettes apparaissent :
+
+  | Tranche | Mortalité par accident | Lecture |
+  |---|---|---|
+  | `Nuit (22h-05h)` | 7,4 % à **12,1 %** | la plus meurtrière, la moins fréquentée |
+  | `Pointe du matin (06h-09h)` | 8,5 % puis chute à **4,2 %** | le trafic monte, la mortalité s'effondre |
+  | `Milieu de journée (10h-15h)` | 4,5 % à 5,8 % | plateau |
+  | `Pointe du soir (16h-19h)` | 4,6 % à 5,4 % | **pic de volume** (17h, 32 825 accidents) |
+  | `Soirée (20h-21h)` | 5,6 % puis 6,5 % | la mortalité remonte, le trafic baisse |
+
+- **Choix proposé** : ces 5 tranches, en catégorie ordonnée.
+- **Ce que ça dit déjà** : **12,1 % à 3h contre 4,2 % à 8h**, soit presque trois fois plus meurtrier par accident. Le volume et la gravité varient en sens inverse — un résultat à garder pour la soutenance, et une raison de ne jamais lire un comptage horaire comme un niveau de risque.
+- **Détail d'implémentation** : la tranche de nuit enjambe minuit, ce n'est donc pas un intervalle de valeurs croissantes ; `pd.cut` ne convient pas et le découpage passe par une correspondance explicite heure → tranche, dont un test vérifie qu'elle couvre les 24 heures une fois et une seule.
+
+### D-022 — Week-end = samedi et dimanche, vendredi exclu
+- **Contexte** : la convention range souvent le vendredi soir avec le week-end.
+- **Mesure** : part d'accidents mortels par jour (0 = lundi) — lundi 5,25 %, mardi 5,06 %, mercredi 5,28 %, jeudi 5,21 %, **vendredi 5,62 %**, **samedi 6,79 %**, **dimanche 7,36 %**. Agrégé : 7,05 % le week-end contre 5,29 % en semaine.
+- **Choix proposé** : `JOURS_WEEKEND = (5, 6)`. Le vendredi est plus proche du jeudi (+0,41 point) que du samedi (−1,17 point) : les données ne justifient pas de l'y mettre.
+- **Limite** : le BAAC donne l'heure, donc un « vendredi soir » serait séparable. On ne le fait pas : `tranche_horaire` porte déjà cette information, et croiser les deux est le travail de Q2, pas d'une variable commune.
+
+### D-023 — Regroupement des 32 codes `catv` en 9 familles
+- **Contexte** : les 32 codes `catv` présents dans 2019-2025 sont trop fins pour la fouille de motifs (Q2 produirait des règles sur 3 cyclomoteurs) comme pour une agrégation lisible (Q1).
+- **Choix proposé** : 9 familles, suivant le **mode de déplacement et le niveau de protection**, qui est ce qui pèse sur la gravité : `Vélo ou EDP`, `Deux ou trois-roues motorisé`, `Quad`, `Voiture`, `Utilitaire`, `Poids lourd`, `Transport en commun`, `Engin spécial ou agricole`, `Autre ou indéterminé`.
+- **Pourquoi les quads à part** : le constat 14 du notebook 04 leur donne le taux d'occupants tués le plus élevé (7,98 %, n = 1 566). Les noyer dans « deux-roues motorisé » effacerait ce signal.
+- **Un code imprévu vaut manquant, pas « Autre »** : `Autre ou indéterminé` correspond aux codes réels 0 et 99 de la notice. Y verser un code inconnu le rendrait invisible. Le module compte ces cas et les annonce — mesuré le 25/11 : **0 code hors familles** sur 871 534 usagers.
+
+### D-024 — Tables enrichies dans `data/processed/`, pas `data/final/`
+- **Contexte** : l'étape 9 de la feuille de route annonce « tables prêtes pour chaque requête dans `data/final/` ». Or `data/final/` **est versionné** (`.gitignore`, et CONTRIBUTING §7 : « ✅ si < 50 Mo »).
+- **Problème** : les tables enrichies pèsent 16,4 Mo et 32,0 Mo. Chacune passe sous les 50 Mo, mais les committer mettrait **48 Mo de Parquet régénérable** dans un dépôt que l'enseignant doit cloner.
+- **Choix proposé** : écrire `accidents_features.parquet` et `usagers_features.parquet` dans `data/processed/`, qui est ignoré par git et régénérable en une commande. `data/final/` est réservé à ce que CONTRIBUTING §7 décrit vraiment — les « données finales **agrégées** […] nécessaires au dashboard » — c'est-à-dire les sorties légères des modules `q*`, pas les tables de travail.
+- **Conséquence** : la feuille de route est à corriger sur ce point, ou cette décision à rejeter. C'est un écart assumé par rapport à l'étape 9, pas un oubli.
