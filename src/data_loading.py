@@ -22,7 +22,9 @@ Format attendu dans config/config.yaml (une URL par année et par table) :
 
 import io                       # lecture d'un texte déjà décodé comme un fichier
 import time                     # pause entre deux tentatives de téléchargement
+import unicodedata
 import urllib.request           # téléchargement HTTP (bibliothèque standard : aucune dépendance en plus)
+import zipfile                  # extraction du fichier INSEE des départements depuis son archive
 from pathlib import Path        # chemins indépendants du système (Windows / macOS / Linux)
 
 import pandas as pd
@@ -232,6 +234,87 @@ def load_all(config, years=None, download=True):
     }
     print("Total : " + " | ".join(f"{t} {len(df):,}".replace(",", " ") for t, df in all_tables.items()), flush=True)
     return all_tables
+
+
+# Fonction : charger les populations INSEE utilisées pour normaliser les taux
+# Input  : config (dict) — configuration du projet
+#          path (str | Path | None) — fichier CSV local facultatif
+#          download (bool) — télécharge source.external.insee_population_url si True
+# Output : DataFrame — colonnes ["dep", "population"] normalisées
+# Note   : le fichier INSEE externe reste séparé du BAAC. Cette fonction accepte
+#          plusieurs noms usuels de colonnes afin de tolérer les fichiers INSEE
+#          exportés sous des versions légèrement différentes.
+def load_insee_population(config, path=None, download=False):
+    if path is None:
+        external_dir = get_path(config, "external")
+        path = external_dir / "population_departements.csv"
+    path = Path(path)
+
+    if download:
+        url = config.get("source", {}).get("external", {}).get(
+            "insee_population_url"
+        )
+        if not url:
+            raise KeyError(
+                "URL INSEE absente : ajouter source.external.insee_population_url "
+                "dans config/config.yaml"
+            )
+        if url.lower().endswith(".zip"):
+            # L'INSEE diffuse une archive : on la télécharge puis on n'en extrait
+            # que le fichier des départements (une ligne par département).
+            member = config["source"]["external"].get(
+                "insee_population_member", "donnees_departements.csv"
+            )
+            archive = download_file(url, path.with_suffix(".zip"))
+            if not path.exists() or path.stat().st_size == 0:
+                with zipfile.ZipFile(archive) as zipped:
+                    path.write_bytes(zipped.read(member))
+        else:
+            download_file(url, path)
+
+    if not path.exists() or path.stat().st_size == 0:
+        raise FileNotFoundError(
+            f"Données INSEE absentes : {path}. Téléchargez le CSV INSEE ou "
+            "appelez load_insee_population(config, download=True) avec une URL configurée."
+        )
+
+    # dtype=str : les codes département ("01", "2A") ne doivent pas devenir des nombres
+    df = pd.read_csv(path, sep=None, engine="python", encoding="utf-8-sig", dtype=str)
+    df.columns = [
+        unicodedata.normalize("NFKD", "".join(str(col).split()).lower())
+        .encode("ascii", "ignore")
+        .decode("ascii")
+        for col in df.columns
+    ]
+
+    dep_column = next(
+        (name for name in ("dep", "codedepartement", "codedept", "departement")
+         if name in df.columns),
+        None,
+    )
+    population_column = next(
+        (name for name in (
+            "population", "pmun", "nbhabitants", "populationmunicipale",
+            "populationtotale", "ptot",
+        ) if name in df.columns),
+        None,
+    )
+    if dep_column is None or population_column is None:
+        raise ValueError(
+            "Le CSV INSEE doit contenir une colonne département et une colonne "
+            "population. Colonnes reçues : " + ", ".join(df.columns)
+        )
+
+    result = pd.DataFrame({
+        "dep": df[dep_column].astype("string").str.replace(r"\.0$", "", regex=True).str.zfill(2),
+        "population": pd.to_numeric(
+            df[population_column].astype("string").str.replace(" ", "", regex=False).str.replace(",", ".", regex=False),
+            errors="coerce",
+        ),
+    })
+    result = result.dropna(subset=["dep", "population"])
+    result = result.groupby("dep", as_index=False, observed=True)["population"].sum()
+    return result
 
 
 # Exécution directe (python -m src.data_loading) : vérification rapide du chargement

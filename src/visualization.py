@@ -451,3 +451,107 @@ def tracer_accidents_par_mois(
         labels={"Mois": "Mois civil", "Accidents": "Nombre d'accidents"},
     )
     return _finaliser(graphique)
+
+
+# =====================================================================
+# Q1 — Agrégation (pilote : Oussama). Ajouts en fin de fichier, sans modifier
+# les fonctions existantes (cf. docs/repartition.md §4).
+# =====================================================================
+
+# Fonction : classer des modalités selon un indicateur déjà agrégé
+# Input  : resultat (DataFrame) — une ligne par modalité (ex. sortie de Q1)
+#          groupe (str) — colonne des modalités (ex. "dep")
+#          valeur (str) — indicateur porté par la hauteur des barres
+#          titre (str), top_n (int) — nombre de modalités affichées
+#          couleur (str | None) — second indicateur porté par la couleur
+#          libelles (Mapping | None) — {colonne: libellé lisible}
+# Output : Figure Plotly — barres triées par valeur décroissante
+# Note   : contrairement à tracer_comptage, cette fonction ne compte rien : elle
+#          trace un tableau déjà agrégé, donc aussi des taux ou des indicateurs
+#          normalisés (accidents pour 100 000 habitants).
+def tracer_classement(
+    resultat: pd.DataFrame,
+    groupe: str,
+    valeur: str,
+    titre: str,
+    top_n: int = 20,
+    couleur: str | None = None,
+    libelles: Mapping | None = None,
+) -> go.Figure:
+    colonnes = [groupe, valeur] + ([couleur] if couleur else [])
+    _exiger_colonnes(resultat, colonnes)
+    if top_n < 1:
+        raise ValueError("top_n doit être supérieur ou égal à 1.")
+
+    # Les modalités sans valeur (ex. territoire sans population) ne sont pas classées
+    donnees = resultat.dropna(subset=[valeur]).nlargest(top_n, valeur).copy()
+    if donnees.empty:
+        raise ValueError(f"Aucune valeur disponible pour {valeur!r}.")
+    donnees[groupe] = en_texte(donnees[groupe])
+
+    graphique = px.bar(
+        donnees,
+        x=groupe,
+        y=valeur,
+        color=couleur,
+        title=titre,
+        labels=dict(libelles or {}),
+        category_orders={groupe: donnees[groupe].tolist()},
+    )
+    # Axe catégoriel : "75" et "2A" sont des codes, pas des nombres
+    graphique.update_xaxes(type="category", automargin=True)
+    return _finaliser(graphique)
+
+
+# Fonction : superposer un volume et un taux pour chaque modalité
+# Input  : resultat (DataFrame) — une ligne par modalité, dans l'ordre voulu
+#          groupe (str) — colonne des modalités (ex. "tranche_horaire")
+#          volume (str) — colonne tracée en barres (axe de gauche)
+#          taux (str) — colonne en pourcentage tracée en ligne (axe de droite)
+#          titre (str), libelle_volume (str), libelle_taux (str)
+# Output : Figure Plotly — barres (volume) et ligne (taux) sur deux axes
+# Note   : sert à montrer qu'un comptage n'est pas un niveau de risque (D-021) :
+#          les deux séries varient souvent en sens inverse.
+def tracer_volume_et_taux(
+    resultat: pd.DataFrame,
+    groupe: str,
+    volume: str,
+    taux: str,
+    titre: str,
+    libelle_volume: str = "Nombre d'accidents",
+    libelle_taux: str = "Part d'accidents mortels (%)",
+) -> go.Figure:
+    _exiger_colonnes(resultat, [groupe, volume, taux])
+    if resultat.empty:
+        raise ValueError("Le tableau à tracer est vide.")
+    modalites = en_texte(resultat[groupe])
+
+    graphique = go.Figure()
+    graphique.add_trace(
+        go.Bar(x=modalites, y=resultat[volume], name=libelle_volume, marker_color="#4c78a8")
+    )
+    graphique.add_trace(
+        go.Scatter(
+            x=modalites,
+            y=resultat[taux],
+            name=libelle_taux,
+            mode="lines+markers",
+            line={"color": "#e45756", "width": 3},
+            yaxis="y2",                      # second axe : l'échelle n'est pas la même
+        )
+    )
+    graphique.update_layout(
+        title=titre,
+        yaxis={"title": libelle_volume},
+        yaxis2={
+            "title": libelle_taux,
+            "overlaying": "y",
+            "side": "right",
+            "ticksuffix": " %",
+            "rangemode": "tozero",
+            "showgrid": False,
+        },
+        legend={"orientation": "h", "y": -0.2},
+    )
+    graphique.update_xaxes(type="category", automargin=True)
+    return _finaliser(graphique)
