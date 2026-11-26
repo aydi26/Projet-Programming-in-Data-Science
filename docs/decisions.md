@@ -28,6 +28,9 @@
 | D-022 | Week-end = samedi et dimanche, vendredi exclu | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 | D-023 | Regroupement des 32 codes `catv` en 9 familles | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
 | D-024 | Tables enrichies dans `data/processed/`, pas `data/final/` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
+| D-025 | Q2 : 8 familles de circonstances mises en items | 🟡 Proposée — à valider | 26/11/2026 |
+| D-026 | Q2 : règles **vers** la mortalité, classées par lift | 🟡 Proposée — à valider | 26/11/2026 |
+| D-027 | Q2 : seuil de support à 0,01 | 🟡 Proposée — à valider | 26/11/2026 |
 
 ---
 
@@ -242,3 +245,36 @@
 - **Problème** : les tables enrichies pèsent 16,4 Mo et 32,0 Mo. Chacune passe sous les 50 Mo, mais les committer mettrait **48 Mo de Parquet régénérable** dans un dépôt que l'enseignant doit cloner.
 - **Choix proposé** : écrire `accidents_features.parquet` et `usagers_features.parquet` dans `data/processed/`, qui est ignoré par git et régénérable en une commande. `data/final/` est réservé à ce que CONTRIBUTING §7 décrit vraiment — les « données finales **agrégées** […] nécessaires au dashboard » — c'est-à-dire les sorties légères des modules `q*`, pas les tables de travail.
 - **Conséquence** : la feuille de route est à corriger sur ce point, ou cette décision à rejeter. C'est un écart assumé par rapport à l'étape 9, pas un oubli.
+
+### D-025 — Q2 : 8 familles de circonstances mises en items
+- **Contexte** : il faut choisir ce qui devient un *item* dans les transactions d'Apriori. Trop peu de variables donne des règles triviales ; trop en donne un nombre ingérable et des règles trop longues pour être interprétées.
+- **Choix proposé** : 8 familles, toutes à **moins de 0,5 % de non renseigné** (mesuré le 26/11), soit 47 items pour 382 721 transactions :
+  - de la table BAAC : `lum` (luminosité), `atm` (météo), `agg` (zone), `catr` (route), `surf` (chaussée), `col` (type de collision) ;
+  - dérivées de l'étape 9 : `tranche_horaire` (D-021), `est_weekend` (D-022).
+- **Écartées, et pourquoi** : `circ` (6,0 % de non renseigné, le plus mauvais du lot) ; `int`, `prof`, `plan`, `vosp`, `infra`, `situ` — soit redondantes avec `catr` et `agg`, soit trop fines pour produire des règles au-dessus du seuil de support.
+- **Une valeur manquante ne produit AUCUN item.** La transaction est simplement plus courte. La remplacer par « Non renseigné » créerait un item qui se retrouverait dans les règles comme s'il décrivait une circonstance réelle ; un contrôle de `verifier_q2()` refuse ce cas.
+- **Manque assumé** : la **vitesse** (`vma`) n'est pas dans les items, alors que c'est probablement le facteur sous-jacent de plusieurs règles (voir D-026). L'ajouter demande de la discrétiser, donc une décision de plus. C'est le prolongement le plus utile de Q2.
+
+### D-026 — Q2 : règles **vers** la mortalité, classées par lift
+- **Contexte** : un Apriori lancé sur tous les accidents sans cible redécouvre la distribution marginale. Les motifs les plus fréquents sont « plein jour + en agglomération », parce que c'est là que se produisent la plupart des accidents. C'est juste, et sans intérêt.
+- **Choix proposé** : ne retenir que les règles dont le **conséquent est exactement** `Mortel=Oui`, et les classer par **lift** (confiance ÷ mortalité de base). Le lift répond à la question utile : de combien cette combinaison multiplie-t-elle le risque ?
+- **Les règles de lift < 1 sont conservées à dessein** : une combinaison moins mortelle que la moyenne est un résultat. « Plein jour + en agglomération » à 2,6 % contre 5,75 % de base en est un. La confiance minimale est donc à 0, et le tri se fait sur le lift.
+- **Résultat obtenu** : 77 règles, de lift **0,46 à 2,83**. Le facteur dominant est « hors agglomération », présent dans toutes les règles de tête ; combiné à « nuit sans éclairage » il porte la mortalité à 14,5 %, soit 2,5 fois la base. Cohérent avec les constats 7 et 9 du notebook 04, obtenus par une méthode toute différente.
+- ⚠️ **Mise en garde à porter dans le rapport.** « Chaussée=Normale » et « Météo=Normale » figurent dans les règles les **plus** mortelles. Ce n'est pas qu'une chaussée sèche tue : c'est un **artefact d'exposition**. La plupart des accidents se produisent par temps normal, et surtout c'est par bon temps que l'on roule vite. Le facteur réel — la vitesse — est absent des items (D-025), et ces deux items en portent l'empreinte. Une règle d'association mesure une co-occurrence, jamais une cause.
+- **Algorithme** : `fpgrowth` par défaut, nettement plus rapide que `apriori` sur 382 721 transactions. `apriori` reste disponible en paramètre parce que c'est l'algorithme nommé par le sujet, et un test vérifie que **les deux donnent les mêmes itemsets**.
+
+### D-027 — Q2 : seuil de support à 0,01
+- **Contexte** : c'est le paramètre le plus piégeux de Q2, et il relève de l'étape 10 (« choisir les items et le seuil de support »).
+- **Le piège, à expliquer en séance.** La cible `Mortel=Oui` a un support de **0,0575** (5,75 % des accidents sont mortels). Le support d'une règle est celui de l'ensemble antécédent + conséquent : **aucune règle vers la mortalité ne peut donc dépasser 0,0575**. Un seuil « rond » de 0,05 renvoie **zéro règle, sans erreur ni avertissement** — l'analyse paraît vide et on pourrait conclure à tort qu'il n'y a aucun motif.
+- **Mesure du 26/11** :
+
+  | support minimal | accidents couverts | itemsets | règles | règles vers la cible |
+  |---|---|---|---|---|
+  | 0,05 | 19 136 | 517 | 4 966 | **0** |
+  | 0,03 | 11 482 | 955 | 12 122 | 6 |
+  | 0,02 | 7 654 | 1 471 | 20 848 | 18 |
+  | **0,01** | **3 827** | **2 833** | **49 684** | **77** |
+  | 0,005 | 1 914 | 5 193 | 109 252 | 278 |
+
+- **Choix proposé : 0,01.** Une règle doit couvrir au moins 1 % des accidents — soit 3 827 cas, un effectif solide — pour être exploitable, et 77 règles restent lisibles. À 0,005 on en a 278, impossibles à présenter en 5 minutes.
+- **Garde-fou ajouté** : `extraire_motifs()` **lève une erreur** si le seuil dépasse le support de la cible, au lieu de rendre un tableau vide. Le balayage ci-dessus est reproductible par `balayer_support()`, pour que le choix reste justifiable et non décrété.
