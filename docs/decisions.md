@@ -110,6 +110,17 @@
 - **Mesure** : 0,17 % de cellules non renseignées dans CARACTÉRISTIQUES, 20,34 % dans LIEUX, 9,07 % dans VÉHICULES, 21,98 % dans USAGERS (notebook 01 §6).
 - **Choix proposé** : appliquer les codes de `config.yaml` **et** `isna()`, sans jamais convertir `0` globalement — `0` est une modalité réelle pour `vosp`, `infra`, `obs` et `obsm`.
 - **Pourquoi** : `isna()` seul annonce zéro manquant dans 3 tables sur 4 ; les codes seuls passent à côté des 238 272 `NaN` d'`id_usager`.
+- **Complément chiffré du 25/11** (relecture d'`en_nombre()` par Adrian, action du 26/11). Trois écritures de LIEUX ne figurent pas dans `missing_values` et sont pourtant des non-renseignés déguisés. `en_nombre()` les rend bien manquantes, mais **par `errors="coerce"`**, c'est-à-dire en échouant à les lire plutôt qu'en les reconnaissant :
+
+  | Écriture | Colonne | Occurrences | Ce que c'est |
+  |---|---|---|---|
+  | `(1)` | `pr` | **54 073** | `-1` au format comptable d'Excel (parenthèses = négatif) |
+  | `(1)` | `pr1` | **54 819** | idem |
+  | `#VALEURMULTI` | `nbv` | 128 | erreur de formule Excel |
+  | `#ERREUR` | `nbv` | 1 | erreur de formule Excel |
+
+  Vérifié : ce sont les **seules** valeurs illisibles de ces trois colonnes, il n'y a pas d'autre surprise. Le volume n'est pas marginal — 54 073 sur 430 628 lignes, soit **12,6 %** de `pr`.
+- **À trancher** : ajouter `"(1)"`, `"#VALEURMULTI"` et `"#ERREUR"` à `missing_values` de `config.yaml`. Le résultat chiffré ne changerait pas, mais le comptage des non-renseignés deviendrait exact (ces 54 073 valeurs sont aujourd'hui comptées comme « renseignées puis illisibles ») et le module cesserait de dépendre d'un échec de conversion pour obtenir le bon résultat. Attention : `(1)` signifie `-1` **ici**, où `-1` est un code manquant ; ce n'est pas vrai de toute colonne.
 
 ### D-010 — Normalisation de `dep`, `mois` et des identifiants
 - **Mesures** : `dep` s'écrit sans zéro de tête en 2019 et avec de 2020 à 2025, d'où **116 modalités** au lieu d'une centaine et 9 départements en double. `mois` a le même défaut à partir de 2021, d'où 21 modalités pour 12 mois. **Tous** les identifiants contiennent une espace insécable `U+00A0` : 653 712 valeurs pour `vehicules.id_vehicule`, 871 534 pour `usagers.id_vehicule`, 633 262 pour `usagers.id_usager`.
