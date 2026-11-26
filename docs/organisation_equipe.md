@@ -76,17 +76,20 @@ Ces rôles sont **transverses et temporaires**. Ils ne donnent pas la propriét�
 
 ## 4. Calendrier prévisionnel
 
-> ⚠️ **Date de la dernière séance de TP à confirmer** (décision D-006, à trancher le 26/11).
+> 📅 **Date limite de rendu : mardi 08/12/2026** (D-006, tranchée le 26/11). Le chef d'équipe, Richard, dépose les livrables sur DVLC.
 >
-> 🔄 **Calendrier recalé le 21/11/2026.** Les étapes 2 à 6, prévues jusqu'au 07/12, ont été terminées dès la S1. Tout le calendrier est donc **avancé d'environ une semaine et demie**. La semaine S5 devient une **semaine de marge**, utilisable pour les corrections, le ML optionnel ou les répétitions supplémentaires.
+> 🔄 **Calendrier recalé le 26/11/2026 sur cette date.** L'ancien calendrier (21/11) plaçait la restitution du 08 au 14/12, puis une semaine de marge : il était en retard d'environ une semaine. Il reste **12 jours**, du 27/11 au 08/12 :
+> - le **dépôt est visé le lundi 07/12**, ce qui garde une journée de marge ; le 08/12 ne sert qu'en secours ;
+> - l'ancienne semaine de marge (S5) disparaît, et le **ML optionnel est abandonné**, sauf si la porte J5 est franchie en avance (`repartition.md` §5.3 : on réduit le périmètre plutôt que de repousser le gel) ;
+> - les dates comptent les week-ends : le coordinateur les ajuste selon les disponibilités d'alternance de chacun, **sans déplacer les portes J4, J5 et le dépôt**.
 
-| Semaine | Dates (indicatives) | Phase | Étapes | Jalon | État |
+| Semaine | Dates | Phase | Étapes | Jalon | État |
 |---|---|---|---|---|---|
 | **S1** | 17/11 → 23/11 | P1 + P2 + début P3 | 1 → 6 | **J1** + **J2** : dataset validé, données propres dans `data/processed/`, EDA faite | ✅ (sauf D-005) |
-| **S2** | 24/11 → 30/11 | Fin P3 + début P4 | 7, 8, puis 9 → 11 | **J3** le 26/11 : règles de nettoyage validées, **4 fiches de requête** | 🟡 en cours |
-| **S3** | 01/12 → 07/12 | P4 Indicateurs | 11 → 13 | **J4** le 07/12 : 4 requêtes implémentées, évaluées et expliquées ; INSEE intégré ; 🔒 **gel du code** | ⚪ |
-| **S4** | 08/12 → 14/12 | P5 Restitution | 14 | **J5** le 14/12 : notebook final, dashboard, export HTML, slides ; 4 démos blanches | ⚪ |
-| **S5** | 15/12 → dernière séance | Marge | — | Corrections, ML optionnel (étape 11), répétitions ; **dépôt DVLC 48 h avant la dernière séance** | ⚪ |
+| **S2** | 24/11 → 30/11 | Fin P3 + P4 | 7 → 11 | **J3** le 26/11 : règles validées, fiches Q1 à Q3 ✅ ; Q1, Q2 et Q3 faites. Reste **Q4** et le **dashboard dans `main`** | 🟡 en cours |
+| **S3** | 01/12 → 02/12 | Fin P4 | 11 → 13 | **J4** le **mercredi 02/12 au soir** : Q4 faite et évaluée, chaque indicateur expliqué, présentations croisées ; 🔒 **gel du code** | ⚪ |
+| **S4** | 03/12 → 06/12 | P5 Restitution | 14 | **J5** le **dimanche 06/12** : dashboard final et son export HTML, notebook final, slides, README ; test « machine neuve » et 4 démos blanches | ⚪ |
+| **Rendu** | 07/12 → 08/12 | Dépôt | — | 📦 **Dépôt DVLC le lundi 07/12** ; mardi 08/12 = date limite, en secours seulement | ⚪ |
 
 Le détail jour par jour, avec qui fait quoi, se trouve dans [`repartition.md`](repartition.md) §5.2.
 

@@ -168,5 +168,5 @@
 - **Connaissances** : Dash (layout, callbacks), techniques de présentation orale.
 - **Outils** : Dash, `deliverables/`.
 - **Résultat attendu** : `NOM_notebook.ipynb`, `NOM_slides.pdf`, `NOM_dashboard.html`, dépôt public à jour.
-- **Livrables** : les 3 fichiers déposés sur DVLC **avant** la dernière séance de TP.
+- **Livrables** : les 3 fichiers déposés sur DVLC **avant le mardi 08/12/2026** (D-006). Dépôt visé le lundi 07/12, par le chef d'équipe.
 - **Critère de fin** : sur une machine « neuve », clone puis installation puis *Run All* fonctionne ; les 4 membres ont chacun fait une démo blanche chronométrée.

@@ -90,7 +90,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 
 ## 5. Chronologie
 
-> 🔄 **Recalé le 21/11/2026** : environ 1,5 semaine d'avance (cf. [`organisation_equipe.md`](organisation_equipe.md) §4). Les dates seront de nouveau recalées dès que la date de la dernière séance sera connue (D-006). **Le principe compte plus que les dates : on ne commence pas une tâche avant que celle dont elle dépend soit fusionnée dans `main`.**
+> 🔄 **Recalé le 26/11/2026 sur la date limite du mardi 08/12/2026** (D-006) : gel du code le 02/12, porte J5 le 06/12, dépôt DVLC le 07/12 (cf. [`organisation_equipe.md`](organisation_equipe.md) §4). **Le principe compte plus que les dates : on ne commence pas une tâche avant que celle dont elle dépend soit fusionnée dans `main`.**
 
 ### 5.1 Chaîne des dépendances
 
@@ -140,55 +140,64 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 
 #### S2 — 24/11 → 30/11 · Formuler, puis lancer les requêtes
 
-| Quand | Qui | Quoi | Attend | Débloque |
-|---|---|---|---|---|
-| 22/11 | Richard | Committer le notebook 04 + PR ; tenir `suivi.md` à jour | — | — |
-| 24-25/11 | ~~Clément (+ Adrian)~~ **fait par Richard** | `visualization.py` : graphiques de l'EDA en fonctions réutilisables (étape 7) | notebook 04 | dashboard |
-| 25/11 | Adrian | Audit de la branche de Richard → issue #23, corrections en PR #24 (D-018, D-019, CI, transparence des effectifs minimaux) | — | séance 26/11 |
-| **26/11** | **Clément** | **Relire PR #24** : `visualization.py` est son fichier et a été modifié sans lui, y compris un renommage de fonction publique. À valider ou à reprendre | PR #24 | dashboard, Q1-Q4 |
-| 24-25/11 | Adrian (+ Richard) | Relire la correction d'`en_nombre()`, corriger `est_tue` | — | séance 26/11 |
-| 24-25/11 | Oussama (+ Adrian) | Source officielle INSEE (populations par département) → URL dans `config.yaml` | — | Q1 |
-| 24-25/11 | Richard, Clément, Oussama | Tests d'environnement dans un `.venv` → D-005 | — | porte J1 complète |
-| 25/11 | Clément (coordinateur S2) | Ordre du jour de la séance | — | séance |
-| 🤝 **26/11** | **Les 4** | **Séance commune** : valider D-009 à D-019 (+ compléments Q19, D-012, D-013, D-015) ; trancher D-003 à D-008, **dont le chef d'équipe** ; rédiger les **4 fiches de requête** (étape 8) ; rappeler la convention de nommage des branches (§2 de `CONTRIBUTING.md`) | tout ce qui précède | 🚦 **J3**, toutes les requêtes |
-| 27/11 | Adrian | Si une règle change : modifier le paramètre de `data_cleaning.py` ; Richard relance le notebook 03 | décisions du 26/11 | données définitives |
-| 27-28/11 | Adrian (+ Oussama) | `feature_engineering.py` : variables communes (âge, tranche horaire, jour…) | J3 | Q1, Q2 |
-| 27/11 → | Richard (+ Clément) | **Q3** : `q3_forecasting.py` + notebook 07 (série mensuelle, rupture 2020, SARIMA, baseline naïve) | J3 | `evaluation.py` |
-| 27/11 → | Clément (+ Richard) | **Q4** : `q4_spatial_clustering.py` + notebook 08 (métropole, coordonnées suspectes exclues, DBSCAN haversine) | J3 | — |
-| 29/11 → | Oussama (+ Adrian) | **Q1** : `q1_aggregation.py` + notebook 05 (+ taux INSEE) | `feature_engineering`, INSEE | — |
-| 29/11 → | Adrian (+ Oussama) | **Q2** : `q2_frequent_patterns.py` + notebook 06 | `feature_engineering` | — |
+**Fait** (état au 26/11) :
 
-#### S3 — 01/12 → 07/12 · Terminer, évaluer, interpréter
+| Quand | Qui | Quoi | État |
+|---|---|---|---|
+| 24-25/11 | ~~Clément (+ Adrian)~~ **fait par Richard** | `visualization.py` : graphiques de l'EDA en fonctions réutilisables (étape 7) | ✅ PR #24 |
+| 25/11 | Adrian | Audit de la branche de Richard → issue #23, corrections (D-018, D-019, CI, effectifs minimaux) | ✅ PR #24 |
+| 24-25/11 | Adrian (+ Richard) | Relire la correction d'`en_nombre()`, corriger `est_tue` | ✅ D-009, D-018 |
+| 24-25/11 | Oussama (+ Adrian) | Source officielle INSEE → URL dans `config.yaml` | ✅ |
+| 25/11 | Adrian (+ Oussama) | `feature_engineering.py` : variables communes | ✅ PR #25 |
+| 🤝 **26/11** | **Les 4** | **Séance 02** : D-003, D-004 et D-006 à D-030 validées ; **chef d'équipe Richard, rendu le 08/12** | ✅ 🚦 **J3** |
+| 26/11 | Oussama (+ Adrian) | **Q1** : `q1_aggregation.py` + notebook 05 + INSEE (bonus) ; fiche Q1 | ✅ PR #27, #37 |
+| 26/11 | Adrian (+ Oussama) | **Q2** : `q2_frequent_patterns.py` + notebook 06 ; fiche Q2 | ✅ PR #28, #33, #35 |
+| 26/11 | Richard (+ Clément) | **Q3** : `q3_forecasting.py` + notebook 07 + `evaluation.py` ; fiche Q3 | ✅ PR #29 à #32 |
+
+**Reste** (27/11 → 30/11) :
 
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
-| 01-03/12 | Pilotes des requêtes | Fin de Q1 à Q4 ; chaque indicateur expliqué en markdown (−2 pts sinon) | S2 | évaluation |
-| 02-04/12 | Richard (+ Adrian) | `evaluation.py` : métriques et baselines des 4 requêtes | premières versions de Q1-Q4 | J4 |
-| 02-04/12 | Oussama (+ Clément) | Squelette du dashboard (`dashboard/app.py`) branché sur `visualization.py` et les modules `src/q*` | Q1-Q4 en cours | S4 |
-| 🤝 05/12 | **Les 4** | **Présentations croisées** (cf. §3) + interprétation (étape 13) | Q1-Q4 | — |
-| 07/12 | Gardien Git | 🔒 **GEL DU CODE** : plus aucune nouvelle analyse, seulement des corrections | tout fusionné | S4 |
+| ven. 27/11 | Clément (+ Richard) | **Fiche Q4** au format des trois autres, sur le socle commun de `decisions.md` | — | Q4 |
+| ven. 27/11 | Clément, Oussama | Environnement figé : `pytest tests/test_environment.py` → D-005 | — | porte J1 complète |
+| ven. 27/11 → lun. 30/11 | Clément (+ Richard) | **Q4** : `q4_spatial_clustering.py` + notebook 08 (métropole, coordonnées suspectes exclues, DBSCAN haversine) | fiche Q4 | J4 |
+| ven. 27/11 → lun. 30/11 | Oussama (+ Clément) | **Dashboard dans `main`** : la branche `oussama_project_tasks` intègre d'abord `main`, puis PR ; brancher Q1 à Q3 sur `data/final/q*_*.csv` | — | S4 |
+| ven. 27/11 | Richard | Fixer l'orthographe de `NOM` (livrables) dans `deliverables/README.md` | — | dépôt |
+| 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1 et Q2, valider la fiche Q4 | fiches | J4 |
 
-🚦 **Porte J4** : chaque requête a son graphique, sa cellule markdown pour chaque indicateur et sa baseline.
-
-#### S4 — 08/12 → 14/12 · Restituer
+#### S3 — 01/12 → 02/12 · Terminer, évaluer, interpréter
 
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
-| 08-09/12 | Oussama (+ Clément) | `dashboard/app.py` final : 4 requêtes, noms des membres, nom du dataset | gel du code | export |
-| 08-09/12 | Richard (+ Adrian) | Notebook final `NOM_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard | gel du code | dépôt |
-| 08-10/12 | Adrian (+ Clément) | Slides (5 min) : chacun fournit 1 slide sur la requête qu'il a **présentée en croisé** | figures de S3 | répétitions |
-| 09/12 | Clément (+ Oussama) | README final | gel du code | — |
-| 10/12 | Oussama | Export du dashboard en HTML (preuve de fonctionnement, −2 pts sinon) | dashboard | dépôt |
-| 🤝 11-12/12 | **Les 4** | Test « machine neuve » (clone, installation, *Run All*) + **4 répétitions chronométrées**, une par membre | tout | J5 |
+| mar. 01/12 | Clément (+ Richard) | Fin de Q4 ; métriques de Q4 (silhouette, part de bruit) ajoutées à `evaluation.py` | Q4 | J4 |
+| mar. 01/12 | Pilotes des requêtes | Relecture finale : chaque indicateur expliqué en markdown (−2 pts sinon) | — | J4 |
+| 🤝 mer. 02/12 | **Les 4** | **Présentations croisées** (cf. §3) + interprétation (étape 13) | Q1 à Q4 | — |
+| mer. 02/12 au soir | Gardien Git | 🔒 **GEL DU CODE** : plus aucune nouvelle analyse, seulement des corrections | tout fusionné | S4 |
 
-🚦 **Porte J5** (14/12) : les 3 livrables sont prêts et chacun des 4 membres a fait sa démo blanche.
+🚦 **Porte J4 (02/12)** : chaque requête a son graphique, sa cellule markdown pour chaque indicateur et son évaluation.
 
-#### S5 — 15/12 → dernière séance · Marge
+#### S4 — 03/12 → 06/12 · Restituer
+
+| Quand | Qui | Quoi | Attend | Débloque |
+|---|---|---|---|---|
+| jeu. 03/12 → ven. 04/12 | Oussama (+ Clément) | `dashboard/app.py` final : 4 requêtes, noms des membres, nom du dataset | gel du code | export |
+| jeu. 03/12 → sam. 05/12 | Richard (+ Adrian) | Notebook final `NOM_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard | gel du code | dépôt |
+| jeu. 03/12 → sam. 05/12 | Adrian (+ Clément) | Slides (5 min) : chacun fournit 1 slide sur la requête qu'il **présente en croisé** | figures | répétitions |
+| ven. 04/12 | Clément (+ Oussama) | README final | gel du code | — |
+| sam. 05/12 | Oussama | Export du dashboard en HTML (preuve de fonctionnement, −2 pts sinon) | dashboard | dépôt |
+| 🤝 dim. 06/12 | **Les 4** | Test « machine neuve » (clone, installation, *Run All*) + **4 répétitions chronométrées**, une par membre | tout | J5 |
+
+🚦 **Porte J5 (06/12)** : les 3 livrables sont prêts et chacun des 4 membres a fait sa démo blanche.
+
+#### Rendu — 07/12 → 08/12
 
 | Quand | Qui | Quoi |
 |---|---|---|
-| selon besoin | Tous | Corrections issues des répétitions ; ML optionnel (`modeling.py`, notebook 09) si tout le reste est fini |
-| J-2 | Chef d'équipe | 📦 **Dépôt sur DVLC** des 3 livrables |
+| lun. 07/12 | Tous | Dernières corrections issues des répétitions, uniquement |
+| **lun. 07/12** | **Richard** (chef d'équipe) | 📦 **Dépôt sur DVLC** des 3 livrables |
+| mar. 08/12 | — | **Date limite** (D-006) : journée de secours, rien n'y est planifié |
+
+*Abandonné faute de temps* : le ML optionnel (`modeling.py`, notebook 09). Il ne revient que si la porte J5 est franchie avant le 06/12.
 
 ### 5.3 Si quelqu'un prend du retard
 1. Le pilote le signale **dès qu'il le sait**, au point asynchrone : on ne découvre pas un retard en séance.
