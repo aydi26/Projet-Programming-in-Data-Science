@@ -278,3 +278,106 @@
 
 - **Choix propos√© : 0,01.** Une r√®gle doit couvrir au moins 1 % des accidents ‚Äî soit 3 827 cas, un effectif solide ‚Äî pour √™tre exploitable, et 77 r√®gles restent lisibles. √Ä 0,005 on en a 278, impossibles √† pr√©senter en 5 minutes.
 - **Garde-fou ajout√©** : `extraire_motifs()` **l√®ve une erreur** si le seuil d√©passe le support de la cible, au lieu de rendre un tableau vide. Le balayage ci-dessus est reproductible par `balayer_support()`, pour que le choix reste justifiable et non d√©cr√©t√©.
+
+---
+
+## Fiches des 4 requ+¨tes (+Ætape 8)
+
+> Une fiche par requ+¨te : question, m+Æthode, indicateur, interpr+Ætation attendue. Elles doivent +¨tre valid+Æes par **les 4 membres** (jalon J3, s+Æance du 26/11).
+
+### Fiche Q3 ‘«ˆ Pr+Ævision temporelle
+
+**Statut** : ≠ÉÉÌ propos+Æe le 25/11, +· valider le 26/11 -¿ **Pilote** : Richard -¿ **Copilote** : Cl+Æment -¿ **Bar+øme** : la partie temporelle des 4 points -Ω temporel / spatial -+
+
+#### 1. Question
+**Combien d'accidents corporels faut-il attendre chaque mois de 2026 en France, et avec quelle marge d'incertitude ?**
+
+*+« quoi cela sert* : rep+Ærer +· l'avance les mois +· risque, pour programmer la pr+Ævention et les contr+¶les routiers.
+
+#### 2. Donn+Æes
+- **Source** : `data/processed/accidents.parquet`, colonne `date`. Une ligne = un accident.
+- **S+Ærie** : nombre d'accidents par mois, de janvier 2019 +· d+Æcembre 2025, soit **84 mois**.
+- **Jointures** : aucune, donc aucun risque de compter un accident plusieurs fois.
+- **Territoire** : suit D-003. La m+Æthode ne change pas.
+
+| Mesur+Æ le 25/11 | France enti+øre | M+Ætropole |
+|---|---|---|
+| Accidents sur 2019-2025 | 382 721 | 361 593 |
+| Mois le plus bas | 1 208 (avril 2020) | 1 119 (avril 2020) |
+| Mois le plus haut | 5 865 (juin 2021) | 5 613 (juin 2021) |
+
+Les chiffres de la suite portent sur la France enti+øre.
+
+#### 3. Ce que montre d+Æj+· la s+Ærie
+- **Une saisonnalit+Æ nette** (hors 2020-2021) : juin est 15 % au-dessus d'un mois moyen, f+Ævrier 17 % en dessous. Ao++t baisse de 7 % entre deux p+Æriodes hautes.
+- **Un niveau stable depuis 2022** : entre 54 402 et 55 302 accidents par an.
+- **Une rupture en 2020**. +Îcart par rapport au m+¨me mois des ann+Æes 2019 et 2022-2025 :
+
+| Mars 2020 | Avril | Mai | Juin | Novembre | D+Æcembre |
+|---|---|---|---|---|---|
+| ‘Í∆41 % | ‘Í∆73 % | ‘Í∆32 % | ‘Í∆18 % | ‘Í∆33 % | ‘Í∆10 % |
+
+#### 4. D+Æcision +· prendre : comment traiter 2020 (compl+øte D-016)
+
+| Option | Pour | Contre |
+|---|---|---|
+| A. Ne rien faire | simple | avril 2020 fausse la saisonnalit+Æ apprise |
+| B. Retirer 2020 | efface l'anomalie | cr+Æe un trou de 12 mois et supprime des mois normaux (juillet +· septembre) |
+| **C. Une variable indicatrice par mois de confinement** : mars, avril, mai et novembre 2020 | garde la s+Ærie compl+øte ; l'effet de chaque mois est mesur+Æ et expliqu+Æ | 4 param+øtres de plus pour 84 observations |
+
+**Choix propos+Æ : C.** Une seule variable commune ne conviendrait pas, car l'effet va de ‘Í∆32 % +· ‘Í∆73 %. Ces variables valent 0 en 2026 : on suppose qu'il n'y aura pas de nouveau confinement. Les autres mois atypiques (juin et d+Æcembre 2020, d+Æbut 2021) ne sont pas corrig+Æs, et on le signale.
+
+#### 5. M+Æthode
+1. **Construire** la s+Ærie mensuelle et v+Ærifier que les 84 mois sont pr+Æsents.
+2. **D+Æcomposer** en tendance, saisonnalit+Æ et r+Æsidu.
+3. **Tester la stationnarit+Æ** (test ADF) et lire les graphiques ACF et PACF.
+4. **Point de comparaison** : la pr+Ævision na+ªve saisonni+øre, -Ω m+¨me mois que l'ann+Æe pr+Æc+Ædente -+.
+5. **Mod+øle** : SARIMA de p+Æriode 12 avec les variables du -∫4 (`SARIMAX` de statsmodels). L'ordre est choisi par AIC dans une petite grille, **sur 2019-2024 seulement**. L'AIC n'est compar+Æ qu'entre mod+øles de m+¨me diff+Ærenciation.
+6. **Contr+¶ler les r+Æsidus** : il ne doit pas y rester d'autocorr+Ælation (test de Ljung-Box).
+7. **+Îvaluer**, puis r+Æentra+´ner sur 2019-2025 et pr+Ævoir 2026.
+
+*Pourquoi SARIMA* : il traite tendance et saisonnalit+Æ, donne un intervalle d'incertitude et reste explicable +· l'oral. Avec 84 points, un r+Æseau de neurones risquerait surtout de sur-apprendre.
+
+#### 6. +Îvaluation
+- **Test final** : entra+´nement 2019-2024, pr+Ævision de 2025. L'ann+Æe 2025 ne sert pas +· choisir le mod+øle.
+- **Validation glissante** : pr+Ævoir 2023 puis 2024, avec les seules ann+Æes ant+Ærieures.
+- **Mesures** : MAE (en accidents par mois), RMSE (p+Ænalise les grosses erreurs), MAPE (en %).
+- **Intervalle** : compter combien des 12 mois de 2025 tombent dans l'intervalle +· 95 %.
+
+Score +· battre, celui de la pr+Ævision na+ªve saisonni+øre :
+
+| Ann+Æe pr+Ævue | MAE | RMSE | MAPE |
+|---|---|---|---|
+| 2023 | 264 | 309 | 5,8 % |
+| 2024 | 319 | 363 | 6,9 % |
+| **2025** | **166** | **193** | **3,6 %** |
+
+**R+øgle de d+Æcision** : on retient SARIMA s'il a une MAE plus faible en 2025 **et** en moyenne sur 2023-2024. Sinon, on retient la pr+Ævision na+ªve et on le dit. La barre de 2025 est haute, parce que 2025 ressemble beaucoup +· 2024.
+
+#### 7. Indicateurs et interpr+Ætation
+Chacun aura sa cellule markdown dans le notebook (sinon ‘Í∆2 points).
+
+| Indicateur | Comment le lire |
+|---|---|
+| Accidents pr+Ævus par mois en 2026 | -Ω En juin 2026, on attend environ X accidents corporels -+ |
+| Intervalle +· 95 % | -Ω Si le mod+øle est bon, la valeur r+Æelle doit y tomber environ 95 fois sur 100 -+ |
+| Profil saisonnier | -Ω Juin compte 15 % d'accidents de plus qu'un mois moyen -+ |
+| Effet des confinements | -Ω En avril 2020, environ X accidents de moins qu'attendu -+ |
+| MAE et MAPE | -Ω Le mod+øle se trompe en moyenne de X accidents par mois, soit Y % -+ |
+
+#### 8. Livrables
+- `src/q3_forecasting.py` : fonctions avec l'en-t+¨te `# Fonction / # Input / # Output`.
+- `notebooks/07_requete_temporelle_prevision.ipynb`.
+- Deux figures pour le dashboard : historique avec pr+Ævision 2026 et intervalle, profil saisonnier.
+
+#### 9. Limites +· annoncer
+- S+Ærie courte : 7 cycles annuels, dont un tr+øs perturb+Æ.
+- Pas de donn+Æe de trafic : on pr+Ævoit un **nombre** d'accidents, pas un **risque** par kilom+øtre.
+- Pas de calendrier (nombre de week-ends, jours f+Æri+Æs, vacances) ni de m+Æt+Æo.
+- La pr+Ævision suppose un contexte inchang+Æ. Elle d+Æcrit une r+Ægularit+Æ, pas une cause.
+
+#### 10. +« trancher en s+Æance
+1. **S+Ærie** : accidents seuls, ou aussi les tu+Æs ? *Propos+Æ : accidents d'abord, tu+Æs si le temps le permet.* Les tu+Æs sont environ 278 par mois : plus faibles, donc plus bruit+Æs.
+2. **Ann+Æe 2020** : option C du -∫4 ?
+3. **Territoire** : D-003.
+4. **`config.yaml`** : `forecasting.frequency: "M"` n'est plus accept+Æ par pandas 3 dans `resample`. *Propos+Æ : `"MS"` (d+Æbut de mois).*
