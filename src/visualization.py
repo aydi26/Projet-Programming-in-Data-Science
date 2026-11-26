@@ -82,6 +82,29 @@ LIBELLES = {
         9: "Autre",
     },
     "grav": {1: "Indemne", 2: "Tué", 3: "Blessé hospitalisé", 4: "Blessé léger"},
+    # surf et col ajoutés pour Q2 (motifs fréquents) : ce sont des libellés de la
+    # notice BAAC, de même nature que lum et atm, et leur place est donc ici
+    # plutôt que dans un second dictionnaire concurrent.
+    "surf": {
+        1: "Normale",
+        2: "Mouillée",
+        3: "Flaques",
+        4: "Inondée",
+        5: "Enneigée",
+        6: "Boue",
+        7: "Verglacée",
+        8: "Corps gras ou huile",
+        9: "Autre",
+    },
+    "col": {
+        1: "Frontale",
+        2: "Par l'arrière",
+        3: "Par le côté",
+        4: "En chaîne",
+        5: "Collisions multiples",
+        6: "Autre collision",
+        7: "Sans collision",
+    },
     "catv": {
         0: "Indéterminable",
         1: "Bicyclette",
@@ -555,3 +578,99 @@ def tracer_volume_et_taux(
     )
     graphique.update_xaxes(type="category", automargin=True)
     return _finaliser(graphique)
+
+
+# ---------------------------------------------------------------------
+# Q2 — motifs fréquents (ajouté par Adrian, cf. docs/repartition.md)
+# ---------------------------------------------------------------------
+
+# Encodage divergent : le lift a un vrai point neutre en 1 (le risque de base).
+# Rouge au-dessus, bleu en dessous, gris sur la bascule. Paire validée sur les
+# six contrôles du système de couleurs : écart perceptuel 21,6 en vision des
+# couleurs déficiente (cible ≥ 8), 32,3 en vision normale (plancher 15),
+# contraste ≥ 3:1 sur fond blanc.
+COULEUR_AGGRAVANT = "#e34948"
+COULEUR_PROTECTEUR = "#2a78d6"
+COULEUR_REFERENCE = "#8c8c8c"
+
+
+# Fonction : comparer le lift des règles d'association d'une requête de motifs
+# Input  : regles (DataFrame) — colonnes circonstances, lift, confidence et,
+#              si disponible, accidents (effectif couvert)
+#          titre (str)
+#          top_n (int) — nombre de règles affichées, réparties entre les deux
+#              extrêmes : la moitié la plus aggravante et la moitié la plus
+#              protectrice. Montrer les deux pôles est le propre d'un encodage
+#              divergent ; ne garder que le haut masquerait la moitié du résultat
+# Output : Figure Plotly — barres horizontales, repère vertical sur le lift 1
+# Note   : barres HORIZONTALES parce que les libellés de circonstances sont des
+#          phrases ("Chaussée=Normale + Zone=Hors agglomération") : à la
+#          verticale, ils se chevauchent ou sont tronqués.
+#          La couleur suit le SENS de la règle (aggravante ou protectrice), pas
+#          son rang : filtrer la table ne repeint donc aucune barre.
+def tracer_regles_mortalite(
+    regles: pd.DataFrame,
+    titre: str,
+    top_n: int = 16,
+) -> go.Figure:
+    _exiger_colonnes(regles, ["circonstances", "lift", "confidence"])
+    if regles.empty:
+        raise ValueError("Aucune règle à tracer.")
+    if top_n < 2:
+        raise ValueError("top_n doit être supérieur ou égal à 2.")
+
+    classees = regles.sort_values("lift")
+    if len(classees) > top_n:
+        moitie = top_n // 2
+        classees = pd.concat([classees.head(moitie), classees.tail(top_n - moitie)])
+
+    graphique = go.Figure()
+    groupes = (
+        ("Aggrave (lift > 1)", classees["lift"] > 1, COULEUR_AGGRAVANT),
+        # « lift ≤ 1 » et non « < 1 » : le test inclut l'égalité, et une règle
+        # exactement neutre doit rester affichée plutôt que disparaître.
+        ("N'aggrave pas (lift ≤ 1)", classees["lift"] <= 1, COULEUR_PROTECTEUR),
+    )
+    for nom, selection, couleur in groupes:
+        part = classees.loc[selection]
+        if part.empty:
+            continue
+        if "accidents" in part.columns:
+            survol = [
+                f"{100 * confiance:.1f} % de mortels<br>{int(effectif):,} accidents"
+                .replace(",", " ")
+                for confiance, effectif in zip(part["confidence"], part["accidents"])
+            ]
+        else:
+            survol = [f"{100 * confiance:.1f} % de mortels" for confiance in part["confidence"]]
+        graphique.add_trace(
+            go.Bar(
+                x=part["lift"],
+                y=part["circonstances"],
+                orientation="h",
+                name=nom,
+                marker_color=couleur,
+                customdata=survol,
+                hovertemplate="%{y}<br>lift %{x:.2f}<br>%{customdata}<extra></extra>",
+            )
+        )
+
+    # Le repère du risque de base : sans lui, un lift de 1,1 se lit comme un
+    # résultat alors qu'il ne dit presque rien.
+    graphique.add_vline(
+        x=1,
+        line={"color": COULEUR_REFERENCE, "width": 2, "dash": "dash"},
+        annotation={"text": "risque de base", "font": {"color": COULEUR_REFERENCE}},
+    )
+    # Hauteur proportionnelle au nombre de barres : à hauteur fixe, seize
+    # modalités sont écrasées et leurs libellés se chevauchent.
+    graphique.update_layout(
+        title=titre,
+        xaxis_title="Lift (facteur multiplicatif sur le risque de base)",
+        yaxis_title="",
+        legend={"orientation": "h", "y": -0.12},
+        height=max(360, 34 * len(classees) + 150),
+        margin={"l": 10, "r": 30},      # automargin étend la gauche pour les libellés
+    )
+    graphique.update_yaxes(type="category", automargin=True)
+    return _finaliser(graphique, horizontal=True)
