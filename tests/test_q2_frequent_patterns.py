@@ -156,7 +156,7 @@ def test_balayer_support_montre_l_effondrement_du_nombre_de_regles():
 
     assert list(balayage["support_minimal"]) == [0.2, 0.3, 0.4]
     assert balayage["itemsets"].is_monotonic_decreasing
-    assert list(balayage["accidents_couverts"]) == [2, 3, 4]
+    assert list(balayage["accidents_mortels_minimum"]) == [2, 3, 4]
 
 
 def test_verifier_q2_detecte_un_item_non_renseigne():
@@ -174,3 +174,51 @@ def test_executer_q2_enchaine_tout_et_passe_ses_controles():
 
     assert set(resultat) == {"transactions", "motifs", "regles", "balayage"}
     q2.verifier_q2(resultat)
+
+
+def test_les_effectifs_distinguent_accidents_concernes_et_mortels():
+    """accidents_mortels / accidents_concernes redonne la confiance de la règle.
+
+    Avant le 26/11, une colonne unique « accidents » valait les accidents MORTELS
+    et se lisait comme le total des accidents présentant les circonstances.
+    """
+    accidents = accidents_synthetiques()
+    resultat = q2.executer_q2(accidents, support_minimal=0.2)
+    regles = resultat["regles"]
+
+    assert "accidents" not in regles.columns
+    regle = regles.iloc[0]
+    antecedent = list(regles.loc[0, "antecedents"])
+    transactions = resultat["transactions"]
+    presentes = transactions[antecedent].all(axis=1)
+    assert regle["accidents_concernes"] == presentes.sum()
+    assert regle["accidents_mortels"] == (presentes & transactions[q2.ITEM_CIBLE]).sum()
+    assert regle["accidents_mortels"] / regle["accidents_concernes"] == pytest.approx(
+        regle["confidence"]
+    )
+
+
+def test_verifier_q2_detecte_des_effectifs_incoherents():
+    resultat = q2.executer_q2(accidents_synthetiques(), support_minimal=0.2)
+    resultat["regles"]["accidents_mortels"] = resultat["regles"]["accidents_concernes"] + 1
+
+    with pytest.raises(AssertionError, match="mortels"):
+        q2.verifier_q2(resultat)
+
+
+def test_ecrire_resultats_ecrit_des_fins_de_ligne_lf(tmp_path):
+    """Le dépôt impose LF (.gitattributes) : un CSV en CRLF paraîtrait modifié à chaque exécution."""
+    config = {"_root": tmp_path, "paths": {"final": "data/final"}}
+    resultat = {
+        "regles": pd.DataFrame({
+            "circonstances": ["A + B", "C"], "nb_circonstances": [2, 1],
+            "accidents_concernes": [50, 50], "accidents_mortels": [10, 5],
+            "support": [0.1, 0.05], "confidence": [0.2, 0.1], "lift": [2.0, 1.0],
+        }),
+        "balayage": pd.DataFrame({"support_minimal": [0.01], "regles": [3]}),
+    }
+
+    chemins = q2.ecrire_resultats(resultat, config)
+
+    for chemin in chemins.values():
+        assert b"\r\n" not in chemin.read_bytes()

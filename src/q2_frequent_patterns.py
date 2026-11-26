@@ -158,11 +158,16 @@ def construire_transactions(accidents):
 
 # Fonction : mesurer l'effet du seuil de support sur le nombre de résultats
 # Input  : transactions (DataFrame booléen), supports (iterable[float])
-# Output : DataFrame — par seuil : nombre d'itemsets, de règles, et de règles
-#          vers la cible
+# Output : DataFrame — par seuil : nombre minimal d'accidents MORTELS qu'une
+#          règle doit couvrir, nombre d'itemsets, de règles, et de règles vers
+#          la cible
 # Note   : c'est la justification chiffrée du seuil (étape 10). Sans elle, le
 #          choix de SUPPORT_MINIMAL serait arbitraire — et un seuil au-dessus du
 #          support de la cible rend zéro règle sans prévenir.
+#          Le support d'une règle vers la cible est celui de « circonstances ET
+#          mortel » : seuil × nombre d'accidents est donc un minimum d'accidents
+#          MORTELS, pas d'accidents tout court (corrigé le 26/11, la colonne
+#          s'appelait « accidents_couverts »).
 def balayer_support(transactions, supports=(0.05, 0.03, 0.02, 0.01, 0.005)):
     lignes = []
     for seuil in supports:
@@ -170,7 +175,7 @@ def balayer_support(transactions, supports=(0.05, 0.03, 0.02, 0.01, 0.005)):
         regles = extraire_regles(motifs)
         lignes.append({
             "support_minimal": seuil,
-            "accidents_couverts": int(round(seuil * len(transactions))),
+            "accidents_mortels_minimum": int(round(seuil * len(transactions))),
             "itemsets": len(motifs),
             "regles": len(regles),
             "regles_vers_cible": len(regles_vers_cible(regles)),
@@ -260,8 +265,19 @@ def executer_q2(
     regles = regles_vers_cible(extraire_regles(motifs))
 
     # Un effectif d'accidents parle, un support de 0,0106 ne parle à personne.
+    # DEUX effectifs, parce qu'un seul serait ambigu (corrigé le 26/11 : une
+    # colonne unique « accidents » valait en fait les accidents MORTELS, et se
+    # lisait comme le total) :
+    #   accidents_concernes — accidents qui présentent les circonstances
+    #                         (support de l'antécédent × nombre d'accidents) ;
+    #   accidents_mortels   — parmi eux, ceux qui sont mortels
+    #                         (support de la règle × nombre d'accidents).
+    # Leur rapport est la confiance, ce que verifier_q2() contrôle.
     if not regles.empty:
-        regles["accidents"] = (
+        regles["accidents_concernes"] = (
+            (regles["antecedent support"] * len(transactions)).round().astype("int64")
+        )
+        regles["accidents_mortels"] = (
             (regles["support"] * len(transactions)).round().astype("int64")
         )
 
@@ -307,6 +323,17 @@ def verifier_q2(resultat):
         "la cible apparaît dans les antécédents d'une règle"
     )
 
+    # Les deux effectifs sont cohérents : les mortels sont une partie des
+    # accidents concernés, et leur rapport redonne la confiance (à l'arrondi
+    # à l'unité près des deux effectifs).
+    if {"accidents_concernes", "accidents_mortels"}.issubset(regles.columns):
+        assert (regles["accidents_mortels"] <= regles["accidents_concernes"]).all(), (
+            "plus d'accidents mortels que d'accidents concernés"
+        )
+        taux = regles["accidents_mortels"] / regles["accidents_concernes"]
+        ecart = (taux - regles["confidence"]).abs().max()
+        assert ecart < 1e-3, f"effectifs incohérents avec la confiance (écart {ecart})"
+
     print(f"\n  contrôles de Q2 : OK ({len(regles)} règles, lift de "
           f"{regles['lift'].min():.2f} à {regles['lift'].max():.2f})")
 
@@ -322,7 +349,8 @@ def ecrire_resultats(resultat, config):
     dossier = Path(get_path(config, "final"))
     chemins = {}
     colonnes = [
-        "circonstances", "nb_circonstances", "accidents", "support", "confidence", "lift",
+        "circonstances", "nb_circonstances", "accidents_concernes", "accidents_mortels",
+        "support", "confidence", "lift",
     ]
     tables = {
         "q2_regles_mortalite": resultat["regles"].reindex(columns=colonnes),
@@ -330,7 +358,10 @@ def ecrire_resultats(resultat, config):
     }
     for nom, table in tables.items():
         chemin = dossier / f"{nom}.csv"
-        table.to_csv(chemin, index=False, encoding="utf-8")
+        # lineterminator="\n" : sous Windows, pandas écrirait des fins de ligne
+        # CRLF, alors que le dépôt impose LF (.gitattributes). Chaque exécution
+        # ferait alors apparaître ces fichiers comme modifiés sans changement.
+        table.to_csv(chemin, index=False, encoding="utf-8", lineterminator="\n")
         taille = chemin.stat().st_size / 1024
         print(f"  écrit {chemin.name:<28} {len(table):>4} lignes  {taille:6.1f} Ko")
         chemins[nom] = chemin

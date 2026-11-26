@@ -272,7 +272,7 @@
 - **Le piège, à expliquer en séance.** La cible `Mortel=Oui` a un support de **0,0575** (5,75 % des accidents sont mortels). Le support d'une règle est celui de l'ensemble antécédent + conséquent : **aucune règle vers la mortalité ne peut donc dépasser 0,0575**. Un seuil « rond » de 0,05 renvoie **zéro règle, sans erreur ni avertissement** — l'analyse paraît vide et on pourrait conclure à tort qu'il n'y a aucun motif.
 - **Mesure du 26/11** :
 
-  | support minimal | accidents couverts | itemsets | règles | règles vers la cible |
+  | support minimal | accidents mortels minimum | itemsets | règles | règles vers la cible |
   |---|---|---|---|---|
   | 0,05 | 19 136 | 517 | 4 966 | **0** |
   | 0,03 | 11 482 | 955 | 12 122 | 6 |
@@ -280,7 +280,8 @@
   | **0,01** | **3 827** | **2 833** | **49 684** | **77** |
   | 0,005 | 1 914 | 5 193 | 109 252 | 278 |
 
-- **Choix proposé : 0,01.** Une règle doit couvrir au moins 1 % des accidents — soit 3 827 cas, un effectif solide — pour être exploitable, et 77 règles restent lisibles. À 0,005 on en a 278, impossibles à présenter en 5 minutes.
+- **Choix proposé : 0,01.** Une règle doit réunir au moins **3 827 accidents mortels** (1 % de l'ensemble des accidents), un effectif solide, pour être exploitable, et 77 règles restent lisibles.
+- **Correction du 26/11 (effectifs)** : le support d'une règle vers la cible est celui de « circonstances **et** mortel ». L'effectif publié sous le nom `accidents` (et `accidents_couverts` dans le balayage) comptait donc les accidents **mortels**, mais se lisait comme le total. Pour la règle de tête, « 4 041 accidents » désignait en réalité 4 041 mortels sur **24 783** accidents concernés. Les tables publient désormais `accidents_concernes` et `accidents_mortels`, dont le rapport redonne la confiance (contrôlé par `verifier_q2()`). Le balayage publie `accidents_mortels_minimum`. À 0,005 on en a 278, impossibles à présenter en 5 minutes.
 - **Garde-fou ajouté** : `extraire_motifs()` **lève une erreur** si le seuil dépasse le support de la cible, au lieu de rendre un tableau vide. Le balayage ci-dessus est reproductible par `balayer_support()`, pour que le choix reste justifiable et non décrété.
 
 ### D-028 — Q3 : série France entière, accidents seuls, 2020 par indicatrices

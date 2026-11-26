@@ -596,7 +596,7 @@ COULEUR_REFERENCE = "#8c8c8c"
 
 # Fonction : comparer le lift des règles d'association d'une requête de motifs
 # Input  : regles (DataFrame) — colonnes circonstances, lift, confidence et,
-#              si disponible, accidents (effectif couvert)
+#              si disponibles, accidents_mortels et accidents_concernes
 #          titre (str)
 #          top_n (int) — nombre de règles affichées, réparties entre les deux
 #              extrêmes : la moitié la plus aggravante et la moitié la plus
@@ -635,11 +635,16 @@ def tracer_regles_mortalite(
         part = classees.loc[selection]
         if part.empty:
             continue
-        if "accidents" in part.columns:
+        # Les deux effectifs ensemble : « 4 041 accidents » seul se lisait comme
+        # le total, alors que c'était le nombre de MORTELS (corrigé le 26/11).
+        if {"accidents_mortels", "accidents_concernes"}.issubset(part.columns):
             survol = [
-                f"{100 * confiance:.1f} % de mortels<br>{int(effectif):,} accidents"
+                f"{100 * confiance:.1f} % de mortels<br>"
+                f"{int(mortels):,} mortels sur {int(concernes):,} accidents"
                 .replace(",", " ")
-                for confiance, effectif in zip(part["confidence"], part["accidents"])
+                for confiance, mortels, concernes in zip(
+                    part["confidence"], part["accidents_mortels"], part["accidents_concernes"]
+                )
             ]
         else:
             survol = [f"{100 * confiance:.1f} % de mortels" for confiance in part["confidence"]]
