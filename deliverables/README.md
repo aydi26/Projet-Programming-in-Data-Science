@@ -1,6 +1,6 @@
 # Livrables (dépôt DVLC)
 
-À déposer par le **chef d'équipe** avant la dernière séance de TP. `NOM` = nom de famille du chef d'équipe.
+À déposer par le **chef d'équipe, Richard** (D-006), **avant le mardi 08/12/2026** ; dépôt visé le lundi 07/12. `NOM` = nom de famille du chef d'équipe (orthographe à fixer dans les noms de fichiers).
 
 | Fichier | Contenu | Obligatoire |
 |---|---|---|
