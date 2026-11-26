@@ -13,7 +13,7 @@ project:
     - "Clément"
     - "Adrian"
     - "Oussama"
-  leader: ""               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
+  leader: "Richard Kuete"               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
 
 source:
   provider: "Ministère de l'Intérieur / ONISR — data.gouv.fr"
