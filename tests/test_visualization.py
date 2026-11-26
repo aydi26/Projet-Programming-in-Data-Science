@@ -275,3 +275,28 @@ def test_libeller_accepte_une_colonne_categorielle():
     resultat = libeller(pd.Series(pd.Categorical(["2", "9", None])), {2: "Tué"})
 
     assert resultat.tolist() == ["Tué", "Code 9", "Non renseigné"]
+
+
+def test_tracer_prevision_affiche_la_bande_seulement_si_elle_existe():
+    """Q3 : bande + observé + prévision ; sans intervalle (naïf), pas de bande."""
+    from src.visualization import tracer_prevision
+
+    index = pd.date_range("2026-01-01", periods=3, freq="MS")
+    historique = pd.Series([1.0, 2.0, 3.0], index=index - pd.DateOffset(years=1))
+    avec = pd.DataFrame({"prevision": [1.0, 2, 3], "bas": [0.0, 1, 2], "haut": [2.0, 3, 4]}, index=index)
+    sans = avec.assign(bas=float("nan"), haut=float("nan"))
+
+    assert len(tracer_prevision(historique, avec, "t").data) == 3
+    assert len(tracer_prevision(historique, sans, "t").data) == 2
+
+
+def test_tracer_profil_saisonnier_colore_selon_le_signe():
+    from src.visualization import (
+        COULEUR_AGGRAVANT, COULEUR_PROTECTEUR, tracer_profil_saisonnier,
+    )
+
+    profil = pd.DataFrame({"libelle": ["janv.", "juin"], "ecart_pct": [-10.0, 15.0]})
+
+    figure = tracer_profil_saisonnier(profil, "t")
+
+    assert list(figure.data[0].marker.color) == [COULEUR_PROTECTEUR, COULEUR_AGGRAVANT]

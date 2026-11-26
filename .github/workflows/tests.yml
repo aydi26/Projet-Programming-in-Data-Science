@@ -10,6 +10,8 @@
 #   - tests/test_feature_engineering.py  → variables dérivées communes
 #   - tests/test_q1_aggregation.py       → Q1, agrégation
 #   - tests/test_q2_frequent_patterns.py → Q2, motifs fréquents
+#   - tests/test_q3_forecasting.py       → Q3, prévision (SARIMA)
+#   - tests/test_evaluation.py           → métriques communes (MAE, RMSE, MAPE…)
 # tests/test_data_loading.py et tests/test_environment.py sont exclus : le premier
 # a besoin des données, le second vérifie une installation locale complète (Dash,
 # mlxtend, statsmodels) et relève de D-005, pas de la CI.
@@ -34,6 +36,8 @@ jobs:
       # tests ont besoin. Si cette étape échoue, c'est que le jeu de versions
       # de requirements.txt ne résout pas : c'est la réponse à D-005.
       # mlxtend et scikit-learn sont requis depuis Q2 (apriori / fpgrowth).
+      # statsmodels est requis depuis Q3, avec wrapt figé pour la raison donnée
+      # dans requirements.txt (sinon pip installe une pré-release).
       - name: Installer les dépendances figées
         run: |
           python -m pip install --upgrade pip
@@ -45,6 +49,8 @@ jobs:
             pyyaml==6.0.3 \
             mlxtend==0.25.0 \
             scikit-learn==1.9.1 \
+            statsmodels==0.15.0 \
+            wrapt==2.5.2 \
             pytest==9.2.0
 
       - name: Lancer les tests unitaires
@@ -54,4 +60,6 @@ jobs:
             tests/test_visualization.py \
             tests/test_feature_engineering.py \
             tests/test_q1_aggregation.py \
-            tests/test_q2_frequent_patterns.py
+            tests/test_q2_frequent_patterns.py \
+            tests/test_q3_forecasting.py \
+            tests/test_evaluation.py

@@ -8,7 +8,7 @@
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
-| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Richard, Clément et Oussama | 18/11/2026 |
+| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Clément et Oussama (Adrian et Richard : ✅) | 18/11/2026 |
 | D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
 | D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
@@ -31,6 +31,9 @@
 | D-025 | Q2 : 8 familles de circonstances mises en items | 🟡 Proposée — à valider | 26/11/2026 |
 | D-026 | Q2 : règles **vers** la mortalité, classées par lift | 🟡 Proposée — à valider | 26/11/2026 |
 | D-027 | Q2 : seuil de support à 0,01 | 🟡 Proposée — à valider | 26/11/2026 |
+| D-028 | Q3 : série France entière, accidents seuls, 2020 par indicatrices (option C) | 🟡 Retenue par le pilote — à valider | 26/11/2026 |
+| D-029 | Q3 : SARIMA(0,0,1)(1,1,0)₁₂, choisi par AIC parmi les modèles valides | 🟡 Proposée — à valider | 26/11/2026 |
+| D-030 | Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent | 🟡 Proposée — à valider | 26/11/2026 |
 
 ---
 
@@ -76,7 +79,7 @@
   | Membre | Version de Python | Tests d'environnement |
   |---|---|---|
   | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
-  | Richard | 🔎 à relever | — |
+  | Richard | **3.14.1** (Windows 11, venv installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 26/11/2026 |
   | Clément | 🔎 à relever | — |
   | Oussama | 🔎 à relever | — |
 
@@ -84,6 +87,7 @@
 - ⚠️ **Le plancher réel est Python 3.12, pas 3.11** : `numpy 2.5.5` déclare `Requires-Python >= 3.12`. La règle initiale « ≥ 3.11 » est donc inapplicable en l'état.
   - **Option A** : tout le monde passe à **3.12 ou plus** → on garde le jeu de versions tel qu'il est testé. *Recommandée.*
   - **Option B** : si un membre est bloqué en 3.11, il faut abaisser `numpy` (et probablement `pandas`, qui en dépend), puis **refaire tourner les tests** et re-figer.
+- ⚠️ **Piège Windows constaté le 26/11 (Richard)** : un `.venv` créé **dans** le dépôt échoue dès l'installation de pip si le chemin du dossier est long (189 caractères ici) et que les chemins longs sont désactivés (`LongPathsEnabled = 0`) : certains fichiers de pip et de plotly dépassent la limite de 260 caractères. Solution sans droits administrateur : créer le venv à un chemin court **hors du dépôt** (ex. `%USERPROFILE%\.venvs\baac`) et le sélectionner comme interpréteur dans VS Code.
 - **Décision restante** : les 3 autres membres relèvent leur version avec `python --version` et lancent `pytest tests/test_environment.py -v`. L'option est tranchée en séance 2.
 - **Deux problèmes rencontrés et traités** (détail en commentaire dans `requirements.txt` et dans la section « Problèmes connus » du README) :
   1. **Pré-release involontaire** : `formulaic` (dépendance de `statsmodels`) déclare `wrapt>=1.17.0rc1` pour Python ≥ 3.13. Cette borne étant une pré-release, PEP 440 autorise pip à installer des pré-releases : on obtenait `wrapt 2.6.0.dev1`, une version de développement, dans un environnement censé être reproductible. ➡️ `wrapt==2.5.2` est figé explicitement.
@@ -278,6 +282,38 @@
 
 - **Choix proposé : 0,01.** Une règle doit couvrir au moins 1 % des accidents — soit 3 827 cas, un effectif solide — pour être exploitable, et 77 règles restent lisibles. À 0,005 on en a 278, impossibles à présenter en 5 minutes.
 - **Garde-fou ajouté** : `extraire_motifs()` **lève une erreur** si le seuil dépasse le support de la cible, au lieu de rendre un tableau vide. Le balayage ci-dessus est reproductible par `balayer_support()`, pour que le choix reste justifiable et non décrété.
+
+### D-028 — Q3 : série France entière, accidents seuls, 2020 par indicatrices
+- **Contexte** : la fiche Q3 (§10) laissait trois points à trancher. Ils sont retenus par le pilote le 26/11, à confirmer par l'équipe.
+- **Série** : le nombre d'**accidents corporels** par mois (84 mois, 2019-2025). Les tués (environ 278 par mois) sont plus bruités, et restent un prolongement possible.
+- **Territoire : France entière**, et non la métropole de D-003. La raison de D-003 (échelle des cartes, distances faussées) ne s'applique pas à une série temporelle. C'est un paramètre (`TERRITOIRE` dans `q3_forecasting.py`) : basculer sur la métropole ne demande que de changer une valeur, et les chiffres de la fiche sont connus pour les deux.
+- **2020 : option C**, une indicatrice par mois de confinement (mars, avril, mai et novembre 2020). La décomposition STL robuste, qui ne les connaît pas, place exactement ces 4 mois en tête de ses résidus.
+- **Conséquence technique** : `config.yaml` passe `forecasting.frequency` de `"M"` à `"MS"`. Pandas 3.1.1, la version figée, refuse `"M"` (vérifié le 26/11). Fichier gardé par Oussama : à relire par lui.
+
+### D-029 — Q3 : SARIMA(0,0,1)(1,1,0)₁₂ choisi par AIC parmi les modèles valides
+- **Différenciation fixée par le diagnostic (2019-2024 seulement)** : d = 0 et D = 1. La série corrigée des confinements est stationnaire après une différence saisonnière (ADF p < 0,001, KPSS p ≥ 0,10). Ajouter une différence simple la sur-différencie (ADF p = 0,093, ACF −0,36 au retard 1).
+- **Grille** : p, q ∈ {0, 1, 2} et P, Q ∈ {0, 1}, soit 36 modèles, sans constante. L'AIC ne se compare qu'entre modèles de même différenciation.
+- **Un modèle n'est candidat que s'il est valide** :
+  - il a **convergé**, avec 1 000 itérations. Avec les 50 par défaut, 56 modèles sur 72 ne convergeaient pas lors d'un premier essai, et leur AIC était faux ;
+  - il n'est **pas à la frontière** : aucun coefficient MA de valeur absolue ≥ 0,99. **21 modèles sur 36** y sont, dont le candidat de l'étape B, (1,0,0)(0,1,1), avec un MA saisonnier à −1,0000 ;
+  - ses **résidus ne sont pas autocorrélés** : Ljung-Box p > 0,05 aux retards 12 et 24.
+- **Choix** : le plus faible AIC parmi les modèles valides, soit **SARIMA(0,0,1)(1,1,0)₁₂** (AIC 884,41 ; Ljung-Box p = 0,85 et 0,64).
+- ⚠️ **Sensibilité constatée** : les 5 premiers modèles valides sont à moins de 0,4 point d'AIC. Avec numpy 2.3.5 et scipy 1.17 au lieu des versions figées, c'est (2,0,0)(1,1,0) qui arrive en tête (AIC 883,83). Les deux battent la prévision naïve, avec une MAE de 2025 de 151 contre 153. Le notebook 07 doit donc tourner dans l'environnement de `requirements.txt`.
+- **Écarté** : une saisonnalité déterministe (D = 0 avec des indicatrices de mois). Son meilleur AIC donne une MAE de 720 en 2023, bien pire que la prévision naïve.
+
+### D-030 — Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent
+- **Règle de la fiche (§6)** : SARIMA n'est retenu que s'il a une MAE plus faible que la prévision naïve « même mois l'an dernier » **en 2025 et en moyenne sur 2023-2024**. Chaque année est prévue avec les seules années antérieures.
+- **Mesure du 26/11** :
+
+  | | MAE 2023 | MAE 2024 | Moyenne validation | **MAE 2025 (test)** | MAPE 2025 |
+  |---|---|---|---|---|---|
+  | Naïf saisonnier | 264,3 | 319,3 | 291,8 | **165,9** | 3,6 % |
+  | SARIMA(0,0,1)(1,1,0)₁₂ | 204,3 | 255,4 | 229,8 | **151,1** | 3,4 % |
+
+- **Décision : SARIMA**, meilleur sur les deux critères. Le gain est net en validation (−21 %) et plus modeste en test (−9 %), parce que 2025 ressemble beaucoup à 2024.
+- **Prévision 2026** (modèle réestimé sur 2019-2025) : **54 814 accidents**, de 3 648 en février à 5 208 en juin, avec un intervalle à 95 % d'environ ± 660 par mois.
+- ⚠️ **L'intervalle couvre 100 % des mois testés** (36 sur 36), au lieu de 95 %. Il est donc probablement trop large, à cause des mois atypiques de 2020-2021 non corrigés qui gonflent la variance des résidus. On le publie tel quel en le disant : il est **prudent**, au sens où il surestime l'incertitude plutôt qu'il ne la sous-estime.
+- **Limite de la validation** : l'ordre a été choisi sur 2019-2024, donc les scores de 2023 et 2024 sont légèrement optimistes. Seul 2025 est entièrement hors échantillon.
 
 ---
 

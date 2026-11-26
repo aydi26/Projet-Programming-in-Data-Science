@@ -674,3 +674,146 @@ def tracer_regles_mortalite(
     )
     graphique.update_yaxes(type="category", automargin=True)
     return _finaliser(graphique, horizontal=True)
+
+
+# ---------------------------------------------------------------------
+# Q3 — prévision temporelle (ajouté par Richard, cf. docs/repartition.md)
+# ---------------------------------------------------------------------
+
+COULEUR_SERIE = "#4c78a8"     # même bleu que les volumes de Q1
+
+
+# Fonction : tracer la décomposition d'une série en quatre panneaux
+# Input  : decomposition (DataFrame) — colonnes observe, tendance, saison,
+#              residu, indexées par date (sortie de q3_forecasting.decomposer)
+#          titre (str)
+# Output : Figure Plotly — quatre panneaux empilés, axe des dates partagé
+# Note   : chaque panneau a SA propre échelle verticale. Sur une échelle
+#          commune, la saisonnalité (± 800 accidents) serait écrasée par le
+#          niveau de la série (≈ 4 500).
+def tracer_decomposition(decomposition: pd.DataFrame, titre: str) -> go.Figure:
+    from plotly.subplots import make_subplots
+
+    panneaux = {
+        "observe": "Série observée",
+        "tendance": "Tendance",
+        "saison": "Saisonnalité",
+        "residu": "Résidu",
+    }
+    _exiger_colonnes(decomposition, list(panneaux))
+    graphique = make_subplots(
+        rows=4, cols=1, shared_xaxes=True, vertical_spacing=0.05,
+        subplot_titles=list(panneaux.values()),
+    )
+    for ligne, colonne in enumerate(panneaux, start=1):
+        trace = (
+            go.Bar(x=decomposition.index, y=decomposition[colonne],
+                   marker_color=COULEUR_SERIE, name=panneaux[colonne])
+            if colonne == "residu"      # un résidu se lit comme un écart à 0
+            else go.Scatter(x=decomposition.index, y=decomposition[colonne],
+                            mode="lines", line={"color": COULEUR_SERIE},
+                            name=panneaux[colonne])
+        )
+        graphique.add_trace(trace, row=ligne, col=1)
+    graphique.update_layout(title=titre, height=760, showlegend=False)
+    return _finaliser(graphique)
+
+
+# Fonction : tracer l'ACF et la PACF côte à côte, avec leur borne à 95 %
+# Input  : retards (DataFrame) — colonnes retard, acf, pacf, borne
+#              (sortie de q3_forecasting.autocorrelations)
+#          titre (str)
+# Output : Figure Plotly — deux panneaux en bâtons, bornes en pointillés
+# Note   : la borne ± 1,96 / √n est ce qui sépare un pic réel du bruit : un
+#          bâton qui reste dans la bande ne justifie aucun terme du modèle.
+def tracer_acf_pacf(retards: pd.DataFrame, titre: str) -> go.Figure:
+    from plotly.subplots import make_subplots
+
+    _exiger_colonnes(retards, ["retard", "acf", "pacf", "borne"])
+    graphique = make_subplots(
+        rows=1, cols=2, shared_yaxes=True,
+        subplot_titles=["ACF (autocorrélation)", "PACF (autocorrélation partielle)"],
+    )
+    borne = float(retards["borne"].iloc[0])
+    for colonne, mesure in enumerate(["acf", "pacf"], start=1):
+        graphique.add_trace(
+            go.Bar(x=retards["retard"], y=retards[mesure], width=0.3,
+                   marker_color=COULEUR_SERIE, name=mesure.upper()),
+            row=1, col=colonne,
+        )
+        for signe in (1, -1):
+            graphique.add_hline(
+                y=signe * borne, line={"color": COULEUR_REFERENCE, "dash": "dash"},
+                row=1, col=colonne,
+            )
+    graphique.update_xaxes(title_text="Retard (mois)", dtick=6)
+    graphique.update_layout(title=titre, showlegend=False, height=380)
+    return _finaliser(graphique)
+
+
+# Fonction : tracer une série observée et sa prévision avec intervalle
+# Input  : historique (Series) — valeurs observées, indexées par date
+#          prevision (DataFrame) — colonnes prevision, bas, haut, indexées
+#              par date (sortie de q3_forecasting.prevoir_sarima / prevoir_futur)
+#          titre (str), libelle_y (str)
+# Output : Figure Plotly — observé en trait plein, prévision en pointillés,
+#          intervalle en bande grisée
+# Note   : sert aux deux usages de Q3. Si l'historique couvre la période
+#          prévue (test 2025), on voit directement l'écart prévision / réel ;
+#          sinon (2026), la prévision prolonge l'historique.
+#          La bande est tracée en premier pour rester sous les courbes.
+def tracer_prevision(
+    historique: pd.Series,
+    prevision: pd.DataFrame,
+    titre: str,
+    libelle_y: str = "Accidents corporels par mois",
+) -> go.Figure:
+    _exiger_colonnes(prevision, ["prevision", "bas", "haut"])
+    graphique = go.Figure()
+    if prevision["bas"].notna().all():
+        graphique.add_trace(go.Scatter(
+            x=list(prevision.index) + list(prevision.index[::-1]),
+            y=list(prevision["haut"]) + list(prevision["bas"][::-1]),
+            fill="toself", fillcolor="rgba(140, 140, 140, 0.25)",
+            line={"width": 0}, hoverinfo="skip", name="Intervalle à 95 %",
+        ))
+    graphique.add_trace(go.Scatter(
+        x=historique.index, y=historique, mode="lines",
+        line={"color": COULEUR_SERIE, "width": 2}, name="Observé",
+    ))
+    graphique.add_trace(go.Scatter(
+        x=prevision.index, y=prevision["prevision"], mode="lines+markers",
+        line={"color": COULEUR_AGGRAVANT, "width": 2, "dash": "dash"},
+        name="Prévision",
+    ))
+    graphique.update_layout(
+        title=titre, yaxis_title=libelle_y, xaxis_title="",
+        legend={"orientation": "h", "y": -0.15}, hovermode="x unified",
+    )
+    return _finaliser(graphique)
+
+
+# Fonction : tracer le profil saisonnier en écart au mois moyen
+# Input  : profil (DataFrame) — colonnes libelle et ecart_pct
+#              (sortie de q3_forecasting.profil_saisonnier)
+#          titre (str)
+# Output : Figure Plotly — 12 barres de janvier à décembre, autour de 0
+# Note   : encodage divergent comme pour Q2 : rouge au-dessus du mois moyen,
+#          bleu en dessous. Le zéro a un sens (le mois moyen), d'où le repère.
+def tracer_profil_saisonnier(profil: pd.DataFrame, titre: str) -> go.Figure:
+    _exiger_colonnes(profil, ["libelle", "ecart_pct"])
+    couleurs = [
+        COULEUR_AGGRAVANT if ecart > 0 else COULEUR_PROTECTEUR
+        for ecart in profil["ecart_pct"]
+    ]
+    graphique = go.Figure(go.Bar(
+        x=profil["libelle"], y=profil["ecart_pct"], marker_color=couleurs,
+        hovertemplate="%{x} : %{y:+.1f} %<extra></extra>",
+    ))
+    graphique.add_hline(y=0, line={"color": COULEUR_REFERENCE, "width": 1})
+    graphique.update_layout(
+        title=titre, yaxis_title="Écart au mois moyen", showlegend=False,
+    )
+    graphique.update_yaxes(ticksuffix=" %")
+    graphique.update_xaxes(type="category")
+    return _finaliser(graphique)

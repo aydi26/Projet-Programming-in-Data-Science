@@ -104,7 +104,7 @@ analysis:                     # paramètres des 4 requêtes — à régler penda
     min_support: null
     min_confidence: null
   forecasting:
-    frequency: "M"            # série mensuelle
+    frequency: "MS"           # série mensuelle, indexée au 1er du mois ("M" refusé par pandas 3 ; fiche Q3 §10.4)
     horizon: 12
   spatial_clustering:
     eps_km: null
