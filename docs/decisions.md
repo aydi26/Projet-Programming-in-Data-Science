@@ -1,4 +1,4 @@
-]633;E;{ git show a055b8b:docs/decisions.md\x3b git show docs/fiche-q3:docs/decisions.md | tail -n +188\x3b } > docs/decisions.md;3816558d-a553-4e0b-a485-b51fee909c8f]633;C# Journal des décisions
+# Journal des décisions
 
 > Toute décision qui structure le projet est notée ici : **contexte, options, choix, raison**. Une décision n'est « Validée » que si les 4 membres l'ont discutée. On ne supprime jamais une entrée : si on change d'avis, on ajoute une nouvelle décision qui remplace l'ancienne.
 
