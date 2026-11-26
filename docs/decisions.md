@@ -321,7 +321,121 @@
 
 ## Fiches des 4 requêtes (étape 8)
 
-> Une fiche par requête : question, méthode, indicateur, interprétation attendue. Elles doivent être validées par **les 4 membres** (jalon J3, séance du 26/11).
+> Une fiche par requête : question, méthode, indicateur, interprétation attendue. Elles doivent être validées par **les 4 membres** (jalon J3). Toutes suivent le même plan en 10 sections.
+
+### Socle commun aux 4 requêtes
+
+Mesuré le 26/11 sur les tables de `data/processed/`, issues des règles D-009 à D-024 validées le 26/11. Une requête qui s'en écarte le dit dans sa fiche.
+
+| Élément | Valeur | Source |
+|---|---|---|
+| Période | 2019-2025, soit 7 années et 84 mois | D-002 |
+| Unité de compte | **l'accident** (un `Num_Acc`), sans jointure qui le dupliquerait | D-011 |
+| Accidents | **382 721** en France entière, dont 361 593 en métropole | `accidents.parquet` |
+| Accidents mortels | **22 021**, soit une mortalité de base de **5,75 %** (5,64 % en métropole) | `accident_mortel` |
+| Départements et territoires | 107 codes `dep`, dont 96 en métropole (Corse : `2A`, `2B`) | D-010 |
+| Variables communes | tranche horaire (D-021), week-end (D-022), jour férié, tranche d'âge (D-020), famille de véhicule (D-023) | `feature_engineering.py` |
+| Territoire | **France entière** pour Q1, Q2 et Q3 ; **métropole** pour les cartes et le clustering (Q4) | D-003, D-028 |
+| Métriques | dans `src/evaluation.py`, partagé par les requêtes | — |
+| Tables du dashboard | `data/final/q*_*.csv`, en fins de ligne LF | D-024 |
+
+### Fiche Q1 — Agrégation
+
+**Statut** : 🟡 proposée le 26/11, à valider · **Pilote** : Oussama · **Copilote** : Adrian · **Barème** : T2a, 1 point, et bonus « dataset externe » (INSEE), +1
+
+> Fiche rédigée d'après le travail d'Oussama : `src/q1_aggregation.py`, notebook 05 et fonction `load_insee_population` (PR #27).
+
+#### 1. Question
+**Où et quand les accidents corporels sont-ils les plus nombreux, et sont-ils aussi les plus graves ?**
+
+*À quoi cela sert* : décider **où** et **quand** concentrer la prévention et les contrôles. Q1 sépare deux choses que l'on confond souvent : le **volume** d'accidents, qui suit la population et le trafic, et leur **gravité**, qui n'évolue pas dans le même sens.
+
+#### 2. Données
+- **Source** : `data/processed/accidents.parquet`, colonnes `dep`, `heure`, `an` et `accident_mortel`. Une ligne = un accident.
+- **Donnée externe (bonus)** : INSEE, *populations de référence 2022*, fichier `donnees_departements.csv`, colonne `PMUN` (population municipale). 100 départements, 67 760 573 habitants. L'URL est dans `config.yaml` (`source.external`), et `load_insee_population()` télécharge l'archive et en extrait ce fichier. Le millésime 2022 est le milieu du périmètre 2019-2025.
+- **Jointure** : une seule, accidents agrégés × population, sur `dep`, contrôlée `many_to_one`. Elle ne peut dupliquer aucun accident.
+- **Territoire : France entière**, comme Q2 et Q3. D-003 réserve la métropole aux cartes et au clustering ; un classement de départements n'a pas de problème d'échelle.
+
+| Mesuré le 26/11 | France entière | Métropole |
+|---|---|---|
+| Accidents | 382 721 | 361 593 |
+| Départements et territoires | 107 | 96 |
+| Avec population INSEE | 100 | 96 |
+
+#### 3. Ce que montrent déjà les données
+- **Le volume est concentré** : Paris compte à lui seul **8,65 %** des accidents (33 111), et les cinq premiers départements (75, 93, 92, 13, 94) en totalisent 26,4 %.
+- **La gravité suit le chemin inverse** : moins de 1 % d'accidents mortels à Paris et en petite couronne (75 : 0,77 %), contre 4,1 % dans les Bouches-du-Rhône, 15,7 % dans les Landes et 15,1 % dans le Jura.
+- **Rapporté à la population**, la moyenne nationale est de **79,7 accidents par an pour 100 000 habitants** (médiane des départements : 67,8). Paris (223,8), la Guyane (185,2), la Seine-Saint-Denis (161,0), le Val-de-Marne (159,0) et la Haute-Corse (158,8) sont en tête ; la Moselle (32,2) et le Nord (37,4) en queue.
+- **Par tranche horaire** : la nuit (22h-05h) ne compte que 13,4 % des accidents, mais **9,45 % y sont mortels**, presque le double de la pointe du soir (4,88 %).
+
+#### 4. Décision à prendre : les 7 territoires sans population INSEE
+Le fichier INSEE des départements ne couvre ni Mayotte (976) ni les collectivités d'outre-mer : **975, 976, 977, 978, 986, 987 et 988**, soit **4 635 accidents (1,21 %)**.
+
+| Option | Pour | Contre |
+|---|---|---|
+| A. Les écarter de Q1 | tableau homogène | 4 635 accidents disparaissent en silence, et le total ne fait plus 382 721 |
+| **B. Les garder en volume et en gravité, sans taux pour 100 000** | aucun accident perdu ; le manque est visible | deux classements qui ne portent pas sur le même nombre de territoires (107 et 100) |
+| C. Chercher une autre source INSEE pour eux | classement complet | une deuxième source, d'un autre millésime, pour 1,2 % des accidents |
+
+**Choix proposé : B**, déjà implémenté. Le taux pour 100 000 vaut « manquant » là où la population manque, et `verifier_q1()` le contrôle. Le notebook 05 liste les 7 territoires concernés.
+
+#### 5. Méthode
+1. **Agréger par département** (`groupby`) : nombre d'accidents, part du total, nombre d'accidents mortels, part d'accidents mortels.
+2. **Normaliser par la population INSEE** : accidents cumulés pour 100 000 habitants, puis divisés par le nombre d'années (7) pour obtenir un taux **annuel moyen**.
+3. **Agréger par tranche horaire**, variable commune de D-021, avec la même fonction.
+4. **Contrôler** (`verifier_q1`) : aucun accident perdu ni compté deux fois, parts qui totalisent 100 %, taux pour 100 000 absent seulement là où la population manque.
+5. **Exporter** les deux tables pour le dashboard.
+
+*Pourquoi un taux annuel moyen* : les accidents couvrent 7 ans, la population une seule année. Le taux cumulé (de l'ordre de 560 pour 100 000) ne se lit pas ; ramené à une année, il se compare à un chiffre national.
+
+#### 6. Évaluation
+Q1 n'a pas de modèle à battre. Comme pour Q2, la vérification porte sur la **stabilité dans le temps** : on recalcule tout sur 2019-2022 et sur 2023-2025, pour les 100 départements dotés d'une population.
+
+| Mesuré le 26/11 | Corrélation de rang (Spearman) entre les deux périodes |
+|---|---|
+| Nombre d'accidents | 0,97 |
+| Accidents par an pour 100 000 habitants | 0,88 |
+| Part d'accidents mortels | 0,84 |
+
+- **9 des 10 premiers départements** pour 100 000 habitants sont les mêmes dans les deux périodes : seuls les Alpes-de-Haute-Provence (04) sortent et la Guadeloupe (971) entre.
+- **Règle de lecture** : un classement stable sur deux périodes indépendantes décrit une situation durable, pas un accident de calendrier.
+
+⚠️ **Effectifs faibles** : 17 territoires comptent moins de 1 000 accidents en 7 ans. Leur part d'accidents mortels est fragile : à Wallis-et-Futuna (986), 16,9 % sur 71 accidents, avec une marge d'environ ± 9 points. Tout taux de mortalité départemental doit être donné **avec son effectif**, comme le fait déjà le notebook 04.
+
+#### 7. Indicateurs et interprétation
+Chacun a sa cellule markdown dans le notebook (sinon −2 points).
+
+| Indicateur | Comment le lire |
+|---|---|
+| `nombre_accidents` | « X accidents corporels dans ce département sur 2019-2025 » : un **volume**, qui suit la taille du territoire |
+| `part_accidents_pct` | « Ce département représente X % des accidents » |
+| `nombre_accidents_mortels` | « X accidents avec au moins un tué » |
+| `taux_mortalite_accidents_pct` | « X % des accidents y sont mortels » : la **gravité** ; 5 % = un accident sur vingt |
+| `taux_accidents_pour_100k` | accidents cumulés sur 7 ans pour 100 000 habitants |
+| `taux_annuel_moyen_pour_100k` | « Environ X accidents par an pour 100 000 habitants » ; moyenne nationale : 79,7 |
+| Par tranche horaire | mêmes indicateurs ; les tranches n'ont pas la même durée (8 h pour la nuit, 2 h pour la soirée) |
+
+#### 8. Livrables
+- `src/q1_aggregation.py` : fonctions avec l'en-tête `# Fonction / # Input / # Output`, contrôles (`verifier_q1`) et exécution directe.
+- `notebooks/05_requete_agregation.ipynb`.
+- `load_insee_population()` dans `src/data_loading.py` (bonus).
+- `tracer_classement()` et `tracer_volume_et_taux()`, ajoutées **en fin** de `src/visualization.py`.
+- Pour le dashboard : `data/final/q1_departements.csv` (107 lignes) et `q1_tranches_horaires.csv` (5 lignes).
+
+#### 9. Limites à annoncer
+- ⚠️ **Population résidente** : les accidents impliquent aussi des non-résidents (navetteurs, touristes, transit). Le taux de Paris, des départements touristiques et des départements traversés par de grands axes en est gonflé.
+- **Pas de donnée de trafic** : un taux pour 100 000 habitants n'est pas un risque par kilomètre parcouru.
+- **Un seul millésime de population** (2022) pour 7 années d'accidents.
+- **2020 compris** dans les cumuls : l'année des confinements (−19 %) pèse sur tous les départements.
+- **Tranches horaires de durées inégales** : un volume ne se compare d'une tranche à l'autre qu'une fois rapporté à sa durée.
+- **Contextes ultramarins** : les DOM et COM ont des réseaux routiers et des parcs de véhicules différents ; leurs taux se comparent avec prudence.
+
+#### 10. À trancher en séance
+1. **La question du §1 est-elle la bonne ?**
+2. **Les 7 territoires sans population** : option B du §4 ?
+3. **Effectifs minimaux** : faut-il ne pas classer, ou seulement signaler, les taux de mortalité des 17 territoires de moins de 1 000 accidents ? *Proposé : les signaler avec leur effectif, comme dans le notebook 04.*
+4. **Population** : garder un seul millésime (2022), ou une population par année ? *Proposé : 2022. L'écart est faible sur 7 ans et la source reste unique.*
+5. **Territoire** : France entière, comme Q2 et Q3 ?
 
 ### Fiche Q2 — Motifs fréquents
 
@@ -336,7 +450,7 @@
 - **Source** : `data/processed/accidents_features.parquet`, enrichie par `feature_engineering.py`. Une ligne = un accident = **une transaction**.
 - **Transactions** : 382 721, pour **47 items** répartis en 8 familles.
 - **Jointures** : aucune. LIEUX est déjà réduite au grain accident (D-011), donc aucun risque de compter un accident deux fois — piège qui gonflerait artificiellement tous les supports.
-- **Territoire** : suit D-003. La méthode ne change pas.
+- **Territoire** : le code calcule sur la **France entière**, comme Q1 et Q3. D-003, validée le 26/11, ne vise que les cartes et le clustering. À confirmer au §10, point 5.
 
 | Mesuré le 26/11 | France entière | Métropole |
 |---|---|---|
@@ -429,7 +543,7 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 |---|---|
 | Lift d'une règle | « Cette combinaison est X fois plus souvent mortelle que la moyenne » |
 | Confiance | « Parmi les accidents dans ces circonstances, X % ont fait au moins un tué » |
-| Effectif de la règle | « La règle s'appuie sur X accidents mortels » |
+| Effectifs de la règle (`accidents_concernes`, `accidents_mortels`) | « X accidents présentent ces circonstances, dont Y mortels » ; Y ÷ X = la confiance |
 | Mortalité de base | « 5,75 % des accidents font au moins un tué : c'est le point de comparaison » |
 | Balayage du support | « Au-dessus de 0,0575, aucune règle vers la mortalité ne peut exister » |
 
@@ -437,7 +551,7 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 - `src/q2_frequent_patterns.py` : fonctions avec l'en-tête `# Fonction / # Input / # Output`.
 - `notebooks/06_requete_motifs_frequents.ipynb`.
 - `tracer_regles_mortalite()` ajoutée **en fin** de `src/visualization.py`, selon `repartition.md:84`.
-- Pour le dashboard : `data/final/q2_regles_mortalite.csv` (9,1 Ko) et `q2_balayage_support.csv`.
+- Pour le dashboard : `data/final/q2_regles_mortalite.csv` (77 règles, avec `accidents_concernes` et `accidents_mortels` depuis la PR #33) et `q2_balayage_support.csv`.
 
 #### 9. Limites à annoncer
 - ⚠️ **Une règle d'association est une co-occurrence, jamais une cause.** Aucune des 77 règles n'établit de causalité.
@@ -469,7 +583,7 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 - **Source** : `data/processed/accidents.parquet`, colonne `date`. Une ligne = un accident.
 - **Série** : nombre d'accidents par mois, de janvier 2019 à décembre 2025, soit **84 mois**.
 - **Jointures** : aucune, donc aucun risque de compter un accident plusieurs fois.
-- **Territoire** : suit D-003. La méthode ne change pas.
+- **Territoire** : **France entière** (D-028), comme Q1 et Q2. La raison de D-003 (échelle des cartes, distances) ne s'applique pas à une série temporelle.
 
 | Mesuré le 25/11 | France entière | Métropole |
 |---|---|---|
@@ -539,7 +653,9 @@ Chacun aura sa cellule markdown dans le notebook (sinon −2 points).
 #### 8. Livrables
 - `src/q3_forecasting.py` : fonctions avec l'en-tête `# Fonction / # Input / # Output`.
 - `notebooks/07_requete_temporelle_prevision.ipynb`.
-- Deux figures pour le dashboard : historique avec prévision 2026 et intervalle, profil saisonnier.
+- `src/evaluation.py` : MAE, RMSE, MAPE et couverture d'intervalle, partagés par les requêtes.
+- `tracer_prevision()`, `tracer_profil_saisonnier()`, `tracer_decomposition()` et `tracer_acf_pacf()`, ajoutées **en fin** de `src/visualization.py`.
+- Pour le dashboard : `data/final/q3_serie_mensuelle.csv`, `q3_prevision_2026.csv`, `q3_evaluation.csv`, `q3_profil_saisonnier.csv` et `q3_effets_confinement.csv`.
 
 #### 9. Limites à annoncer
 - Série courte : 7 cycles annuels, dont un très perturbé.
@@ -548,7 +664,9 @@ Chacun aura sa cellule markdown dans le notebook (sinon −2 points).
 - La prévision suppose un contexte inchangé. Elle décrit une régularité, pas une cause.
 
 #### 10. À trancher en séance
-1. **Série** : accidents seuls, ou aussi les tués ? *Proposé : accidents d'abord, tués si le temps le permet.* Les tués sont environ 278 par mois : plus faibles, donc plus bruités.
-2. **Année 2020** : option C du §4 ?
-3. **Territoire** : D-003.
-4. **`config.yaml`** : `forecasting.frequency: "M"` n'est plus accepté par pandas 3 dans `resample`. *Proposé : `"MS"` (début de mois).*
+Les quatre points sont ✅ **tranchés le 26/11** par D-028, validée en séance :
+
+1. **Série** : accidents seuls, ou aussi les tués ? → **accidents seuls**. Les tués, environ 278 par mois, sont plus bruités ; ils restent un prolongement possible.
+2. **Année 2020** : option C du §4 ? → **oui**, une indicatrice par mois de confinement.
+3. **Territoire** : D-003 ? → **France entière** (§2).
+4. **`config.yaml`** : `forecasting.frequency: "M"` n'est plus accepté par pandas 3 dans `resample`. → **`"MS"`** (début de mois), appliqué.

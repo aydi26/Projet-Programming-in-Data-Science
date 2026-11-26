@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 racine_projet = Path(__file__).resolve().parents[1]
 if str(racine_projet) not in sys.path:
@@ -120,3 +121,64 @@ def test_tracer_volume_et_taux_utilise_deux_axes():
 
     assert [trace.type for trace in figure.data] == ["bar", "scatter"]
     assert figure.data[1].yaxis == "y2"
+
+
+# Fonction : fabriquer une petite table d'accidents avec heures et départements
+# Input  : aucun
+# Output : DataFrame — 5 accidents, dont 2 mortels, sur 2 départements
+def accidents_fictifs():
+    return pd.DataFrame({
+        "Num_Acc": ["A", "B", "C", "D", "E"],
+        "dep": ["59", "59", "75", "75", "75"],
+        "heure": [3, 8, 8, 17, 23],
+        "an": [2024, 2024, 2025, 2025, 2025],
+        "accident_mortel": [True, False, False, True, False],
+    })
+
+
+def test_verifier_q1_accepte_des_resultats_coherents():
+    accidents = accidents_fictifs()
+    population = pd.DataFrame({"dep": ["59"], "population": [100_000]})
+    par_departement, _ = q1_aggregation.run_q1(accidents, population)
+    par_tranche = q1_aggregation.aggregate_accidents_by_time_band(accidents)
+
+    q1_aggregation.verifier_q1(par_departement, par_tranche, accidents)
+
+
+def test_verifier_q1_detecte_un_accident_perdu():
+    """Un accident perdu dans l'agrégation doit arrêter le calcul."""
+    accidents = accidents_fictifs()
+    par_departement, _ = q1_aggregation.run_q1(accidents)
+    par_tranche = q1_aggregation.aggregate_accidents_by_time_band(accidents)
+    par_departement.loc[0, "nombre_accidents"] -= 1
+
+    with pytest.raises(AssertionError, match="accidents pour 5"):
+        q1_aggregation.verifier_q1(par_departement, par_tranche, accidents)
+
+
+def test_ecrire_resultats_ecrit_deux_tables_en_fins_de_ligne_lf(tmp_path):
+    """Le dépôt impose LF (.gitattributes) : un CSV en CRLF paraîtrait modifié à chaque exécution."""
+    config = {"_root": tmp_path, "paths": {"final": "data/final"}}
+    accidents = accidents_fictifs()
+    par_departement, _ = q1_aggregation.run_q1(accidents)
+    par_tranche = q1_aggregation.aggregate_accidents_by_time_band(accidents)
+
+    chemins = q1_aggregation.ecrire_resultats(par_departement, par_tranche, config)
+
+    assert set(chemins) == {"q1_departements", "q1_tranches_horaires"}
+    for chemin in chemins.values():
+        assert b"\r\n" not in chemin.read_bytes()
+    relu = pd.read_csv(chemins["q1_tranches_horaires"])
+    assert relu["tranche_horaire"].iloc[0] == "Nuit (22h-05h)"
+
+
+def test_load_accidents_lit_le_chemin_de_la_config(tmp_path):
+    """Comme Q2 et Q3 : le dossier vient de paths.processed."""
+    dossier = tmp_path / "data" / "processed"
+    dossier.mkdir(parents=True)
+    accidents_fictifs().to_parquet(dossier / "accidents.parquet")
+    config = {"_root": tmp_path, "paths": {"processed": "data/processed"}}
+
+    accidents = q1_aggregation.load_accidents(config=config)
+
+    assert len(accidents) == 5

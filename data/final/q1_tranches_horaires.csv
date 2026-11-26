@@ -1,0 +1,6 @@
+tranche_horaire,nombre_accidents,nombre_accidents_mortels,part_accidents_pct,taux_mortalite_accidents_pct
+Nuit (22h-05h),51264,4845,13.3946,9.4511
+Pointe du matin (06h-09h),66475,3442,17.3690,5.1779
+Milieu de journée (10h-15h),119152,6290,31.1329,5.2790
+Pointe du soir (16h-19h),116479,5685,30.4344,4.8807
+Soirée (20h-21h),29351,1759,7.6690,5.9930
