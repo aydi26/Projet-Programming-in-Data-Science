@@ -300,3 +300,21 @@ def test_tracer_profil_saisonnier_colore_selon_le_signe():
     figure = tracer_profil_saisonnier(profil, "t")
 
     assert list(figure.data[0].marker.color) == [COULEUR_PROTECTEUR, COULEUR_AGGRAVANT]
+
+
+def test_tracer_regles_mortalite_affiche_les_deux_effectifs_au_survol():
+    """Q2 : « 4 041 mortels sur 24 783 accidents », et non un effectif ambigu."""
+    from src.visualization import tracer_regles_mortalite
+
+    regles = pd.DataFrame({
+        "circonstances": ["A + B", "C"],
+        "lift": [2.83, 0.46],
+        "confidence": [0.163, 0.026],
+        "accidents_mortels": [4041, 900],
+        "accidents_concernes": [24783, 34615],
+    })
+
+    figure = tracer_regles_mortalite(regles, "t")
+
+    survols = [texte for trace in figure.data for texte in trace.customdata]
+    assert "16.3 % de mortels<br>4 041 mortels sur 24 783 accidents" in survols
