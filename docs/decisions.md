@@ -6,34 +6,34 @@
 |---|---|---|---|
 | D-001 | Choix du dataset : **BAAC / ONISR** | ✅ Validée par l'enseignant | 18/11/2026 |
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
-| D-003 | Périmètre géographique | 🟡 Proposée | 17/11/2026 |
-| D-004 | Organisation du code (`src/` + notebook final assemblé) | 🟡 Proposée | 17/11/2026 |
+| D-003 | Périmètre géographique | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-004 | Organisation du code (`src/` + notebook final assemblé) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Clément et Oussama (Adrian et Richard : ✅) | 18/11/2026 |
-| D-006 | Date limite réelle et chef d'équipe | ⚪ À décider | — |
-| D-007 | Outil de dashboard : Dash | 🟡 Proposée | 17/11/2026 |
-| D-008 | Pas de PostgreSQL ni de Git LFS | 🟡 Proposée | 17/11/2026 |
-| D-009 | Valeurs manquantes : interprétation des codes | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-010 | Normalisation de `dep`, `mois` et des identifiants | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-011 | **Grain de la table LIEUX** | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-012 | Véhicules sans usager | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-013 | Critères de vraisemblance : `vma`, `larrout`, `an_nais` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-014 | Coordonnées suspectes : signaler sans corriger | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-015 | Doublons | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-016 | Année 2020 (COVID) : conserver et documenter | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-017 | Colonnes écartées de `data/processed/` | 🟡 Proposée — à valider le 26/11 | 20/11/2026 |
-| D-018 | Gravité non renseignée : `est_tue` vaut `False` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-019 | Piétons exclus des taux par catégorie de véhicule | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-020 | Tranches d'âge : celles du notebook 04 | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-021 | Tranches horaires : 5 régimes lus dans les données | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-022 | Week-end = samedi et dimanche, vendredi exclu | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-023 | Regroupement des 32 codes `catv` en 9 familles | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-024 | Tables enrichies dans `data/processed/`, pas `data/final/` | 🟡 Proposée — à valider le 26/11 | 25/11/2026 |
-| D-025 | Q2 : 8 familles de circonstances mises en items | 🟡 Proposée — à valider | 26/11/2026 |
-| D-026 | Q2 : règles **vers** la mortalité, classées par lift | 🟡 Proposée — à valider | 26/11/2026 |
-| D-027 | Q2 : seuil de support à 0,01 | 🟡 Proposée — à valider | 26/11/2026 |
-| D-028 | Q3 : série France entière, accidents seuls, 2020 par indicatrices (option C) | 🟡 Retenue par le pilote — à valider | 26/11/2026 |
-| D-029 | Q3 : SARIMA(0,0,1)(1,1,0)₁₂, choisi par AIC parmi les modèles valides | 🟡 Proposée — à valider | 26/11/2026 |
-| D-030 | Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent | 🟡 Proposée — à valider | 26/11/2026 |
+| D-006 | Date limite et chef d'équipe : **Richard**, rendu le **08/12/2026** | ✅ Tranchée en séance (CR séance 02) | 26/11/2026 |
+| D-007 | Outil de dashboard : Dash | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-008 | Pas de PostgreSQL ni de Git LFS | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-009 | Valeurs manquantes : interprétation des codes | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-010 | Normalisation de `dep`, `mois` et des identifiants | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-011 | **Grain de la table LIEUX** | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-012 | Véhicules sans usager | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-013 | Critères de vraisemblance : `vma`, `larrout`, `an_nais` | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-014 | Coordonnées suspectes : signaler sans corriger | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-015 | Doublons | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-016 | Année 2020 (COVID) : conserver et documenter | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-017 | Colonnes écartées de `data/processed/` | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-018 | Gravité non renseignée : `est_tue` vaut `False` | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-019 | Piétons exclus des taux par catégorie de véhicule | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-020 | Tranches d'âge : celles du notebook 04 | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-021 | Tranches horaires : 5 régimes lus dans les données | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-022 | Week-end = samedi et dimanche, vendredi exclu | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-023 | Regroupement des 32 codes `catv` en 9 familles | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-024 | Tables enrichies dans `data/processed/`, pas `data/final/` | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-025 | Q2 : 8 familles de circonstances mises en items | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-026 | Q2 : règles **vers** la mortalité, classées par lift | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-027 | Q2 : seuil de support à 0,01 | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-028 | Q3 : série France entière, accidents seuls, 2020 par indicatrices (option C) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-029 | Q3 : SARIMA(0,0,1)(1,1,0)₁₂, choisi par AIC parmi les modèles valides | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-030 | Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 
 ---
 
@@ -95,6 +95,7 @@
 - **Conséquence pour Q4 et le dashboard** (à signaler à Clément et Oussama) : `plotly 7.1.0` a **supprimé** `px.scatter_mapbox`. Les cartes doivent utiliser `px.scatter_map()` / `px.density_map()`.
 
 ### D-006 — Date limite et chef d'équipe
+- ✅ **Tranchée le 26/11/2026** (compte rendu de la séance 02) : **chef d'équipe : Richard** ; **date limite de rendu : 08/12/2026**. Le calendrier, construit sur une restitution du 08 au 14/12, est à recaler en conséquence.
 - Le **nom de famille du chef** sert à nommer les livrables (`NOM_notebook.ipynb`…), et c'est lui qui les dépose sur DVLC.
 - Il faut connaître la date de la dernière séance de TP pour recaler le calendrier.
 

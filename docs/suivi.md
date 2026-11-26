@@ -3,7 +3,7 @@
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
 **Dernière mise à jour** : 26/11/2026 — étapes 2 à 7 terminées ; Q1, Q2 et Q3 faites (PR #27, #28, #32, #33), il reste Q4 ; environ 1,5 semaine d'avance sur le calendrier initial
-**Phase en cours** : fin de P3 — Explorer (il reste la séance du 26/11 pour l'étape 8)
+**Phase en cours** : P4 — Modéliser. Séance du 26/11 tenue : D-003 à D-030 validées (sauf D-005), **chef d'équipe Richard, rendu le 08/12/2026** (cf. `comptes_rendus/2026-11-26_seance-02.md`)
 
 ## Avancement par étape
 
@@ -13,10 +13,10 @@
 | 2 | Identification et récupération des données | 🟢 Terminé : dataset validé par l'enseignant (D-001), périmètre 2019-2025 (D-002), `data_loading.py` + 20 tests (PR #15, #16) | J1 ✅* |
 | 3 | Exploration initiale | 🟢 Terminé : notebook 01, tâche 1 du sujet (PR #17 à #19) | J2 ✅ |
 | 4 | Qualité des données | 🟢 Terminé : notebook 02 (PR #20) | J2 ✅ |
-| 5 | Nettoyage et prétraitement | 🟢 Terminé, **règles à valider le 26/11** : `data_cleaning.py` (PR #21), notebook 03 (PR #22), `test_data_cleaning.py` (11 tests) | J2 ✅ |
+| 5 | Nettoyage et prétraitement | 🟢 Terminé, règles validées le 26/11 (D-009 à D-017) : `data_cleaning.py` (PR #21), notebook 03 (PR #22), `test_data_cleaning.py` (11 tests) | J2 ✅ |
 | 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques, 14 constats chiffrés) — PR #24 | J3 |
 | 7 | Visualisation et tendances | 🟡 En cours : `src/visualization.py` tient les 14 figures du notebook 04 (PR #24) ; **reste à brancher le dashboard dessus** | J3 |
-| 8 | Problématiques métier | 🟡 Fiche **Q3** rédigée (`decisions.md`, PR #29 à #31). Q2 est décrite par D-025 à D-027, mais sous une question posée en hypothèse. Restent les fiches **Q1, Q2 et Q4** et la validation des 4 en séance | J3 |
+| 8 | Problématiques métier | 🟡 Fiche **Q3** rédigée (`decisions.md`, PR #29 à #31). Q2 est décrite par D-025 à D-027, mais sous une question posée en hypothèse. Décisions des requêtes validées le 26/11 (D-025 à D-030). Restent les fiches **Q1, Q2 et Q4** | J3 |
 | 9 | Feature Engineering | 🟡 Variables **communes** faites : `src/feature_engineering.py` + 20 tests + dictionnaire (`dataset.md` §5.5). Reste les encodages propres à chaque requête, dans les modules `q*` | J4 |
 | 10 | Préparation à la modélisation | 🟡 Fait pour Q2 : seuil de support justifié par balayage (D-027). Fait pour Q3 : découpage chronologique, avec choix du modèle sur 2019-2024, validation glissante sur 2023-2024 et test sur 2025 (D-029, D-030). Reste Q4 (filtrage géographique) | J4 |
 | 11 | Les 4 requêtes (+ ML éventuel) | 🟡 **Q1** (PR #27), **Q2** (PR #28, effectifs corrigés en PR #33) et **Q3** (PR #32) faites. Reste **Q4** (Clément) | J4 |
@@ -58,8 +58,10 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | **Ajouter la vitesse (`vma`) aux items de Q2 ?** C'est probablement le facteur sous-jacent de plusieurs règles, et son absence explique l'artefact « Chaussée=Normale » parmi les règles les plus mortelles (D-026). L'ajouter demande de la discrétiser, donc une décision | Adrian (+ Oussama) | à décider |
 | **Fusionner le dashboard** : `dashboard/app.py` (476 lignes) et `deliverables/Khadraoui_dashboard.html` ne sont QUE sur `oussama_project_tasks`. C'est **T3 (2 pts)** plus la preuve de fonctionnement qui évite un −2. ⚠️ Sa branche est en retard sur `main` et la fusionner telle quelle **écraserait** D-018 à D-030 et le suivi : il faut qu'elle intègre `main` d'abord. Les tables du dashboard sont prêtes : `data/final/q2_*.csv` (effectifs renommés en `accidents_concernes` / `accidents_mortels` par la PR #33) et `data/final/q3_*.csv` (série, prévision 2026, évaluation, profil saisonnier, effets des confinements) | Oussama | 27/11 |
 | Corriger la feuille de route (étape 9) ou rejeter **D-024** : elle annonce les tables enrichies dans `data/final/`, qui est versionné — 48 Mo de Parquet régénérable dans le dépôt | Clément | 26/11 |
-| Préparer l'ordre du jour de la **séance commune du 26/11** | Coordinateur S2 (Clément) | 25/11 |
-| 🤝 **Séance du 26/11** : valider **D-009 à D-027** (+ compléments ci-dessous), trancher D-003 à D-008 **dont le chef d'équipe (D-006)** — le livrable est déjà nommé `Khadraoui_dashboard.html` alors que `deliverables/README.md` fait dépendre ce nom du chef d'équipe —, rédiger les **4 fiches de requête** | Tous | 26/11 |
+| ~~Préparer l'ordre du jour de la **séance commune du 26/11**~~ | Coordinateur S2 (Clément) | ✅ 25/11 |
+| ~~🤝 **Séance du 26/11**~~ → tenue à 4 : D-003, D-004 et D-007 à D-030 validées telles que proposées ; **D-006 : chef d'équipe Richard, rendu le 08/12/2026** ; D-005 reste ouverte (Clément, Oussama). Fiches Q1, Q2 et Q4 encore à rédiger (cf. `comptes_rendus/2026-11-26_seance-02.md`) | Tous | ✅ 26/11 |
+| **Recaler le calendrier sur le rendu du 08/12** : `organisation_equipe.md` §4 et `repartition.md` §5 placent la restitution du 08 au 14/12, soit environ une semaine trop tard. Q4, le dashboard dans `main` et son export, le notebook final et les slides doivent être prêts **avant le 08/12** | Clément | 27/11 |
+| **Renommer les livrables d'après le chef d'équipe** : `NOM` = nom de famille de Richard, à fixer dans `deliverables/README.md`. L'export actuel `Khadraoui_dashboard.html` est à renommer | Richard, Oussama | 27/11 |
 | Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
 | **Rappeler la convention de nommage des branches** (`CONTRIBUTING.md` §2) : 4 des 8 PR fusionnées utilisent une branche personnelle (`richard_*`, `clément_*`), ce que le guide interdit — et c'est noté au barème (tâche 4) | Clément | 26/11 |
 
@@ -83,13 +85,13 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
 | Blocage | Depuis | Piste |
 |---|---|---|
-| Règles de nettoyage D-009 à D-017 non validées : les requêtes ne doivent pas démarrer sur des données susceptibles de changer | 20/11 | Séance du 26/11 |
-| Chef d'équipe et date limite inconnus (D-006) : nommage des livrables impossible, calendrier non recalé | 17/11 | Séance du 26/11 |
+| ~~Règles de nettoyage D-009 à D-017 non validées~~ → validées le 26/11 | 20/11 | ✅ levé |
+| ~~Chef d'équipe et date limite inconnus (D-006)~~ → Richard, rendu le 08/12/2026 ; reste à **recaler le calendrier** (prochaines actions) | 17/11 | ✅ levé le 26/11 |
 | *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Clément et Oussama (Adrian et Richard : ✅)* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-030 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
-✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
+**D-005** seulement (environnement figé à mesurer chez Clément et Oussama) → voir [`decisions.md`](decisions.md).
+✅ Tranchées : D-001 (dataset validé par l'enseignant) et D-002 (2019-2025) le 18/11/2026 ; D-003, D-004 et D-006 à D-030 le 26/11/2026 (compte rendu de la séance 02).
 
 ---
 
