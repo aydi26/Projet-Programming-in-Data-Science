@@ -42,9 +42,9 @@
 | `src/modeling.py` + `notebooks/09_machine_learning.ipynb` *(optionnel)* | Adrian | Richard | S4-S5 | 11-12 |
 | **Restitution** | | | | |
 | `dashboard/app.py` 🎯 tâche 3 | Oussama | Clément | S5 | 14 |
-| Export `deliverables/NOM_dashboard.html` (preuve de fonctionnement) | Oussama | Clément | S5 | 14 |
-| `deliverables/NOM_notebook.ipynb` (assemblage final) | Richard | Adrian | S5 | 14 |
-| `deliverables/NOM_slides.pdf` | Adrian | Clément | S5 | 14 |
+| Export `deliverables/Richard_kuete_dashboard.html` (preuve de fonctionnement) | Oussama | Clément | S5 | 14 |
+| `deliverables/Richard_kuete_notebook.ipynb` (assemblage final) | Richard | Adrian | S5 | 14 |
+| `deliverables/Richard_kuete_slides.pdf` | Adrian | Clément | S5 | 14 |
 | `README.md` (version finale) | Clément | Oussama | S5 | 14 |
 
 ## 2. Récapitulatif par personne
@@ -136,7 +136,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | 21/11 | Oussama (+ Clément) | `test_data_cleaning.py` (11 tests) | ✅ |
 | 21/11 | Oussama (+ Richard) | Notebook 04 — EDA | ✅ PR #24 |
 
-🚦 **Portes J1 et J2 franchies**, sauf la confirmation de l'environnement (D-005) chez Richard, Clément et Oussama.
+🚦 **Portes J1 et J2 franchies**, sauf la confirmation de l'environnement (D-005), qui ne manque plus que chez Clément (Richard et Oussama : ✅ le 26/11).
 
 #### S2 — 24/11 → 30/11 · Formuler, puis lancer les requêtes
 
@@ -159,10 +159,10 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
 | ven. 27/11 | Clément (+ Richard) | **Fiche Q4** au format des trois autres, sur le socle commun de `decisions.md` | — | Q4 |
-| ven. 27/11 | Clément, Oussama | Environnement figé : `pytest tests/test_environment.py` → D-005 | — | porte J1 complète |
+| ven. 27/11 | Clément | Environnement figé : `pytest tests/test_environment.py` → D-005 (Oussama : ✅ reporté le 26/11) | — | porte J1 complète |
 | ven. 27/11 → lun. 30/11 | Clément (+ Richard) | **Q4** : `q4_spatial_clustering.py` + notebook 08 (métropole, coordonnées suspectes exclues, DBSCAN haversine) | fiche Q4 | J4 |
 | ven. 27/11 → lun. 30/11 | Oussama (+ Clément) | **Dashboard dans `main`** : la branche `oussama_project_tasks` intègre d'abord `main`, puis PR ; brancher Q1 à Q3 sur `data/final/q*_*.csv` | — | S4 |
-| ven. 27/11 | Richard | Fixer l'orthographe de `NOM` (livrables) dans `deliverables/README.md` | — | dépôt |
+| ~~ven. 27/11~~ | Richard | ~~Fixer le nom des livrables~~ → ✅ `Richard_kuete` (26/11) | — | dépôt |
 | 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1 et Q2, valider la fiche Q4 | fiches | J4 |
 
 #### S3 — 01/12 → 02/12 · Terminer, évaluer, interpréter
@@ -181,7 +181,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
 | jeu. 03/12 → ven. 04/12 | Oussama (+ Clément) | `dashboard/app.py` final : 4 requêtes, noms des membres, nom du dataset | gel du code | export |
-| jeu. 03/12 → sam. 05/12 | Richard (+ Adrian) | Notebook final `NOM_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard | gel du code | dépôt |
+| jeu. 03/12 → sam. 05/12 | Richard (+ Adrian) | Notebook final `Richard_kuete_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard | gel du code | dépôt |
 | jeu. 03/12 → sam. 05/12 | Adrian (+ Clément) | Slides (5 min) : chacun fournit 1 slide sur la requête qu'il **présente en croisé** | figures | répétitions |
 | ven. 04/12 | Clément (+ Oussama) | README final | gel du code | — |
 | sam. 05/12 | Oussama | Export du dashboard en HTML (preuve de fonctionnement, −2 pts sinon) | dashboard | dépôt |
