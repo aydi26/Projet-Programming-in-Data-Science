@@ -330,7 +330,10 @@ def ecrire_resultats(resultat, config):
     }
     for nom, table in tables.items():
         chemin = dossier / f"{nom}.csv"
-        table.to_csv(chemin, index=False, encoding="utf-8")
+        # lineterminator="\n" : sous Windows, pandas écrirait des fins de ligne
+        # CRLF, alors que le dépôt impose LF (.gitattributes). Chaque exécution
+        # ferait alors apparaître ces fichiers comme modifiés sans changement.
+        table.to_csv(chemin, index=False, encoding="utf-8", lineterminator="\n")
         taille = chemin.stat().st_size / 1024
         print(f"  écrit {chemin.name:<28} {len(table):>4} lignes  {taille:6.1f} Ko")
         chemins[nom] = chemin

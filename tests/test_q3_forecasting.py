@@ -309,3 +309,24 @@ def test_profil_saisonnier_exclut_2020_2021_et_reste_centre():
     assert profil["ecart_pct"].sum() == pytest.approx(0)
     assert profil.loc[0, "ecart_pct"] == pytest.approx(-100 / 3)    # 100 vs moyenne 150
     assert profil["libelle"].tolist()[:2] == ["janv.", "févr."]
+
+
+def test_ecrire_resultats_ecrit_des_fins_de_ligne_lf(tmp_path):
+    """Le dépôt impose LF (.gitattributes) : un CSV en CRLF paraîtrait modifié à chaque exécution."""
+    config = {"_root": tmp_path, "paths": {"final": "data/final"}}
+    serie = serie_fictive([100.0, 200.0])
+    index = pd.MultiIndex.from_tuples([("naïf", "2025")], names=["modèle", "période"])
+    resultat = {
+        "serie": serie,
+        "prevision": pd.DataFrame({"prevision": [1.0], "bas": [0.5], "haut": [1.5]},
+                                  index=pd.DatetimeIndex(["2026-01-01"])),
+        "evaluation": pd.DataFrame({"MAE": [1.0]}, index=index),
+        "profil": pd.DataFrame({"mois": [1], "ecart_pct": [0.0]}),
+        "effets_confinement": pd.DataFrame({"effet": [-3000.0]}, index=["2020-04"]),
+    }
+
+    chemins = q3.ecrire_resultats(resultat, config)
+
+    assert len(chemins) == 5
+    for chemin in chemins.values():
+        assert b"\r\n" not in chemin.read_bytes()

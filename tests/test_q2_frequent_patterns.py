@@ -174,3 +174,20 @@ def test_executer_q2_enchaine_tout_et_passe_ses_controles():
 
     assert set(resultat) == {"transactions", "motifs", "regles", "balayage"}
     q2.verifier_q2(resultat)
+
+
+def test_ecrire_resultats_ecrit_des_fins_de_ligne_lf(tmp_path):
+    """Le dépôt impose LF (.gitattributes) : un CSV en CRLF paraîtrait modifié à chaque exécution."""
+    config = {"_root": tmp_path, "paths": {"final": "data/final"}}
+    resultat = {
+        "regles": pd.DataFrame({
+            "circonstances": ["A + B", "C"], "nb_circonstances": [2, 1], "accidents": [10, 5],
+            "support": [0.1, 0.05], "confidence": [0.2, 0.1], "lift": [2.0, 1.0],
+        }),
+        "balayage": pd.DataFrame({"support_minimal": [0.01], "regles": [3]}),
+    }
+
+    chemins = q2.ecrire_resultats(resultat, config)
+
+    for chemin in chemins.values():
+        assert b"\r\n" not in chemin.read_bytes()
