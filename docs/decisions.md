@@ -322,6 +322,139 @@
 
 > Une fiche par requête : question, méthode, indicateur, interprétation attendue. Elles doivent être validées par **les 4 membres** (jalon J3, séance du 26/11).
 
+### Fiche Q2 — Motifs fréquents
+
+**Statut** : 🟡 proposée le 26/11, à valider · **Pilote** : Adrian · **Copilote** : Oussama · **Barème** : T2b, 2 points
+
+#### 1. Question
+**Quelles combinaisons de circonstances accompagnent les accidents mortels, et lesquelles sont propres à la mortalité plutôt que simplement fréquentes ?**
+
+*À quoi cela sert* : cibler la prévention sur des configurations concrètes — un type de route, à telle heure, avec tel éclairage — plutôt que sur un facteur isolé. Un facteur seul se lit déjà dans l'EDA ; ce que Q2 apporte, c'est la **combinaison**.
+
+#### 2. Données
+- **Source** : `data/processed/accidents_features.parquet`, enrichie par `feature_engineering.py`. Une ligne = un accident = **une transaction**.
+- **Transactions** : 382 721, pour **47 items** répartis en 8 familles.
+- **Jointures** : aucune. LIEUX est déjà réduite au grain accident (D-011), donc aucun risque de compter un accident deux fois — piège qui gonflerait artificiellement tous les supports.
+- **Territoire** : suit D-003. La méthode ne change pas.
+
+| Mesuré le 26/11 | France entière | Métropole |
+|---|---|---|
+| Accidents (= transactions) | 382 721 | 361 593 |
+| Accidents mortels | 22 021 | 20 384 |
+| **Mortalité de base** | **5,75 %** | 5,64 % |
+
+Les chiffres de la suite portent sur la France entière.
+
+#### 3. Ce que montrent déjà les données
+Les 8 familles retenues, toutes sous 0,5 % de non renseigné — un item fantôme polluerait les règles :
+
+| Famille | Items | Non renseigné |
+|---|---|---|
+| `lum` luminosité | 5 | 0,00 % |
+| `atm` météo | 9 | 0,01 % |
+| `agg` zone | 2 | 0,00 % |
+| `catr` route | 8 | 0,00 % |
+| `surf` chaussée | 9 | 0,04 % |
+| `col` collision | 7 | 0,42 % |
+| `tranche_horaire` (D-021) | 5 | 0,00 % |
+| `est_weekend` (D-022) | 2 | 0,00 % |
+
+**Écartées** : `circ` (6,0 % de non renseigné, le plus mauvais du lot) ; `int`, `prof`, `plan`, `vosp`, `infra`, `situ` — redondantes avec `catr` et `agg`, ou trop fines pour passer le seuil de support.
+
+**Le fait structurant : la cible est rare.** 5,75 % seulement des accidents sont mortels, et c'est cela qui plafonne le seuil de support (§4).
+
+#### 4. Décision à prendre : le seuil de support
+
+**Le piège, et il est silencieux.** Le support d'une règle est celui de l'ensemble antécédent **+** conséquent. Comme le conséquent `Mortel=Oui` a un support de 0,0575, **aucune règle vers la mortalité ne peut dépasser cette valeur**. Un seuil choisi « rond » au-dessus rend **zéro règle, sans erreur ni avertissement** : l'analyse paraît vide et on conclurait à tort qu'il n'y a aucun motif.
+
+Mesuré le 26/11 par `balayer_support()` :
+
+| Seuil | Accidents mortels couverts au minimum | Itemsets | Règles | **Règles vers la mortalité** |
+|---|---|---|---|---|
+| 0,05 | 19 136 | 517 | 4 966 | **0** |
+| 0,03 | 11 482 | 955 | 12 122 | 6 |
+| 0,02 | 7 654 | 1 471 | 20 848 | 18 |
+| **0,01** | **3 827** | **2 833** | **49 684** | **77** |
+| 0,005 | 1 914 | 5 193 | 109 252 | 278 |
+
+| Option | Pour | Contre |
+|---|---|---|
+| A. 0,02 | règles très solides | 18 règles, presque toutes avec « hors agglomération » : peu à dire |
+| **B. 0,01** | 77 règles, chacune adossée à **au moins 3 827 accidents mortels** (17 % de tous les tués du périmètre) | il faut expliquer pourquoi le seuil n'est pas « rond » |
+| C. 0,005 | 278 règles, dont des combinaisons plus fines | impossible à présenter en 5 minutes ; beaucoup de règles redondantes |
+
+**Choix proposé : B.** Une règle doit s'appuyer sur un effectif qu'on puisse défendre à l'oral, et 3 827 accidents mortels en est un. **Garde-fou implémenté** : `extraire_motifs()` lève une erreur explicite si le seuil dépasse le support de la cible, au lieu de rendre un tableau vide.
+
+#### 5. Méthode
+1. **Encoder** chaque accident en transaction booléenne : une modalité = un item `Famille=Modalité`. Une valeur manquante ne produit **aucun** item — la transaction est simplement plus courte.
+2. **Extraire** les itemsets fréquents au seuil du §4 (`fpgrowth`).
+3. **Dériver** les règles d'association, confiance minimale **nulle**.
+4. **Ne garder** que les règles dont le conséquent est **exactement** `Mortel=Oui`.
+5. **Classer par lift**, et non par support ni par confiance.
+6. **Contrôler** : types booléens, aucun item « Non renseigné », identité lift = confiance ÷ mortalité de base, cible absente des antécédents.
+7. **Vérifier la stabilité** dans le temps (§6).
+
+*Pourquoi des règles vers une cible, et non des motifs bruts* : un Apriori lancé sans cible redécouvre la distribution marginale. Ses motifs les plus fréquents sont « plein jour + en agglomération », parce que c'est là que se produisent la plupart des accidents. C'est juste, et sans aucun intérêt.
+
+*Pourquoi `fpgrowth`* : il donne exactement les mêmes itemsets qu'`apriori` — un test le vérifie — mais bien plus vite sur 382 721 transactions. `apriori` reste disponible en paramètre, puisque c'est l'algorithme nommé par le sujet.
+
+*Pourquoi la confiance minimale est nulle* : pour garder les règles de lift **inférieur** à 1. « Plein jour + en agglomération » à 2,6 % contre 5,75 % de base est un résultat, pas un déchet — c'est la moitié du message.
+
+#### 6. Évaluation
+Q2 n'a pas de « score à battre » comme une prévision : il n'y a rien à prédire. Deux garde-fous le remplacent.
+
+**a) Le point de comparaison est le lift 1.** Une règle de lift 1,1 ne dit presque rien ; la figure porte un repère vertical sur cette valeur pour éviter de la surinterpréter.
+
+**b) Stabilité dans le temps** — l'équivalent d'un test hors échantillon. On recalcule tout séparément sur 2019-2022 et 2023-2025 :
+
+| Mesuré le 26/11 | 2019-2022 | 2023-2025 |
+|---|---|---|
+| Accidents | 218 404 | 164 317 |
+| Mortalité de base | 5,62 % | 5,93 % |
+| Règles trouvées | 75 | 82 |
+
+- **74 des 77 règles** du total apparaissent dans **les deux** périodes, soit 96 %.
+- Écart de lift **médian : 0,044**. Écart **maximal : 0,296**.
+- Le **top 5 garde exactement son ordre** dans les deux périodes.
+
+**Règle de décision** : on ne retient une règle comme résultat présentable que si elle apparaît dans les deux périodes. Les 3 règles qui n'y sont pas sont à écarter du rapport.
+
+⚠️ **Un biais à signaler** : tous les lifts baissent légèrement entre les deux périodes (2,96 → 2,68 pour la règle de tête). Ce n'est pas du bruit, c'est mécanique : la mortalité de base monte de 5,62 % à 5,93 %, et le lift est un rapport à cette base. Le **risque absolu** de ces combinaisons ne baisse pas.
+
+#### 7. Indicateurs et interprétation
+Chacun a sa cellule markdown dans le notebook (sinon −2 points).
+
+| Indicateur | Comment le lire |
+|---|---|
+| Lift d'une règle | « Cette combinaison est X fois plus souvent mortelle que la moyenne » |
+| Confiance | « Parmi les accidents dans ces circonstances, X % ont fait au moins un tué » |
+| Effectif de la règle | « La règle s'appuie sur X accidents mortels » |
+| Mortalité de base | « 5,75 % des accidents font au moins un tué : c'est le point de comparaison » |
+| Balayage du support | « Au-dessus de 0,0575, aucune règle vers la mortalité ne peut exister » |
+
+#### 8. Livrables
+- `src/q2_frequent_patterns.py` : fonctions avec l'en-tête `# Fonction / # Input / # Output`.
+- `notebooks/06_requete_motifs_frequents.ipynb`.
+- `tracer_regles_mortalite()` ajoutée **en fin** de `src/visualization.py`, selon `repartition.md:84`.
+- Pour le dashboard : `data/final/q2_regles_mortalite.csv` (9,1 Ko) et `q2_balayage_support.csv`.
+
+#### 9. Limites à annoncer
+- ⚠️ **Une règle d'association est une co-occurrence, jamais une cause.** Aucune des 77 règles n'établit de causalité.
+- ⚠️ **Biais d'exposition, et il se voit.** « Chaussée=Normale » et « Météo=Normale » figurent parmi les règles les **plus** mortelles. Il serait absurde d'en conclure qu'une chaussée sèche tue : la plupart des accidents se produisent par temps normal, et surtout **c'est par bon temps que l'on roule vite**. Le facteur réel — la vitesse — est absent des items, et ces deux items en portent l'empreinte.
+- **Variable manquante** : `vma` n'est pas dans les items. L'ajouter demande de la discrétiser, donc une décision (§10).
+- **Grain accident** : « mortel » signifie « au moins un usager tué », pas la gravité de chaque personne.
+- **Règles non indépendantes** : « Zone=Hors agglomération » apparaît dans la plupart, souvent avec des items redondants. Un filtrage des règles non maximales raccourcirait la liste sans rien perdre — non fait.
+- Pas de donnée de trafic : les items ne sont pas rapportés à l'exposition.
+
+#### 10. À trancher en séance
+1. **La question du §1 est-elle la bonne ?** Elle a été posée en **hypothèse**, l'étape 8 n'étant pas rédigée quand le module a été écrit. Tout est paramétré pour qu'une reformulation ne coûte qu'un changement de valeur.
+2. **Seuil de support** : option B du §4 ?
+3. **Ajouter `vma` aux items ?** *Proposé : oui, en 4 ou 5 tranches.* C'est probablement le facteur sous-jacent de plusieurs règles et cela traiterait l'artefact du §9. Coût : une décision de discrétisation de plus.
+4. **`config.yaml`** : `pattern_mining.min_support` et `min_confidence` valent toujours `null`, alors que Q2 utilise ses propres constantes. *Proposé : y reporter 0,01 et 0,0, ou retirer les clés.* Deux sources de vérité finiront par diverger.
+5. **Territoire** : D-003.
+
+---
+
 ### Fiche Q3 — Prévision temporelle
 
 **Statut** : 🟡 proposée le 25/11, à valider le 26/11 · **Pilote** : Richard · **Copilote** : Clément · **Barème** : la partie temporelle des 4 points « temporel / spatial »
