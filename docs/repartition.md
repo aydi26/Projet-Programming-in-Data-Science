@@ -161,7 +161,8 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | ven. 27/11 | Clément (+ Richard) | **Fiche Q4** au format des trois autres, sur le socle commun de `decisions.md` | — | Q4 |
 | ven. 27/11 | Clément | Environnement figé : `pytest tests/test_environment.py` → D-005 (Oussama : ✅ reporté le 26/11) | — | porte J1 complète |
 | ven. 27/11 → lun. 30/11 | Clément (+ Richard) | **Q4** : `q4_spatial_clustering.py` + notebook 08 (métropole, coordonnées suspectes exclues, DBSCAN haversine) | fiche Q4 | J4 |
-| ven. 27/11 → lun. 30/11 | Oussama (+ Clément) | **Dashboard dans `main`** : la branche `oussama_project_tasks` intègre d'abord `main`, puis PR ; brancher Q1 à Q3 sur `data/final/q*_*.csv` | — | S4 |
+| ~~ven. 27/11 → lun. 30/11~~ | Oussama (+ Richard) | ~~**Dashboard dans `main`**~~ → ✅ 26/11 : `dashboard/app.py` repris de la base d'Oussama (`oussama_project_tasks`) et branché par Richard sur `data/final/q*_*.csv` ; 6 onglets, filtres, export HTML. **Oussama relit la PR** et doit pouvoir le présenter | — | S4 |
+| lun. 30/11 | Clément | Q4 écrit `data/final/q4_clusters.csv` et `q4_evaluation.csv` (contrat proposé dans `dashboard/app.py`, `blocs_q4`, à valider dans la fiche Q4) : l'onglet Q4 se remplit sans autre changement | Q4 | J4 |
 | ~~ven. 27/11~~ | Richard | ~~Fixer le nom des livrables~~ → ✅ `Richard_kuete` (26/11) | — | dépôt |
 | 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1 et Q2, valider la fiche Q4 | fiches | J4 |
 

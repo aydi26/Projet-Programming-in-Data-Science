@@ -822,3 +822,244 @@ def tracer_profil_saisonnier(profil: pd.DataFrame, titre: str) -> go.Figure:
     graphique.update_yaxes(ticksuffix=" %")
     graphique.update_xaxes(type="category")
     return _finaliser(graphique)
+
+
+# ---------------------------------------------------------------------
+# Dashboard — vues de synthèse (ajouté par Richard, base du dashboard :
+# Oussama). Ces figures ne servent qu'à des tables déjà agrégées de
+# data/final/ : elles ne recalculent aucun résultat.
+# ---------------------------------------------------------------------
+
+# Fonction : tracer le total annuel d'une série mensuelle
+# Input  : serie (Series) — valeurs mensuelles indexées par date
+#          titre (str), libelle_y (str)
+#          annees_marquees (Sequence[int]) — années hors profil, en gris
+#              (ex. 2020 et 2021, confinements : D-016)
+# Output : Figure Plotly — une barre par année, étiquetée de son total
+# Note   : une année grisée n'est pas une erreur de données : c'est le rappel
+#          visuel qu'elle ne se compare pas directement aux autres.
+def tracer_totaux_annuels(
+    serie: pd.Series,
+    titre: str,
+    libelle_y: str = "Accidents corporels",
+    annees_marquees: Sequence[int] = (),
+) -> go.Figure:
+    if serie.empty:
+        raise ValueError("La série est vide.")
+    totaux = serie.groupby(pd.DatetimeIndex(serie.index).year).sum()
+    couleurs = [
+        COULEUR_REFERENCE if annee in set(annees_marquees) else COULEUR_SERIE
+        for annee in totaux.index
+    ]
+    graphique = go.Figure(go.Bar(
+        x=[str(annee) for annee in totaux.index],
+        y=totaux.to_numpy(),
+        marker_color=couleurs,
+        text=[f"{valeur:,.0f}".replace(",", " ") for valeur in totaux],
+        textposition="outside",
+        hovertemplate="%{x} : %{y:,.0f}<extra></extra>",
+    ))
+    graphique.update_layout(title=titre, yaxis_title=libelle_y, showlegend=False)
+    graphique.update_xaxes(type="category")
+    # Marge au-dessus des barres pour que les étiquettes ne soient pas coupées
+    graphique.update_yaxes(range=[0, 1.15 * float(totaux.max())])
+    return _finaliser(graphique)
+
+
+# Fonction : croiser le volume et la gravité de chaque modalité en nuage de points
+# Input  : resultat (DataFrame) — une ligne par modalité (ex. q1_departements.csv)
+#          groupe (str) — colonne des modalités, affichée au survol
+#          volume (str) — effectif, en abscisse (échelle logarithmique)
+#          taux (str) — pourcentage, en ordonnée
+#          titre (str)
+#          reference (float | None) — taux de base, tracé en pointillés
+#          libelles (Mapping | None) — {colonne: libellé lisible}
+# Output : Figure Plotly — un point par modalité
+# Note   : abscisse LOGARITHMIQUE : de 19 à 33 000 accidents selon le
+#          département, une échelle linéaire écraserait 90 % des points à gauche.
+#          Ce graphique montre ce que le classement seul cache : les départements
+#          qui comptent le plus d'accidents sont souvent les MOINS graves (D-021).
+def tracer_volume_gravite(
+    resultat: pd.DataFrame,
+    groupe: str,
+    volume: str,
+    taux: str,
+    titre: str,
+    reference: float | None = None,
+    libelles: Mapping | None = None,
+) -> go.Figure:
+    _exiger_colonnes(resultat, [groupe, volume, taux])
+    donnees = resultat.dropna(subset=[volume, taux]).copy()
+    donnees = donnees.loc[donnees[volume] > 0]
+    if donnees.empty:
+        raise ValueError("Aucune modalité à placer.")
+    donnees[groupe] = en_texte(donnees[groupe])
+    noms = dict(libelles or {})
+
+    graphique = go.Figure(go.Scatter(
+        x=donnees[volume],
+        y=donnees[taux],
+        mode="markers+text",
+        text=donnees[groupe],
+        textposition="top center",
+        textfont={"size": 9, "color": COULEUR_AXE},
+        marker={"color": COULEUR_SERIE, "size": 9, "opacity": 0.75},
+        hovertemplate=(
+            f"{noms.get(groupe, groupe)} %{{text}}<br>"
+            f"{noms.get(volume, volume)} : %{{x:,.0f}}<br>"
+            f"{noms.get(taux, taux)} : %{{y:.2f}} %<extra></extra>"
+        ),
+    ))
+    if reference is not None:
+        graphique.add_hline(
+            y=reference,
+            line={"color": COULEUR_REFERENCE, "width": 2, "dash": "dash"},
+            annotation={"text": f"moyenne {reference:.2f} %".replace(".", ","),
+                        "font": {"color": COULEUR_REFERENCE}},
+        )
+    graphique.update_layout(
+        title=titre,
+        xaxis_title=noms.get(volume, volume) + " (échelle logarithmique)",
+        yaxis_title=noms.get(taux, taux),
+        showlegend=False,
+    )
+    graphique.update_xaxes(type="log")
+    graphique.update_yaxes(ticksuffix=" %", rangemode="tozero")
+    return _finaliser(graphique)
+
+
+# Fonction : tracer l'effet du seuil de support sur le nombre de règles utiles
+# Input  : balayage (DataFrame) — colonnes support_minimal, regles_vers_cible
+#              et, si disponible, accidents_mortels_minimum (q2_balayage_support.csv)
+#          titre (str)
+#          support_retenu (float | None) — seuil choisi, signalé par un repère
+# Output : Figure Plotly — courbe du nombre de règles vers la mortalité
+# Note   : axe des supports INVERSÉ, du plus exigeant au plus permissif, pour
+#          se lire comme on a procédé : on abaisse le seuil jusqu'à obtenir assez
+#          de règles, sans descendre sous un effectif de mortels défendable.
+def tracer_balayage_support(
+    balayage: pd.DataFrame,
+    titre: str,
+    support_retenu: float | None = None,
+) -> go.Figure:
+    _exiger_colonnes(balayage, ["support_minimal", "regles_vers_cible"])
+    if balayage.empty:
+        raise ValueError("Le balayage est vide.")
+    donnees = balayage.sort_values("support_minimal", ascending=False)
+    if "accidents_mortels_minimum" in donnees.columns:
+        survol = [
+            f"au moins {int(mortels):,} accidents mortels par règle".replace(",", " ")
+            for mortels in donnees["accidents_mortels_minimum"]
+        ]
+    else:
+        survol = [""] * len(donnees)
+
+    graphique = go.Figure(go.Scatter(
+        x=donnees["support_minimal"],
+        y=donnees["regles_vers_cible"],
+        mode="lines+markers+text",
+        text=donnees["regles_vers_cible"],
+        textposition="top left",
+        line={"color": COULEUR_SERIE, "width": 3},
+        customdata=survol,
+        hovertemplate="support ≥ %{x}<br>%{y} règles<br>%{customdata}<extra></extra>",
+    ))
+    if support_retenu is not None:
+        graphique.add_vline(
+            x=support_retenu,
+            line={"color": COULEUR_AGGRAVANT, "width": 2, "dash": "dash"},
+            annotation={"text": f"seuil retenu : {support_retenu}",
+                        "font": {"color": COULEUR_AGGRAVANT}},
+        )
+    graphique.update_layout(
+        title=titre,
+        xaxis_title="Support minimal (part des accidents couverts par la règle)",
+        yaxis_title="Règles vers « accident mortel »",
+        showlegend=False,
+    )
+    graphique.update_xaxes(type="log", autorange="reversed")
+    return _finaliser(graphique)
+
+
+# Fonction : comparer l'erreur de plusieurs modèles, période par période
+# Input  : evaluation (DataFrame) — colonnes modèle, période et la métrique
+#              (q3_evaluation.csv)
+#          metrique (str) — ex. "MAE", "RMSE", "MAPE (%)"
+#          titre (str)
+# Output : Figure Plotly — barres groupées : une couleur par modèle
+# Note   : la première couleur va au modèle retenu, la grise à la référence
+#          naïve : c'est la question posée (le modèle fait-il mieux que rien ?).
+def tracer_comparaison_erreurs(
+    evaluation: pd.DataFrame,
+    metrique: str,
+    titre: str,
+) -> go.Figure:
+    _exiger_colonnes(evaluation, ["modèle", "période", metrique])
+    if evaluation.empty:
+        raise ValueError("L'évaluation est vide.")
+    couleurs = [COULEUR_SERIE, COULEUR_REFERENCE, COULEUR_AGGRAVANT, COULEUR_PROTECTEUR]
+
+    graphique = go.Figure()
+    for rang, (modele, lignes) in enumerate(evaluation.groupby("modèle", sort=False)):
+        graphique.add_trace(go.Bar(
+            x=lignes["période"].astype(str),
+            y=lignes[metrique],
+            name=modele,
+            marker_color=couleurs[rang % len(couleurs)],
+            text=[f"{valeur:.1f}" for valeur in lignes[metrique]],
+            textposition="outside",
+            hovertemplate=f"{modele}<br>%{{x}} : %{{y:.1f}}<extra></extra>",
+        ))
+    graphique.update_layout(
+        title=titre,
+        barmode="group",
+        yaxis_title=metrique + " (plus bas = meilleur)",
+        legend={"orientation": "h", "y": -0.18},
+    )
+    graphique.update_xaxes(type="category")
+    return _finaliser(graphique)
+
+
+# Fonction : tracer des effets estimés avec leur intervalle de confiance
+# Input  : effets (DataFrame) — colonnes mois, effet, bas, haut et, si
+#              disponibles, effet_pct et p_valeur (q3_effets_confinement.csv)
+#          titre (str), libelle_y (str)
+# Output : Figure Plotly — une barre par effet, moustaches = intervalle
+# Note   : un intervalle qui ne croise pas 0 signale un effet distinct du
+#          bruit ; d'où le repère horizontal sur 0.
+def tracer_effets_estimes(
+    effets: pd.DataFrame,
+    titre: str,
+    libelle_y: str = "Accidents en moins dans le mois",
+) -> go.Figure:
+    _exiger_colonnes(effets, ["mois", "effet", "bas", "haut"])
+    if effets.empty:
+        raise ValueError("Aucun effet à tracer.")
+    details = []
+    for _, ligne in effets.iterrows():
+        morceaux = [f"intervalle [{ligne['bas']:,.0f} ; {ligne['haut']:,.0f}]"]
+        if "effet_pct" in effets.columns:
+            morceaux.append(f"{ligne['effet_pct']:+.1f} % du niveau attendu")
+        if "p_valeur" in effets.columns:
+            morceaux.append(f"p = {ligne['p_valeur']:.4f}")
+        details.append("<br>".join(morceaux).replace(",", " "))
+
+    graphique = go.Figure(go.Bar(
+        x=effets["mois"].astype(str),
+        y=effets["effet"],
+        marker_color=[COULEUR_PROTECTEUR if effet < 0 else COULEUR_AGGRAVANT
+                      for effet in effets["effet"]],
+        error_y={
+            "type": "data",
+            "symmetric": False,
+            "array": effets["haut"] - effets["effet"],
+            "arrayminus": effets["effet"] - effets["bas"],
+            "color": COULEUR_AXE,
+        },
+        customdata=details,
+        hovertemplate="%{x} : %{y:,.0f}<br>%{customdata}<extra></extra>",
+    ))
+    graphique.add_hline(y=0, line={"color": COULEUR_REFERENCE, "width": 1})
+    graphique.update_layout(title=titre, yaxis_title=libelle_y, showlegend=False)
+    graphique.update_xaxes(type="category")
+    return _finaliser(graphique)
