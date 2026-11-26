@@ -26,7 +26,7 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : 112 tests passent hors environnement (20 chargement, 16 nettoyage, 25 visualisation, 20 variables dérivées, 9 Q1, 11 Q2) ; il ne reste que **3** échecs d'environnement (`dash`, `statsmodels`), liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage, visualisation, variables dérivées, Q1 et Q2 à chaque PR, sous les versions figées.
+**Tests** : 101 tests passent hors environnement (22 chargement, 17 nettoyage, 25 visualisation, 20 variables dérivées, 6 Q1, 11 Q2), plus 11 des 14 tests d'environnement ; il ne reste que **3** échecs d'environnement (`dash`, `statsmodels`), liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage, visualisation, variables dérivées, Q1 et Q2 à chaque PR, sous les versions figées.
 
 ## Prochaines actions
 
