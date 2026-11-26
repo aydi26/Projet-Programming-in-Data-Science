@@ -2,7 +2,7 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 26/11/2026 — étapes 2 à 7 terminées, environ 1,5 semaine d'avance sur le calendrier initial
+**Dernière mise à jour** : 26/11/2026 — étapes 2 à 7 terminées ; Q1, Q2 et Q3 faites (PR #27, #28, #32, #33), il reste Q4 ; environ 1,5 semaine d'avance sur le calendrier initial
 **Phase en cours** : fin de P3 — Explorer (il reste la séance du 26/11 pour l'étape 8)
 
 ## Avancement par étape
@@ -16,17 +16,17 @@
 | 5 | Nettoyage et prétraitement | 🟢 Terminé, **règles à valider le 26/11** : `data_cleaning.py` (PR #21), notebook 03 (PR #22), `test_data_cleaning.py` (11 tests) | J2 ✅ |
 | 6 | EDA approfondie | 🟢 Terminé : notebook 04 (14 graphiques, 14 constats chiffrés) — PR #24 | J3 |
 | 7 | Visualisation et tendances | 🟡 En cours : `src/visualization.py` tient les 14 figures du notebook 04 (PR #24) ; **reste à brancher le dashboard dessus** | J3 |
-| 8 | Problématiques métier | ⚪ À faire : fiches des 4 requêtes, **séance du 26/11** | J3 |
+| 8 | Problématiques métier | 🟡 Fiche **Q3** rédigée (`decisions.md`, PR #29 à #31). Q2 est décrite par D-025 à D-027, mais sous une question posée en hypothèse. Restent les fiches **Q1, Q2 et Q4** et la validation des 4 en séance | J3 |
 | 9 | Feature Engineering | 🟡 Variables **communes** faites : `src/feature_engineering.py` + 20 tests + dictionnaire (`dataset.md` §5.5). Reste les encodages propres à chaque requête, dans les modules `q*` | J4 |
-| 10 | Préparation à la modélisation | 🟡 Fait pour Q2 : seuil de support justifié par balayage (D-027). Reste Q3 (découpage chronologique), Q4 (filtrage géographique) | J4 |
-| 11 | Les 4 requêtes (+ ML éventuel) | 🟡 **Q1** (PR #27) et **Q2** (PR #28) faites. Reste **Q3** (Richard) et **Q4** (Clément) | J4 |
-| 12 | Évaluation | ⚪ À faire | J4 |
+| 10 | Préparation à la modélisation | 🟡 Fait pour Q2 : seuil de support justifié par balayage (D-027). Fait pour Q3 : découpage chronologique, avec choix du modèle sur 2019-2024, validation glissante sur 2023-2024 et test sur 2025 (D-029, D-030). Reste Q4 (filtrage géographique) | J4 |
+| 11 | Les 4 requêtes (+ ML éventuel) | 🟡 **Q1** (PR #27), **Q2** (PR #28, effectifs corrigés en PR #33) et **Q3** (PR #32) faites. Reste **Q4** (Clément) | J4 |
+| 12 | Évaluation | 🟡 `src/evaluation.py` créé (MAE, RMSE, MAPE, couverture d'intervalle, tableau comparatif, PR #32). Q3 est évaluée contre une prévision naïve saisonnière. Restent Q2 (règles non triviales), Q4 (silhouette, part de bruit) et le ML éventuel | J4 |
 | 13 | Interprétation | ⚪ À faire | J4 |
 | 14 | Restitution et livrables | ⚪ À faire | J5 |
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : 101 tests passent hors environnement (22 chargement, 17 nettoyage, 25 visualisation, 20 variables dérivées, 6 Q1, 11 Q2), plus 11 des 14 tests d'environnement ; il ne reste que **3** échecs d'environnement (`dash`, `statsmodels`), liés à D-005. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage, visualisation, variables dérivées, Q1 et Q2 à chaque PR, sous les versions figées.
+**Tests** : **137 tests** passent hors environnement (22 chargement, 17 nettoyage, 28 visualisation, 20 variables dérivées, 6 Q1, 14 Q2, 23 Q3, 7 évaluation), plus les **14 tests d'environnement** dans l'environnement figé de Richard (D-005), soit 151 en tout le 26/11. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage, visualisation, variables dérivées, Q1, Q2, Q3 et évaluation à chaque PR. Depuis Q3, elle installe aussi `statsmodels`., sous les versions figées.
 
 ## Prochaines actions
 
@@ -41,15 +41,22 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | **Q1 : décider quoi faire des 7 départements sans population INSEE** (975, 976, 977, 978, 986, 987, 988 — soit 4 635 accidents, 1,21 %). Un taux « pour 100 000 habitants » y serait impossible à calculer ; les laisser en manquant plutôt que les écarter en silence | Oussama (+ Adrian) | 27/11 |
 | **Relancer le notebook 03** dans l'environnement figé : `nb_tues` et `accident_mortel` sont passés en types numpy (D-018), les dtypes affichés dans ses sorties sont périmés | Richard | 26/11 |
 | ~~Trouver une **source officielle INSEE** des populations par département et renseigner son URL dans `config.yaml` (bonus +1)~~ → URL vérifiée le 25/11 par Adrian : l'archive répond, `donnees_departements.csv` existe, `;`/UTF-8, colonnes `DEP` (déjà sur 2 caractères, donc joignable avec `dep`) et `PMUN`, 100 départements. Tout ce que décrit le commentaire est exact | Oussama (+ Adrian) | ✅ 25/11 |
-| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005. **Inclut les deux nouveaux pins `numexpr` et `bottleneck`, non validés** | Richard, Clément, Oussama | 26/11 |
+| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005. **Inclut les deux nouveaux pins `numexpr` et `bottleneck`, non validés**. ✅ Fait par Richard le 26/11 (3.14.1, 14/14) : si le chemin du dépôt est long, créer le venv **hors du dépôt** (voir le piège Windows dans D-005) | Clément, Oussama | 27/11 |
 | ~~Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02~~ | Clément | ✅ 25/11 |
 | Décider comment les 14 figures du notebook 04 arrivent dans le livrable : elles sont au format `plotly_mimetype` et **ne s'affichent ni sur GitHub ni dans un export nbconvert simple** (export HTML avec plotly.js, ou PNG dans `reports/figures/` via `kaleido`) | Oussama (+ Clément) | 27/11 |
 | **Analyser la mortalité des piétons séparément** (66 794 usagers), exclus du constat 14 par D-019 faute de dénominateur d'exposition | à attribuer le 26/11 | — |
 | ~~`src/feature_engineering.py` : variables **communes** (tranche d'âge, tranche horaire, week-end, férié, famille de véhicule)~~ → D-020 à D-024 | Adrian (+ Oussama) | ✅ 25/11 (PR #25) |
 | ~~**Q2 motifs fréquents**~~ → `src/q2_frequent_patterns.py` + notebook 06 + 11 tests (PR #28). **Écrit sous une question métier posée en hypothèse**, l'étape 8 n'étant pas rédigée : à confirmer ou reformuler en séance (D-025 à D-027) | Adrian (+ Oussama) | ✅ 26/11 |
+| ~~**Q2 : corriger les effectifs des règles**~~ → la colonne `accidents` valait les accidents **mortels** de chaque règle et se lisait comme le total (règle de tête : « 4 041 accidents » pour 24 783 accidents concernés, dont 4 041 mortels). Remplacée par `accidents_concernes` et `accidents_mortels`, contrôlés par `verifier_q2()`. Résultats inchangés ; notebook 06, D-027 et CSV mis à jour (PR #33) | Richard (+ Adrian) | ✅ 26/11 |
+| ~~**Q3 prévision**~~ → `src/q3_forecasting.py` + notebook 07 + 23 tests, `src/evaluation.py` + 7 tests (PR #32). SARIMA(0,0,1)(1,1,0)₁₂ avec 4 indicatrices de confinement. Il bat la prévision naïve en validation (MAE 230 contre 292) et en test 2025 (151 contre 166). **Prévision 2026 : 54 814 accidents** (D-028 à D-030) | Richard (+ Clément) | ✅ 26/11 |
+| **Relire Q3 et valider D-028 à D-030**, dont le choix de la France entière pour la série (écart assumé avec D-003) | Clément | 27/11 |
+| **Valider le passage de `forecasting.frequency` de `"M"` à `"MS"`** dans `config.yaml` : pandas 3.1.1 refuse `"M"` (D-028) | Oussama | 27/11 |
+| **Q3 : l'intervalle à 95 % est trop large** (couverture de 100 % sur les 36 mois testés). Pistes : indicatrices pour les autres mois atypiques de 2020-2021, ou nombre de jours ouvrés et fériés par mois comme régresseur (`jours_feries()` existe déjà). Publié tel quel en attendant, et signalé dans le notebook 07 | Richard (+ Clément) | à décider |
+| **Lancer le notebook 07 dans l'environnement figé** (noyau « Python (baac, versions figées) » chez Richard) : avec d'autres versions de numpy et scipy, la grille choisit un autre modèle à 0,6 point d'AIC près (D-029) | Tous | permanent |
+| ~~**CSV de `data/final/` en fins de ligne LF**~~ → sous Windows, Q2 et Q3 les écrivaient en CRLF et chaque exécution les faisait apparaître modifiés (PR #33) | Richard | ✅ 26/11 |
 | **Renseigner `min_support` et `min_confidence` dans `config.yaml`** : toujours à `null`. Q2 utilise ses propres paramètres (D-027, support 0,01, justifié par un balayage) ; il faut soit reporter ces valeurs dans la config, soit retirer les clés pour éviter deux sources de vérité | Adrian (+ Oussama) | 27/11 |
 | **Ajouter la vitesse (`vma`) aux items de Q2 ?** C'est probablement le facteur sous-jacent de plusieurs règles, et son absence explique l'artefact « Chaussée=Normale » parmi les règles les plus mortelles (D-026). L'ajouter demande de la discrétiser, donc une décision | Adrian (+ Oussama) | à décider |
-| **Fusionner le dashboard** : `dashboard/app.py` (476 lignes) et `deliverables/Khadraoui_dashboard.html` ne sont QUE sur `oussama_project_tasks`. C'est **T3 (2 pts)** plus la preuve de fonctionnement qui évite un −2. ⚠️ Sa branche est en retard sur `main` et la fusionner telle quelle **écraserait** D-018 à D-027 et le suivi : il faut qu'elle intègre `main` d'abord | Oussama | 27/11 |
+| **Fusionner le dashboard** : `dashboard/app.py` (476 lignes) et `deliverables/Khadraoui_dashboard.html` ne sont QUE sur `oussama_project_tasks`. C'est **T3 (2 pts)** plus la preuve de fonctionnement qui évite un −2. ⚠️ Sa branche est en retard sur `main` et la fusionner telle quelle **écraserait** D-018 à D-030 et le suivi : il faut qu'elle intègre `main` d'abord. Les tables du dashboard sont prêtes : `data/final/q2_*.csv` (effectifs renommés en `accidents_concernes` / `accidents_mortels` par la PR #33) et `data/final/q3_*.csv` (série, prévision 2026, évaluation, profil saisonnier, effets des confinements) | Oussama | 27/11 |
 | Corriger la feuille de route (étape 9) ou rejeter **D-024** : elle annonce les tables enrichies dans `data/final/`, qui est versionné — 48 Mo de Parquet régénérable dans le dépôt | Clément | 26/11 |
 | Préparer l'ordre du jour de la **séance commune du 26/11** | Coordinateur S2 (Clément) | 25/11 |
 | 🤝 **Séance du 26/11** : valider **D-009 à D-027** (+ compléments ci-dessous), trancher D-003 à D-008 **dont le chef d'équipe (D-006)** — le livrable est déjà nommé `Khadraoui_dashboard.html` alors que `deliverables/README.md` fait dépendre ce nom du chef d'équipe —, rédiger les **4 fiches de requête** | Tous | 26/11 |
@@ -78,10 +85,10 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 |---|---|---|
 | Règles de nettoyage D-009 à D-017 non validées : les requêtes ne doivent pas démarrer sur des données susceptibles de changer | 20/11 | Séance du 26/11 |
 | Chef d'équipe et date limite inconnus (D-006) : nommage des livrables impossible, calendrier non recalé | 17/11 | Séance du 26/11 |
-| *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Richard, Clément et Oussama* | 18/11 | Voir prochaines actions |
+| *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Clément et Oussama (Adrian et Richard : ✅)* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-027 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
+D-003, D-004, D-005, D-006, D-007, D-008, et D-009 à D-030 → voir [`decisions.md`](decisions.md). **Toutes à trancher le 26/11.**
 ✅ Tranchées : D-001 (dataset validé par l'enseignant), D-002 (2019-2025), le 18/11/2026.
 
 ---
