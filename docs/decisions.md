@@ -8,7 +8,7 @@
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
-| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente des versions de Clément et Oussama (Adrian et Richard : ✅) | 18/11/2026 |
+| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente de la version de Clément (Adrian, Richard et Oussama : ✅) | 18/11/2026 |
 | D-006 | Date limite et chef d'équipe : **Richard**, rendu le **08/12/2026** | ✅ Tranchée en séance (CR séance 02) | 26/11/2026 |
 | D-007 | Outil de dashboard : Dash | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
@@ -81,7 +81,7 @@
   | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
   | Richard | **3.14.1** (Windows 11, venv installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 26/11/2026 |
   | Clément | 🔎 à relever | — |
-  | Oussama | 🔎 à relever | — |
+  | Oussama | **3.14.8** (Windows 10, `.venv` installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 21/11/2026, revalidé le 25/11/2026 avec les pins `numexpr==2.14.2` et `bottleneck==1.6.1` — *relevé par Oussama sur sa branche (`ab5503f`, `c22f518`), reporté ici le 26/11 ; son `requirements.txt` est identique à celui de `main`* |
 
 - **Jeu de versions figé** : `requirements.txt` contient désormais 15 versions en `==`, résolues ensemble et vérifiées par les 14 tests de `tests/test_environment.py` (lecture BAAC 2019+, Parquet, Apriori, SARIMAX, DBSCAN haversine, Dash, config, et import des modules de `src/`).
 - ⚠️ **Le plancher réel est Python 3.12, pas 3.11** : `numpy 2.5.5` déclare `Requires-Python >= 3.12`. La règle initiale « ≥ 3.11 » est donc inapplicable en l'état.
@@ -96,7 +96,7 @@
 
 ### D-006 — Date limite et chef d'équipe
 - ✅ **Tranchée le 26/11/2026** (compte rendu de la séance 02) : **chef d'équipe : Richard** ; **date limite de rendu : 08/12/2026**. Le calendrier, construit sur une restitution du 08 au 14/12, est à recaler en conséquence.
-- Le **nom de famille du chef** sert à nommer les livrables (`NOM_notebook.ipynb`…), et c'est lui qui les dépose sur DVLC.
+- Le **nom du chef** sert à nommer les livrables, et c'est lui qui les dépose sur DVLC. Préfixe fixé par Richard le 26/11 : **`Richard_kuete`** → `Richard_kuete_notebook.ipynb`, `Richard_kuete_slides.pdf`, `Richard_kuete_dashboard.html`.
 - Il faut connaître la date de la dernière séance de TP pour recaler le calendrier.
 
 ### D-007 — Dashboard : Dash

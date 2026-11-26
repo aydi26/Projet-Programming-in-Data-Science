@@ -54,7 +54,7 @@ Projet-Programming-in-Data-Science/
 ├── reports/
 │   └── figures/               ← Graphiques exportés (PNG/HTML) pour le rapport et les slides
 │
-├── deliverables/              ← Ce qui est rendu sur DVLC : NOM_notebook.ipynb, NOM_slides.pdf, NOM_dashboard.html
+├── deliverables/              ← Ce qui est rendu sur DVLC : Richard_kuete_notebook.ipynb, Richard_kuete_slides.pdf, Richard_kuete_dashboard.html
 │
 ├── docs/                      ← Documentation et pilotage
 │   ├── dataset.md             ← Étude du dataset (référence)
@@ -82,7 +82,7 @@ Projet-Programming-in-Data-Science/
 
 ## 3. ⚠️ Contrainte du sujet : le notebook final unique
 
-Le guide impose un **notebook livrable unique** (`NOM_notebook.ipynb`) dans lequel :
+Le guide impose un **notebook livrable unique** (`Richard_kuete_notebook.ipynb`) dans lequel :
 - **toutes** les fonctions sont définies avec `def`, chacune précédée de l'en-tête `# Fonction / # Input / # Output` ;
 - un bloc `if __name__ == "__main__":` placé **à la fin** appelle toutes les fonctions et **lance le dashboard**.
 

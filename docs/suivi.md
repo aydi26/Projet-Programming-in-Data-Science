@@ -42,7 +42,7 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | ~~**Q1 : mise en conformité avec Q2 et Q3**~~ → `verifier_q1()` (totaux conservés), export `data/final/q1_departements.csv` et `q1_tranches_horaires.csv`, exécution directe, chemin lu dans la config, 4 tests ; conclusion du notebook 05 corrigée (en volume, milieu de journée et pointe du soir sont au coude à coude ; par heure, la pointe du soir l'emporte). Résultats inchangés | Richard (+ Oussama) | ✅ 26/11 |
 | **Relancer le notebook 03** dans l'environnement figé : `nb_tues` et `accident_mortel` sont passés en types numpy (D-018), les dtypes affichés dans ses sorties sont périmés | Richard | 26/11 |
 | ~~Trouver une **source officielle INSEE** des populations par département et renseigner son URL dans `config.yaml` (bonus +1)~~ → URL vérifiée le 25/11 par Adrian : l'archive répond, `donnees_departements.csv` existe, `;`/UTF-8, colonnes `DEP` (déjà sur 2 caractères, donc joignable avec `dep`) et `PMUN`, 100 départements. Tout ce que décrit le commentaire est exact | Oussama (+ Adrian) | ✅ 25/11 |
-| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005. **Inclut les deux nouveaux pins `numexpr` et `bottleneck`, non validés**. ✅ Fait par Richard le 26/11 (3.14.1, 14/14) : si le chemin du dépôt est long, créer le venv **hors du dépôt** (voir le piège Windows dans D-005) | Clément, Oussama | 27/11 |
+| Passer `pytest tests/test_environment.py` dans un `.venv` installé depuis `requirements.txt`, et consigner le résultat dans D-005. **Inclut les deux nouveaux pins `numexpr` et `bottleneck`, non validés**. ✅ Fait par Richard le 26/11 (3.14.1, 14/14) ; ✅ Oussama (3.14.8, 14/14 le 21/11, revalidé le 25/11 avec les deux pins), résultat qu'il avait consigné sur sa branche, reporté dans D-005 le 26/11. Si le chemin du dépôt est long, créer le venv **hors du dépôt** (voir le piège Windows dans D-005) | Clément | 27/11 |
 | ~~Ajouter l'en-tête `# Fonction / # Input / # Output` aux fonctions du notebook 02~~ | Clément | ✅ 25/11 |
 | Décider comment les 14 figures du notebook 04 arrivent dans le livrable : elles sont au format `plotly_mimetype` et **ne s'affichent ni sur GitHub ni dans un export nbconvert simple** (export HTML avec plotly.js, ou PNG dans `reports/figures/` via `kaleido`) | Oussama (+ Clément) | 27/11 |
 | **Analyser la mortalité des piétons séparément** (66 794 usagers), exclus du constat 14 par D-019 faute de dénominateur d'exposition | à attribuer le 26/11 | — |
@@ -64,7 +64,7 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | ~~Préparer l'ordre du jour de la **séance commune du 26/11**~~ | Coordinateur S2 (Clément) | ✅ 25/11 |
 | ~~🤝 **Séance du 26/11**~~ → tenue à 4 : D-003, D-004 et D-007 à D-030 validées telles que proposées ; **D-006 : chef d'équipe Richard, rendu le 08/12/2026** ; D-005 reste ouverte (Clément, Oussama). Fiches Q1, Q2 et Q4 encore à rédiger (cf. `comptes_rendus/2026-11-26_seance-02.md`) | Tous | ✅ 26/11 |
 | ~~**Recaler le calendrier sur le rendu du 08/12**~~ → fait (`organisation_equipe.md` §4, `repartition.md` §5.2) : **Q4 et dashboard dans `main` le 30/11**, 🔒 **gel du code le 02/12** (J4), livrables prêts et démos blanches le **06/12** (J5), **dépôt DVLC le 07/12**, 08/12 en secours. ML optionnel abandonné sauf avance | Richard (+ Clément) | ✅ 26/11 |
-| **Renommer les livrables d'après le chef d'équipe** : `NOM` = nom de famille de Richard, à fixer dans `deliverables/README.md`. L'export actuel `Khadraoui_dashboard.html` est à renommer | Richard, Oussama | 27/11 |
+| **Renommer les livrables d'après le chef d'équipe** : ✅ préfixe fixé à **`Richard_kuete`** (`deliverables/README.md`, D-006). Reste : l'export actuel `Khadraoui_dashboard.html` est à renommer `Richard_kuete_dashboard.html` | Oussama | 27/11 |
 | Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
 | **Rappeler la convention de nommage des branches** (`CONTRIBUTING.md` §2) : 4 des 8 PR fusionnées utilisent une branche personnelle (`richard_*`, `clément_*`), ce que le guide interdit — et c'est noté au barème (tâche 4) | Clément | 26/11 |
 
@@ -90,10 +90,10 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 |---|---|---|
 | ~~Règles de nettoyage D-009 à D-017 non validées~~ → validées le 26/11 | 20/11 | ✅ levé |
 | ~~Chef d'équipe et date limite inconnus (D-006)~~ → Richard, rendu le 08/12/2026 ; reste à **recaler le calendrier** (prochaines actions) | 17/11 | ✅ levé le 26/11 |
-| *J1 validée sauf D-005 : l'environnement figé n'est pas encore confirmé chez Clément et Oussama (Adrian et Richard : ✅)* | 18/11 | Voir prochaines actions |
+| *J1 validée sauf D-005 : l'environnement figé n'est plus à confirmer que chez Clément (Adrian, Richard et Oussama : ✅)* | 18/11 | Voir prochaines actions |
 
 ## Décisions en attente
-**D-005** seulement (environnement figé à mesurer chez Clément et Oussama) → voir [`decisions.md`](decisions.md).
+**D-005** seulement (environnement figé à mesurer chez Clément) → voir [`decisions.md`](decisions.md).
 ✅ Tranchées : D-001 (dataset validé par l'enseignant) et D-002 (2019-2025) le 18/11/2026 ; D-003, D-004 et D-006 à D-030 le 26/11/2026 (compte rendu de la séance 02).
 
 ---
@@ -119,6 +119,6 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 - [ ] Les 4 membres sont présents à la soutenance (−8)
 
 ### Livrables DVLC
-- [ ] `NOM_notebook.ipynb`
-- [ ] `NOM_slides.pdf`
-- [ ] `NOM_dashboard.html` (ou `.pdf`)
+- [ ] `Richard_kuete_notebook.ipynb`
+- [ ] `Richard_kuete_slides.pdf`
+- [ ] `Richard_kuete_dashboard.html` (ou `.pdf`)
