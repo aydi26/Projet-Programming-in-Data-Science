@@ -45,7 +45,8 @@ Projet-Programming-in-Data-Science/
 │   └── visualization.py       ← fonctions de graphiques réutilisées par les notebooks et le dashboard
 │
 ├── dashboard/
-│   └── app.py                 ← Application Dash
+│   ├── app.py                 ← Application Dash : lit data/final/ sans rien recalculer ; écrit aussi l'export HTML
+│   └── assets/style.css       ← style servi par Dash et repris dans l'export
 │
 ├── tests/                     ← Tests pytest des fonctions critiques (lecture, nettoyage)
 │

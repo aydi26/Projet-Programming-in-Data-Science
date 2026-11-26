@@ -318,3 +318,77 @@ def test_tracer_regles_mortalite_affiche_les_deux_effectifs_au_survol():
 
     survols = [texte for trace in figure.data for texte in trace.customdata]
     assert "16.3 % de mortels<br>4 041 mortels sur 24 783 accidents" in survols
+
+
+# ---------------------------------------------------------------------
+# Vues de synthèse du dashboard (ajoutées par Richard)
+# ---------------------------------------------------------------------
+
+from src.visualization import (
+    COULEUR_REFERENCE,
+    COULEUR_SERIE,
+    tracer_balayage_support,
+    tracer_comparaison_erreurs,
+    tracer_effets_estimes,
+    tracer_totaux_annuels,
+    tracer_volume_gravite,
+)
+
+
+def test_tracer_totaux_annuels_somme_par_annee_et_grise_les_annees_marquees():
+    """Une barre par année, son total exact, et 2020 en gris de référence."""
+    mois = pd.date_range("2019-01-01", periods=24, freq="MS")
+    serie = pd.Series(range(24), index=mois)
+
+    graphique = tracer_totaux_annuels(serie, "Totaux", annees_marquees=[2020])
+
+    assert list(graphique.data[0].x) == ["2019", "2020"]
+    assert list(graphique.data[0].y) == [sum(range(12)), sum(range(12, 24))]
+    assert list(graphique.data[0].marker.color) == [COULEUR_SERIE, COULEUR_REFERENCE]
+
+
+def test_tracer_volume_gravite_utilise_une_abscisse_logarithmique():
+    """De 19 à 33 000 accidents : l'axe log évite d'écraser les petits territoires."""
+    resultat = pd.DataFrame({"dep": ["75", "975", "48"], "n": [33111, 19, 0], "t": [0.8, 5.3, 9.0]})
+
+    graphique = tracer_volume_gravite(resultat, "dep", "n", "t", "Nuage", reference=5.75)
+
+    assert graphique.layout.xaxis.type == "log"
+    assert list(graphique.data[0].text) == ["75", "975"]      # volume nul écarté (log)
+    assert graphique.layout.shapes[0].y0 == 5.75
+
+
+def test_tracer_balayage_support_marque_le_seuil_retenu():
+    balayage = pd.DataFrame({"support_minimal": [0.05, 0.01], "regles_vers_cible": [0, 77],
+                             "accidents_mortels_minimum": [19136, 3827]})
+
+    graphique = tracer_balayage_support(balayage, "Balayage", support_retenu=0.01)
+
+    assert graphique.layout.shapes[0].x0 == 0.01
+    assert "3 827" in graphique.data[0].customdata[1]
+
+
+def test_tracer_comparaison_erreurs_une_serie_par_modele():
+    evaluation = pd.DataFrame({
+        "modèle": ["SARIMA", "SARIMA", "naïf", "naïf"],
+        "période": [2024, 2025, 2024, 2025],
+        "MAE": [255.4, 151.1, 319.3, 165.9],
+    })
+
+    graphique = tracer_comparaison_erreurs(evaluation, "MAE", "Erreurs")
+
+    assert [trace.name for trace in graphique.data] == ["SARIMA", "naïf"]
+    assert graphique.layout.barmode == "group"
+
+
+def test_tracer_effets_estimes_moustaches_asymetriques():
+    """Les moustaches vont de bas à haut, même si l'intervalle n'est pas centré."""
+    effets = pd.DataFrame({"mois": ["2020-04"], "effet": [-2985.0], "bas": [-4035.0],
+                           "haut": [-1935.0], "effet_pct": [-71.2], "p_valeur": [0.0]})
+
+    graphique = tracer_effets_estimes(effets, "Effets")
+    barres = graphique.data[0]
+
+    assert list(barres.error_y.array) == [1050.0]
+    assert list(barres.error_y.arrayminus) == [1050.0]
+    assert "-71.2 %" in barres.customdata[0]

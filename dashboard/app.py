@@ -1,0 +1,920 @@
+"""
+app.py — Tableau de bord des analyses BAAC (étape 14).
+
+Le dashboard ne recalcule AUCUN résultat : il lit les tables légères que les
+modules q1 à q4 écrivent dans data/final/ (D-024), et trace leurs figures avec
+src/visualization.py. Le notebook, le dashboard et son export HTML montrent
+donc exactement les mêmes chiffres. Pour mettre à jour le dashboard, on relance
+le module de la requête (ex. python src/q3_forecasting.py), jamais l'inverse.
+
+Crédits :
+- Oussama : structure initiale (un onglet par requête, en-tête équipe et
+  dataset, export HTML statique comme preuve de fonctionnement), branche
+  oussama_project_tasks ;
+- Richard : version branchée sur data/final/, vue d'ensemble, filtres,
+  onglet Q4 qui se remplit dès que Q4 écrit ses tables, onglet méthodologie.
+
+Lancer :  python dashboard/app.py
+          → écrit l'export HTML (config : paths.dashboard_export), puis sert le
+            dashboard sur http://127.0.0.1:8050
+Depuis le notebook final :  lancer_dashboard(jupyter_mode="external")
+"""
+
+import re
+import sys
+from html import escape
+from pathlib import Path
+
+import pandas as pd
+import plotly.io as pio
+from dash import Dash, Input, Output, dash_table, dcc, html
+
+RACINE = Path(__file__).resolve().parents[1]
+if str(RACINE) not in sys.path:
+    sys.path.insert(0, str(RACINE))
+
+from src.data_loading import load_config
+from src.q3_forecasting import ANNEES_HORS_PROFIL
+from src.visualization import (
+    tracer_balayage_support,
+    tracer_classement,
+    tracer_comparaison_erreurs,
+    tracer_effets_estimes,
+    tracer_prevision,
+    tracer_profil_saisonnier,
+    tracer_regles_mortalite,
+    tracer_totaux_annuels,
+    tracer_volume_et_taux,
+    tracer_volume_gravite,
+)
+
+
+# =====================================================================
+# Paramètres
+# =====================================================================
+
+CONFIG = load_config(RACINE / "config" / "config.yaml")
+DOSSIER_FINAL = RACINE / CONFIG["paths"]["final"]
+CHEMIN_EXPORT = RACINE / CONFIG["paths"]["dashboard_export"]
+ASSETS = Path(__file__).resolve().parent / "assets"      # servi par Dash, repris dans l'export
+
+# Tables OBLIGATOIRES, et le module qui les produit (pour un message d'erreur utile)
+TABLES = {
+    "q1_departements": "src/q1_aggregation.py",
+    "q1_tranches_horaires": "src/q1_aggregation.py",
+    "q2_regles_mortalite": "src/q2_frequent_patterns.py",
+    "q2_balayage_support": "src/q2_frequent_patterns.py",
+    "q3_serie_mensuelle": "src/q3_forecasting.py",
+    "q3_prevision_2026": "src/q3_forecasting.py",
+    "q3_evaluation": "src/q3_forecasting.py",
+    "q3_profil_saisonnier": "src/q3_forecasting.py",
+    "q3_effets_confinement": "src/q3_forecasting.py",
+}
+# Q4 est FACULTATIVE ici : tant que src/q4_spatial_clustering.py n'a rien écrit,
+# l'onglet Q4 affiche ce qu'il attend au lieu de faire planter le dashboard.
+MOTIF_Q4 = "q4_*.csv"
+
+SUPPORT_RETENU = 0.01           # seuil de support de Q2 (D-027)
+TOP_DEPARTEMENTS = 20           # valeur par défaut du curseur de Q1
+EFFECTIF_MINIMAL = 1000         # accidents minimum pour classer un territoire : sous
+                                # ce seuil, quelques accidents mortels de plus font
+                                # bondir le taux (975 : 1 mortel sur 19 = 5,3 %)
+TOP_REGLES = 16                 # règles affichées par défaut dans Q2
+PORT = 8050
+
+LIBELLES_Q1 = {
+    "dep": "Département",
+    "nombre_accidents": "Accidents (2019-2025)",
+    "nombre_accidents_mortels": "Accidents mortels",
+    "part_accidents_pct": "Part des accidents (%)",
+    "taux_mortalite_accidents_pct": "Part d'accidents mortels (%)",
+    "population": "Population (INSEE 2022)",
+    "taux_accidents_pour_100k": "Accidents pour 100 000 hab. (cumul)",
+    "taux_annuel_moyen_pour_100k": "Accidents par an pour 100 000 hab.",
+}
+INDICATEURS_Q1 = ["nombre_accidents", "taux_annuel_moyen_pour_100k", "taux_mortalite_accidents_pct"]
+TERRITOIRES = {"tous": "France entière", "metropole": "Métropole", "outre_mer": "Outre-mer"}
+METRIQUES_Q3 = ["MAE", "RMSE", "MAPE (%)"]
+
+
+# =====================================================================
+# Chargement et contrôles
+# =====================================================================
+
+# Fonction : lire les tables du dashboard dans data/final/
+# Input  : dossier (Path) — dossier des tables finales
+# Output : dict {nom: DataFrame} — les 9 tables obligatoires, plus "q4" :
+#          {nom: DataFrame} des tables q4_*.csv trouvées (vide si Q4 pas encore faite)
+# Note   : dep est lu en TEXTE ("2A", "01") ; les mois de Q3 sont convertis en dates.
+def charger_tables(dossier=DOSSIER_FINAL):
+    dossier = Path(dossier)
+    manquantes = [nom for nom in TABLES if not (dossier / f"{nom}.csv").exists()]
+    if manquantes:
+        modules = sorted({TABLES[nom] for nom in manquantes})
+        raise FileNotFoundError(
+            f"Tables absentes de {dossier} : {manquantes}. "
+            f"Relancer : {', '.join('python ' + module for module in modules)}"
+        )
+    tables = {
+        nom: pd.read_csv(dossier / f"{nom}.csv", dtype={"dep": str})
+        for nom in TABLES
+    }
+    for nom in ["q3_serie_mensuelle", "q3_prevision_2026"]:
+        tables[nom]["mois"] = pd.to_datetime(tables[nom]["mois"])
+        tables[nom] = tables[nom].set_index("mois")
+    tables["q4"] = {
+        chemin.stem: pd.read_csv(chemin, dtype={"dep": str})
+        for chemin in sorted(dossier.glob(MOTIF_Q4))
+    }
+    return tables
+
+
+# Fonction : vérifier que les tables des requêtes racontent la même histoire
+# Input  : tables (dict) — sortie de charger_tables
+# Output : None — lève ValueError à la première incohérence
+# Note   : Q1 (par département, par tranche horaire) et Q3 (série mensuelle) comptent
+#          les MÊMES accidents : si leurs totaux divergent, une table est périmée.
+def verifier_tables(tables):
+    total_dep = int(tables["q1_departements"]["nombre_accidents"].sum())
+    total_tranches = int(tables["q1_tranches_horaires"]["nombre_accidents"].sum())
+    total_serie = int(tables["q3_serie_mensuelle"]["accidents"].sum())
+    if not total_dep == total_tranches == total_serie:
+        raise ValueError(
+            f"Totaux d'accidents incohérents : {total_dep} (Q1 départements), "
+            f"{total_tranches} (Q1 tranches), {total_serie} (Q3 série). "
+            "Relancer les modules q1 et q3 sur les mêmes données."
+        )
+    if (tables["q2_regles_mortalite"]["support"] < SUPPORT_RETENU).any():
+        raise ValueError("Une règle de Q2 est sous le seuil de support retenu (D-027).")
+    if len(tables["q3_prevision_2026"]) != CONFIG["analysis"]["forecasting"]["horizon"]:
+        raise ValueError("La prévision de Q3 ne couvre pas l'horizon de config.yaml.")
+
+
+# =====================================================================
+# Mise en forme
+# =====================================================================
+
+# Fonction : écrire un nombre à la française
+# Input  : valeur (float), decimales (int)
+# Output : str — "382 721", "5,75"
+def fr(valeur, decimales=0):
+    texte = f"{valeur:,.{decimales}f}"
+    return texte.replace(",", " ").replace(".", ",")
+
+
+# Fonction : convertir le petit sous-ensemble de Markdown utilisé ici en HTML
+# Input  : texte (str) — paragraphes séparés par une ligne vide ; listes "- " ;
+#              **gras** et `code`
+# Output : str — HTML échappé, pour l'export statique (Dash, lui, lit le Markdown)
+def markdown_vers_html(texte):
+    morceaux = []
+    for paragraphe in texte.strip().split("\n\n"):
+        lignes = [escape(ligne.strip()) for ligne in paragraphe.strip().splitlines()]
+        lignes = [re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", ligne) for ligne in lignes]
+        lignes = [re.sub(r"`(.+?)`", r"<code>\1</code>", ligne) for ligne in lignes]
+        if all(ligne.startswith("- ") for ligne in lignes):
+            items = "".join(f"<li>{ligne[2:]}</li>" for ligne in lignes)
+            morceaux.append(f"<ul>{items}</ul>")
+        else:
+            morceaux.append(f"<p>{' '.join(lignes)}</p>")
+    return "".join(morceaux)
+
+
+# Un onglet est une liste de BLOCS, rendus deux fois : en composants Dash pour
+# l'application, en HTML pour l'export. Écrire le contenu une seule fois garantit
+# que la preuve de fonctionnement montre bien ce que montre le dashboard.
+#   ("titre", str) · ("texte", markdown) · ("cartes", [(valeur, libellé)])
+#   ("figure", Figure, id | None) · ("table", DataFrame, id | None)
+#   ("controles", [composants Dash]) — application seulement
+
+
+# Fonction : rendre un bloc en composant Dash
+# Input  : bloc (tuple) — cf. format ci-dessus
+# Output : composant Dash
+def bloc_vers_dash(bloc):
+    genre = bloc[0]
+    if genre == "titre":
+        return html.H3(bloc[1])
+    if genre == "texte":
+        return dcc.Markdown(bloc[1], className="texte")
+    if genre == "cartes":
+        return html.Div(
+            [html.Div([html.Div(valeur, className="valeur"), html.Div(libelle, className="libelle")],
+                      className="carte")
+             for valeur, libelle in bloc[1]],
+            className="cartes",
+        )
+    if genre == "figure":
+        proprietes = {"figure": bloc[1], "config": {"displaylogo": False}}
+        if bloc[2]:
+            proprietes["id"] = bloc[2]
+        return dcc.Graph(**proprietes)
+    if genre == "table":
+        table = bloc[1]
+        proprietes = {
+            "data": table.to_dict("records"),
+            "columns": [{"name": colonne, "id": colonne} for colonne in table.columns],
+            "page_size": 12,
+            "sort_action": "native",
+            "filter_action": "native",
+            "style_table": {"overflowX": "auto"},
+            "style_cell": {"textAlign": "left", "padding": "6px",
+                           "fontFamily": "inherit", "fontSize": "13px"},
+            "style_header": {"fontWeight": "bold", "backgroundColor": "#f2f4f7"},
+        }
+        if bloc[2]:
+            proprietes["id"] = bloc[2]
+        return dash_table.DataTable(**proprietes)
+    if genre == "controles":
+        return html.Div(bloc[1], className="controles")
+    raise ValueError(f"Bloc inconnu : {genre!r}")
+
+
+# Fonction : rendre un bloc en HTML statique
+# Input  : bloc (tuple), plotly_inclus (list[bool]) — drapeau partagé : la
+#              bibliothèque Plotly n'est intégrée qu'une fois, avec la 1re figure
+# Output : str — fragment HTML ("" pour les contrôles, inutiles hors application)
+def bloc_vers_html(bloc, plotly_inclus):
+    genre = bloc[0]
+    if genre == "titre":
+        return f"<h3>{escape(bloc[1])}</h3>"
+    if genre == "texte":
+        return f'<div class="texte">{markdown_vers_html(bloc[1])}</div>'
+    if genre == "cartes":
+        cartes = "".join(
+            f'<div class="carte"><div class="valeur">{escape(valeur)}</div>'
+            f'<div class="libelle">{escape(libelle)}</div></div>'
+            for valeur, libelle in bloc[1]
+        )
+        return f'<div class="cartes">{cartes}</div>'
+    if genre == "figure":
+        # Plotly intégré au fichier, pas chargé depuis un CDN : la preuve doit
+        # s'ouvrir hors ligne, sur la machine du correcteur.
+        fragment = pio.to_html(bloc[1], full_html=False,
+                               include_plotlyjs=not plotly_inclus[0],
+                               config={"displaylogo": False})
+        plotly_inclus[0] = True
+        return f'<div class="figure">{fragment}</div>'
+    if genre == "table":
+        return bloc[1].head(25).to_html(index=False, classes="table", border=0)
+    if genre == "controles":
+        return ""
+    raise ValueError(f"Bloc inconnu : {genre!r}")
+
+
+# =====================================================================
+# Vue d'ensemble
+# =====================================================================
+
+# Fonction : calculer les chiffres clés affichés en tête du dashboard
+# Input  : tables (dict) — sortie de charger_tables
+# Output : dict — accidents, mortels, taux de base (%), territoires, années,
+#          prévision 2026, observé 2025, règles aggravantes
+def chiffres_cles(tables):
+    departements = tables["q1_departements"]
+    serie = tables["q3_serie_mensuelle"]["accidents"]
+    regles = tables["q2_regles_mortalite"]
+    accidents = int(departements["nombre_accidents"].sum())
+    mortels = int(departements["nombre_accidents_mortels"].sum())
+    annees = sorted(serie.index.year.unique())
+    return {
+        "accidents": accidents,
+        "mortels": mortels,
+        "taux_base": 100 * mortels / accidents,
+        "territoires": len(departements),
+        "annees": annees,
+        "observe_derniere_annee": int(serie[serie.index.year == annees[-1]].sum()),
+        "prevision": float(tables["q3_prevision_2026"]["prevision"].sum()),
+        "regles_aggravantes": int((regles["lift"] > 1).sum()),
+        "regles": len(regles),
+    }
+
+
+# Fonction : construire l'onglet « Vue d'ensemble »
+# Input  : tables (dict)
+# Output : list[bloc]
+def blocs_vue_ensemble(tables):
+    c = chiffres_cles(tables)
+    q1 = tables["q1_departements"]
+    plus_accidents = q1.loc[q1["nombre_accidents"].idxmax()]
+    tranches = tables["q1_tranches_horaires"]
+    plus_grave = tranches.loc[tranches["taux_mortalite_accidents_pct"].idxmax()]
+    regle = tables["q2_regles_mortalite"].sort_values("lift").iloc[-1]
+    annee_prevue = tables["q3_prevision_2026"].index.year[0]
+    evolution = 100 * (c["prevision"] / c["observe_derniere_annee"] - 1)
+    return [
+        ("cartes", [
+            (fr(c["accidents"]), f"accidents corporels {c['annees'][0]}-{c['annees'][-1]}"),
+            (fr(c["mortels"]), "accidents mortels (au moins un tué)"),
+            (fr(c["taux_base"], 2) + " %", "des accidents sont mortels : le risque de base"),
+            (str(c["territoires"]), "départements et territoires"),
+            (fr(c["prevision"]), f"accidents prévus en {annee_prevue} (Q3)"),
+        ]),
+        ("texte",
+         "**Unité de compte : l'accident**. Un accident est *mortel* si au moins un "
+         "usager est tué sur le coup ou dans les 30 jours. Les quatre requêtes "
+         "partent de la même table nettoyée (`data/processed/`) : leurs totaux sont "
+         "vérifiés égaux au chargement du dashboard."),
+        ("titre", "Les quatre questions, en une phrase chacune"),
+        ("texte",
+         f"- **Q1 · Où et quand ?** Le département {plus_accidents['dep']} compte le plus "
+         f"d'accidents ({fr(plus_accidents['nombre_accidents'])}), mais seulement "
+         f"{fr(plus_accidents['taux_mortalite_accidents_pct'], 2)} % sont mortels ; "
+         f"la tranche « {plus_grave['tranche_horaire']} » est la plus grave "
+         f"({fr(plus_grave['taux_mortalite_accidents_pct'], 2)} %).\n"
+         f"- **Q2 · Quelles circonstances ?** {c['regles_aggravantes']} règles sur "
+         f"{c['regles']} augmentent le risque de base ; la plus forte, "
+         f"« {regle['circonstances']} », le multiplie par {fr(regle['lift'], 2)}.\n"
+         f"- **Q3 · Combien demain ?** SARIMA prévoit {fr(c['prevision'])} accidents en "
+         f"{annee_prevue}, soit {fr(evolution, 1)} % par rapport à "
+         f"{c['annees'][-1]} ({fr(c['observe_derniere_annee'])}).\n"
+         "- **Q4 · Quelles zones ?** Clustering spatial DBSCAN des accidents "
+         "géolocalisés : voir l'onglet Q4."),
+        ("figure",
+         tracer_totaux_annuels(
+             tables["q3_serie_mensuelle"]["accidents"],
+             "Accidents corporels par année (en gris : années des confinements)",
+             annees_marquees=ANNEES_HORS_PROFIL,
+         ),
+         None),
+    ]
+
+
+# =====================================================================
+# Q1 — Agrégation
+# =====================================================================
+
+# Fonction : sélectionner les territoires affichés dans Q1
+# Input  : departements (DataFrame) — q1_departements.csv
+#          territoire (str) — "tous", "metropole" ou "outre_mer"
+#          effectif_minimal (int) — accidents minimum pour garder un territoire
+# Output : DataFrame — lignes retenues, même colonnes
+# Note   : métropole = codes à 2 caractères (01 à 95, 2A, 2B) ; outre-mer = 3 caractères.
+def filtrer_departements(departements, territoire="tous", effectif_minimal=0):
+    if territoire not in TERRITOIRES:
+        raise ValueError(f"Territoire inconnu : {territoire!r}")
+    longueur = departements["dep"].str.len()
+    garder = departements["nombre_accidents"] >= effectif_minimal
+    if territoire == "metropole":
+        garder &= longueur == 2
+    elif territoire == "outre_mer":
+        garder &= longueur == 3
+    return departements.loc[garder]
+
+
+# Fonction : produire les figures et la table de Q1 pour un réglage des filtres
+# Input  : tables (dict), indicateur (str) — une colonne de INDICATEURS_Q1
+#          territoire (str), top_n (int), effectif_minimal (int)
+# Output : (Figure classement, Figure volume × gravité, DataFrame table lisible)
+def vues_q1(tables, indicateur="nombre_accidents", territoire="tous",
+            top_n=TOP_DEPARTEMENTS, effectif_minimal=EFFECTIF_MINIMAL):
+    if indicateur not in INDICATEURS_Q1:
+        raise ValueError(f"Indicateur inconnu : {indicateur!r}")
+    selection = filtrer_departements(tables["q1_departements"], territoire, effectif_minimal)
+    if selection.empty:
+        raise ValueError("Aucun territoire ne passe les filtres.")
+    nom = TERRITOIRES[territoire]
+    couleur = None if indicateur == "taux_mortalite_accidents_pct" else "taux_mortalite_accidents_pct"
+    classement = tracer_classement(
+        selection, "dep", indicateur,
+        f"Top {min(top_n, len(selection))} — {LIBELLES_Q1[indicateur]} ({nom})",
+        top_n=top_n, couleur=couleur, libelles=LIBELLES_Q1,
+    )
+    c = chiffres_cles(tables)
+    dispersion = tracer_volume_gravite(
+        selection, "dep", "nombre_accidents", "taux_mortalite_accidents_pct",
+        f"Volume et gravité : chaque point est un territoire ({nom})",
+        reference=c["taux_base"], libelles=LIBELLES_Q1,
+    )
+    table = (selection.sort_values(indicateur, ascending=False)
+             .round(2).rename(columns=LIBELLES_Q1))
+    return classement, dispersion, table
+
+
+# Fonction : construire l'onglet Q1
+# Input  : tables (dict)
+# Output : list[bloc]
+def blocs_q1(tables):
+    classement, dispersion, table = vues_q1(tables)
+    tranches = tables["q1_tranches_horaires"]
+    sans_population = tables["q1_departements"]["population"].isna().sum()
+    controles = [
+        html.Label(["Indicateur", dcc.Dropdown(
+            id="q1-indicateur", value="nombre_accidents", clearable=False,
+            options=[{"label": LIBELLES_Q1[col], "value": col} for col in INDICATEURS_Q1])]),
+        html.Label(["Territoire", dcc.RadioItems(
+            id="q1-territoire", value="tous", inline=True,
+            options=[{"label": nom, "value": cle} for cle, nom in TERRITOIRES.items()])]),
+        html.Label(["Nombre de territoires classés", dcc.Slider(
+            id="q1-top", min=5, max=40, step=5, value=TOP_DEPARTEMENTS)]),
+        html.Label(["Accidents minimum par territoire", dcc.Slider(
+            id="q1-minimum", min=0, max=5000, step=500, value=EFFECTIF_MINIMAL)]),
+    ]
+    return [
+        ("texte",
+         "**Question.** Comment les accidents se répartissent-ils entre départements "
+         "et heures de la journée, et le volume dit-il quelque chose du risque ?\n\n"
+         "**Indicateurs** (agrégation `groupby` des accidents, `src/q1_aggregation.py`) :\n\n"
+         "- **Accidents** : nombre d'accidents corporels sur 2019-2025 ;\n"
+         "- **Accidents par an pour 100 000 habitants** : cumul ÷ population INSEE 2022 "
+         f"× 100 000 ÷ 7 ans. C'est le seul indicateur comparable entre territoires de "
+         f"tailles différentes ({sans_population} territoires sans population INSEE n'ont pas "
+         "de taux : Mayotte et les collectivités d'outre-mer) ;\n"
+         "- **Part d'accidents mortels** : accidents mortels ÷ accidents. Elle mesure "
+         "la **gravité**, pas la fréquence."),
+        ("controles", controles),
+        ("figure", classement, "q1-classement"),
+        ("texte",
+         "**Lecture.** Le nuage croise les deux axes : les territoires qui ont le plus "
+         "d'accidents (à droite) sont surtout urbains, avec des chocs à faible vitesse, "
+         "donc **moins souvent mortels** (en bas). Un classement en volume ne se lit "
+         "donc jamais comme un classement du danger."),
+        ("figure", dispersion, "q1-dispersion"),
+        ("figure",
+         tracer_volume_et_taux(tranches, "tranche_horaire", "nombre_accidents",
+                               "taux_mortalite_accidents_pct",
+                               "Par tranche horaire : volume (barres) et gravité (ligne)"),
+         None),
+        ("texte",
+         f"La **nuit** ne concentre que {fr(tranches.iloc[0]['part_accidents_pct'], 1)} % "
+         f"des accidents, mais {fr(tranches.iloc[0]['taux_mortalite_accidents_pct'], 2)} % "
+         "d'entre eux sont mortels, soit le niveau le plus élevé de la journée. "
+         "Tranches définies en D-021."),
+        ("titre", "Table par territoire (triable, filtrable)"),
+        ("table", table, "q1-table"),
+    ]
+
+
+# =====================================================================
+# Q2 — Motifs fréquents
+# =====================================================================
+
+# Fonction : lister les familles de circonstances présentes dans les règles
+# Input  : regles (DataFrame) — q2_regles_mortalite.csv
+# Output : list[str] — ex. ["Chaussée", "Collision", ...], triée
+def familles_circonstances(regles):
+    items = regles["circonstances"].str.split(" + ", regex=False).explode()
+    return sorted(items.str.split("=", n=1).str[0].unique())
+
+
+# Fonction : filtrer les règles de Q2
+# Input  : regles (DataFrame), lift_min, lift_max (float)
+#          familles (list[str] | None) — garder les règles qui contiennent AU
+#              MOINS une de ces familles (None ou [] : toutes)
+#          recherche (str) — texte cherché dans les circonstances, sans casse
+# Output : DataFrame — règles retenues
+def filtrer_regles(regles, lift_min=0.0, lift_max=float("inf"), familles=None, recherche=""):
+    garder = regles["lift"].between(lift_min, lift_max)
+    if familles:
+        motif = "|".join(re.escape(famille) + "=" for famille in familles)
+        garder &= regles["circonstances"].str.contains(motif, regex=True)
+    if recherche:
+        garder &= regles["circonstances"].str.contains(recherche, case=False, regex=False)
+    return regles.loc[garder]
+
+
+# Fonction : produire la figure, la table et le résumé de Q2 pour un réglage
+# Input  : tables (dict), lift_min, lift_max (float), familles (list | None),
+#          recherche (str), top_n (int)
+# Output : (Figure | None, DataFrame table lisible, str résumé en Markdown)
+def vues_q2(tables, lift_min=0.0, lift_max=float("inf"), familles=None,
+            recherche="", top_n=TOP_REGLES):
+    regles = filtrer_regles(tables["q2_regles_mortalite"], lift_min, lift_max, familles, recherche)
+    if regles.empty:
+        return None, pd.DataFrame(), "**Aucune règle** ne correspond à ces filtres."
+    figure = tracer_regles_mortalite(
+        regles, f"Règles vers « accident mortel » ({len(regles)} retenues, extrêmes affichés)",
+        top_n=max(2, top_n),
+    )
+    table = regles.sort_values("lift", ascending=False).assign(
+        confiance_pct=lambda r: 100 * r["confidence"],
+        support_pct=lambda r: 100 * r["support"],
+    )[["circonstances", "accidents_concernes", "accidents_mortels",
+       "confiance_pct", "lift", "support_pct"]].round(3).rename(columns={
+        "circonstances": "Circonstances",
+        "accidents_concernes": "Accidents concernés",
+        "accidents_mortels": "dont mortels",
+        "confiance_pct": "Part mortelle (%)",
+        "lift": "Lift",
+        "support_pct": "Support (%)",
+    })
+    aggravantes = int((regles["lift"] > 1).sum())
+    resume = (f"**{len(regles)} règles** retenues : {aggravantes} aggravantes (lift > 1), "
+              f"{len(regles) - aggravantes} qui n'aggravent pas (lift ≤ 1).")
+    return figure, table, resume
+
+
+# Fonction : construire l'onglet Q2
+# Input  : tables (dict)
+# Output : list[bloc]
+def blocs_q2(tables):
+    regles = tables["q2_regles_mortalite"]
+    figure, table, resume = vues_q2(tables)
+    c = chiffres_cles(tables)
+    borne_min = float(regles["lift"].min()) // 0.1 / 10
+    borne_max = -(-float(regles["lift"].max()) // 0.1) / 10
+    controles = [
+        html.Label(["Lift", dcc.RangeSlider(
+            id="q2-lift", min=borne_min, max=borne_max, step=0.1,
+            value=[borne_min, borne_max], tooltip={"placement": "bottom"})]),
+        html.Label(["Familles de circonstances (au moins une)", dcc.Dropdown(
+            id="q2-familles", multi=True, placeholder="Toutes",
+            options=familles_circonstances(regles))]),
+        html.Label(["Rechercher dans les circonstances", dcc.Input(
+            id="q2-recherche", type="text", placeholder="ex. Nuit, Mouillée", debounce=True)]),
+        html.Label(["Règles affichées dans le graphique", dcc.Slider(
+            id="q2-top", min=4, max=30, step=2, value=TOP_REGLES)]),
+    ]
+    return [
+        ("texte",
+         "**Question.** Quelles combinaisons de circonstances sont associées à un "
+         "accident plus souvent mortel que la moyenne ?\n\n"
+         "**Méthode.** FP-Growth sur les 382 721 accidents, chaque accident étant un "
+         "panier de circonstances (8 familles, D-025) ; on ne garde que les règles "
+         "« circonstances ⇒ accident mortel » (D-026).\n\n"
+         "**Indicateurs** :\n\n"
+         "- **Support** : part de TOUS les accidents qui réunissent les circonstances ET "
+         f"sont mortels (seuil {SUPPORT_RETENU}, D-027) ;\n"
+         "- **Confiance (part mortelle)** : parmi les accidents qui réunissent ces "
+         "circonstances, part de mortels ;\n"
+         f"- **Lift** : confiance ÷ risque de base ({fr(c['taux_base'], 2)} %). "
+         "Un lift de 2 signifie : deux fois plus souvent mortel que la moyenne. "
+         "C'est une **association**, pas une cause."),
+        ("controles", controles),
+        ("texte", resume, ),
+        ("figure", figure, "q2-regles"),
+        ("titre", "Pourquoi un support de 0,01 ?"),
+        ("figure",
+         tracer_balayage_support(tables["q2_balayage_support"],
+                                 "Règles vers la mortalité selon le seuil de support",
+                                 support_retenu=SUPPORT_RETENU),
+         None),
+        ("texte",
+         "À 0,05, aucune règle n'atteint la mortalité : elle est trop rare (5,75 %). "
+         "À 0,01, chaque règle repose encore sur **au moins 3 827 accidents mortels** ; "
+         "plus bas, les règles se multiplient sur des effectifs de plus en plus faibles."),
+        ("titre", "Toutes les règles retenues (triables, filtrables)"),
+        ("table", table, "q2-table"),
+    ]
+
+
+# =====================================================================
+# Q3 — Prévision
+# =====================================================================
+
+# Fonction : produire la figure de prévision de Q3 pour une fenêtre d'affichage
+# Input  : tables (dict), depuis (int | None) — première année affichée
+# Output : Figure
+def vue_prevision(tables, depuis=None):
+    serie = tables["q3_serie_mensuelle"]["accidents"]
+    if depuis is not None:
+        serie = serie[serie.index.year >= depuis]
+    prevision = tables["q3_prevision_2026"]
+    return tracer_prevision(
+        serie, prevision,
+        f"Accidents par mois et prévision {prevision.index.year[0]} (intervalle à 95 %)",
+    )
+
+
+# Fonction : produire la comparaison d'erreurs de Q3 pour une métrique
+# Input  : tables (dict), metrique (str) — une valeur de METRIQUES_Q3
+# Output : Figure
+def vue_erreurs(tables, metrique="MAE"):
+    if metrique not in METRIQUES_Q3:
+        raise ValueError(f"Métrique inconnue : {metrique!r}")
+    return tracer_comparaison_erreurs(
+        tables["q3_evaluation"], metrique,
+        f"{metrique} : modèle retenu contre la prévision naïve saisonnière",
+    )
+
+
+# Fonction : construire l'onglet Q3
+# Input  : tables (dict)
+# Output : list[bloc]
+def blocs_q3(tables):
+    evaluation = tables["q3_evaluation"]
+    modele = evaluation["modèle"].iloc[0]
+    derniere = str(chiffres_cles(tables)["annees"][-1])
+    test = evaluation.loc[evaluation["période"].astype(str) == derniere].set_index("modèle")
+    naif = [nom for nom in test.index if nom != modele][0]
+    couverture = test.loc[modele, "couverture 95 % (%)"]
+    c = chiffres_cles(tables)
+    annee_prevue = tables["q3_prevision_2026"].index.year[0]
+    controles = [
+        html.Label(["Fenêtre affichée", dcc.RadioItems(
+            id="q3-fenetre", value="tout", inline=True,
+            options=[{"label": "Depuis 2019", "value": "tout"},
+                     {"label": "3 dernières années", "value": "recent"}])]),
+        html.Label(["Métrique d'erreur", dcc.RadioItems(
+            id="q3-metrique", value="MAE", inline=True,
+            options=METRIQUES_Q3)]),
+    ]
+    return [
+        ("texte",
+         "**Question.** Combien d'accidents corporels attendre chaque mois l'an prochain ?\n\n"
+         f"**Modèle.** {modele} sur la série mensuelle France entière, avec 4 indicatrices "
+         "pour les mois de confinement (D-028). Choisi par AIC parmi les 36 modèles de la "
+         "grille qui sont valides : convergés, sans coefficient à la frontière, résidus "
+         "sans autocorrélation (Ljung-Box) (D-029)."),
+        ("cartes", [
+            (fr(c["prevision"]), f"accidents prévus en {annee_prevue}"),
+            (fr(test.loc[modele, "MAE"]), f"accidents d'erreur moyenne par mois en {derniere} (MAE)"),
+            (fr(test.loc[naif, "MAE"]), f"MAE de la prévision naïve en {derniere}"),
+            (fr(couverture) + " %", "des mois testés dans l'intervalle à 95 %"),
+        ]),
+        ("controles", controles),
+        ("figure", vue_prevision(tables), "q3-prevision"),
+        ("texte",
+         "**Évaluation.** Chaque année est prévue avec les seules années antérieures : "
+         "2023 et 2024 servent de validation, puis le modèle est testé une seule fois sur "
+         f"{derniere}, seule année entièrement hors de l'échantillon qui a servi à le "
+         "choisir. La référence est la **prévision naïve saisonnière** (même mois de "
+         "l'année précédente) : SARIMA n'est retenu que s'il la bat sur les deux critères "
+         "(D-030).\n\n"
+         "- **MAE** : erreur moyenne en accidents par mois ;\n"
+         "- **RMSE** : idem, mais pénalise davantage les grosses erreurs ;\n"
+         "- **MAPE** : erreur moyenne en % du réel ;\n"
+         "- **Couverture** : part des mois réels tombés dans l'intervalle à 95 %."),
+        ("figure", vue_erreurs(tables), "q3-erreurs"),
+        ("texte",
+         f"**Limite.** La couverture de {fr(couverture)} % dépasse les 95 % attendus : "
+         "l'intervalle est **trop large**, donc prudent. Il est gonflé par 2020-2021, "
+         "que les indicatrices ne corrigent qu'en partie."),
+        ("titre", "Saisonnalité et effet des confinements"),
+        ("figure",
+         tracer_profil_saisonnier(tables["q3_profil_saisonnier"],
+                                  "Profil saisonnier : écart de chaque mois au mois moyen "
+                                  "(hors 2020-2021)"),
+         None),
+        ("figure",
+         tracer_effets_estimes(tables["q3_effets_confinement"],
+                               "Effet estimé de chaque mois de confinement (intervalle à 95 %)"),
+         None),
+        ("table", evaluation.round(2), None),
+    ]
+
+
+# =====================================================================
+# Q4 — Clustering spatial
+# =====================================================================
+
+# Fonction : construire l'onglet Q4 à partir des tables q4_*.csv disponibles
+# Input  : tables_q4 (dict {nom: DataFrame}) — tables["q4"], éventuellement vide
+# Output : list[bloc]
+# Note   : contrat proposé à Clément (à valider dans la fiche Q4) :
+#          - q4_clusters.csv : une ligne par cluster — cluster, lat, long,
+#            nombre_accidents, nombre_accidents_mortels, taux_mortalite_accidents_pct
+#          - q4_evaluation.csv : métrique, valeur (silhouette, part de bruit…)
+#          Toute table q4_*.csv est affichée ; une table qui a lat et long donne
+#          en plus une carte. Aucun autre changement du dashboard n'est nécessaire.
+def blocs_q4(tables_q4):
+    introduction = (
+        "**Question.** Les accidents se concentrent-ils dans des zones précises, et "
+        "ces zones sont-elles plus graves ?\n\n"
+        "**Méthode prévue.** DBSCAN avec la distance haversine sur les coordonnées des "
+        "accidents de métropole, coordonnées suspectes exclues (D-014) ; évaluation par "
+        "le coefficient de silhouette et la part de points classés en bruit.")
+    if not tables_q4:
+        return [
+            ("texte", introduction),
+            ("texte",
+             "⏳ **Résultats en attente** : `src/q4_spatial_clustering.py` n'a encore écrit "
+             "aucune table `data/final/q4_*.csv`. Cet onglet se remplira de lui-même au "
+             "prochain lancement, dès qu'elles existeront :\n\n"
+             "- `q4_clusters.csv` : une ligne par cluster (`cluster`, `lat`, `long`, "
+             "`nombre_accidents`, `nombre_accidents_mortels`, `taux_mortalite_accidents_pct`) ;\n"
+             "- `q4_evaluation.csv` : métriques (`métrique`, `valeur`)."),
+        ]
+
+    import plotly.express as px
+
+    blocs = [("texte", introduction)]
+    for nom, table in tables_q4.items():
+        if {"lat", "long"}.issubset(table.columns):
+            taille = "nombre_accidents" if "nombre_accidents" in table.columns else None
+            couleur = next((col for col in ["taux_mortalite_accidents_pct", "cluster"]
+                            if col in table.columns), None)
+            carte = px.scatter_map(
+                table, lat="lat", lon="long", size=taille, color=couleur,
+                hover_data=[col for col in table.columns if col not in ("lat", "long")],
+                zoom=4.3, center={"lat": 46.6, "lon": 2.4}, height=620,
+                title=f"Carte — {nom}", map_style="carto-positron",
+                color_continuous_scale="Reds",
+            )
+            blocs.append(("figure", carte, None))
+        blocs += [("titre", nom), ("table", table.round(4), None)]
+    return blocs
+
+
+# =====================================================================
+# Méthodologie
+# =====================================================================
+
+# Fonction : construire l'onglet « Méthodologie et limites »
+# Input  : tables (dict)
+# Output : list[bloc]
+def blocs_methodologie(tables):
+    c = chiffres_cles(tables)
+    depot = CONFIG["project"].get("repository", "")
+    return [
+        ("texte",
+         f"**Données.** {CONFIG['project']['dataset_name']}, {CONFIG['source']['provider']}, "
+         f"{CONFIG['source']['license']}. Années {c['annees'][0]} à {c['annees'][-1]} (D-002), "
+         "4 tables (caractéristiques, lieux, véhicules, usagers) jointes sur `Num_Acc`. "
+         "Données externes : populations municipales INSEE 2022 par département (Q1).\n\n"
+         "**Chaîne de traitement** :\n\n"
+         "- `src/data_loading.py` : téléchargement et lecture des 28 fichiers officiels ;\n"
+         "- `src/data_cleaning.py` : nettoyage et contrôles de vraisemblance (D-010 à D-019) ;\n"
+         "- `src/feature_engineering.py` : variables communes (tranche horaire, week-end…) ;\n"
+         "- `src/q1_*` à `src/q4_*` : une requête par module, qui écrit ses tables dans "
+         "`data/final/` ;\n"
+         "- `dashboard/app.py` : ce tableau de bord, qui LIT ces tables sans rien recalculer.\n\n"
+         "**Limites communes** :\n\n"
+         "- le fichier ne recense que les accidents **corporels** déclarés par les forces "
+         "de l'ordre : les accidents matériels en sont absents ;\n"
+         "- 2020 et 2021 sont atypiques (confinements, D-016) ;\n"
+         "- les associations de Q2 ne sont pas des causes : la mortalité dépend aussi de la "
+         "vitesse réelle des véhicules, absente des données (seule la vitesse autorisée `vma` y figure) ;\n"
+         "- les codes de la notice BAAC ont changé en 2019 : le périmètre commence donc là.\n\n"
+         f"**Code et décisions** : {depot} — `docs/decisions.md` (D-001 à D-030)."),
+    ]
+
+
+# =====================================================================
+# Application
+# =====================================================================
+
+ONGLETS = [
+    ("vue", "Vue d'ensemble"),
+    ("q1", "Q1 — Agrégation"),
+    ("q2", "Q2 — Motifs fréquents"),
+    ("q3", "Q3 — Prévision"),
+    ("q4", "Q4 — Clustering spatial"),
+    ("methodo", "Méthodologie et limites"),
+]
+
+
+# Fonction : assembler les blocs de tous les onglets
+# Input  : tables (dict)
+# Output : dict {clé d'onglet: list[bloc]}
+def construire_onglets(tables):
+    return {
+        "vue": blocs_vue_ensemble(tables),
+        "q1": blocs_q1(tables),
+        "q2": blocs_q2(tables),
+        "q3": blocs_q3(tables),
+        "q4": blocs_q4(tables["q4"]),
+        "methodo": blocs_methodologie(tables),
+    }
+
+
+# Fonction : construire l'en-tête commun (nom du projet, dataset, équipe, dépôt)
+# Input  : aucun (lit CONFIG)
+# Output : (titre, sous-titre, équipe, lien du dépôt) — textes de l'en-tête
+def textes_entete():
+    projet = CONFIG["project"]
+    return (
+        projet["name"],
+        projet["dataset_name"],
+        "Équipe : " + " · ".join(projet["team"]),
+        projet.get("repository", ""),
+    )
+
+
+# Fonction : créer l'application Dash et ses interactions
+# Input  : tables (dict | None) — sortie de charger_tables ; lues dans
+#              data/final/ si None
+# Output : Dash — application prête à lancer (app.run)
+def creer_app(tables=None):
+    if tables is None:
+        tables = charger_tables()
+    verifier_tables(tables)
+    onglets = construire_onglets(tables)
+    titre, sous_titre, equipe, depot = textes_entete()
+
+    app = Dash(__name__, title="Dashboard BAAC", assets_folder=str(ASSETS))
+    app.layout = html.Div([
+        html.Header([
+            html.H1(titre),
+            html.P(sous_titre),
+            html.P([equipe, " · ", html.A("Dépôt GitHub", href=depot, target="_blank")]),
+        ], className="entete"),
+        dcc.Tabs(
+            value="vue",
+            children=[
+                dcc.Tab(label=nom, value=cle, className="onglet",
+                        selected_className="onglet-actif",
+                        children=html.Div([bloc_vers_dash(bloc) for bloc in onglets[cle]],
+                                          className="contenu"))
+                for cle, nom in ONGLETS
+            ],
+        ),
+    ])
+
+    @app.callback(
+        Output("q1-classement", "figure"),
+        Output("q1-dispersion", "figure"),
+        Output("q1-table", "data"),
+        Output("q1-table", "columns"),
+        Input("q1-indicateur", "value"),
+        Input("q1-territoire", "value"),
+        Input("q1-top", "value"),
+        Input("q1-minimum", "value"),
+    )
+    def maj_q1(indicateur, territoire, top_n, minimum):
+        try:
+            classement, dispersion, table = vues_q1(tables, indicateur, territoire,
+                                                    top_n, minimum)
+        except ValueError as erreur:            # filtres trop stricts : figure vide
+            vide = {"layout": {"title": {"text": str(erreur)}}}
+            return vide, vide, [], []
+        colonnes = [{"name": col, "id": col} for col in table.columns]
+        return classement, dispersion, table.to_dict("records"), colonnes
+
+    @app.callback(
+        Output("q2-regles", "figure"),
+        Output("q2-table", "data"),
+        Output("q2-table", "columns"),
+        Input("q2-lift", "value"),
+        Input("q2-familles", "value"),
+        Input("q2-recherche", "value"),
+        Input("q2-top", "value"),
+    )
+    def maj_q2(lift, familles, recherche, top_n):
+        figure, table, resume = vues_q2(tables, lift[0], lift[1], familles,
+                                        recherche or "", top_n)
+        if figure is None:
+            figure = {"layout": {"title": {"text": "Aucune règle ne correspond à ces filtres."}}}
+        colonnes = [{"name": col, "id": col} for col in table.columns]
+        return figure, table.to_dict("records"), colonnes
+
+    @app.callback(
+        Output("q3-prevision", "figure"),
+        Output("q3-erreurs", "figure"),
+        Input("q3-fenetre", "value"),
+        Input("q3-metrique", "value"),
+    )
+    def maj_q3(fenetre, metrique):
+        derniere = tables["q3_serie_mensuelle"].index.year.max()
+        depuis = None if fenetre == "tout" else derniere - 2
+        return vue_prevision(tables, depuis), vue_erreurs(tables, metrique)
+
+    return app
+
+
+# Fonction : exporter le dashboard en une page HTML autonome
+# Input  : tables (dict | None), chemin (Path | str | None) — par défaut
+#              paths.dashboard_export de config.yaml
+# Output : Path du fichier écrit
+# Note   : preuve de fonctionnement exigée par le sujet (−2 pts sans elle). Les
+#          graphiques restent interactifs (survol, zoom), mais les filtres non :
+#          l'export montre l'état par défaut de chaque onglet. Plotly est intégré
+#          au fichier : il s'ouvre hors ligne.
+def exporter_html(tables=None, chemin=None):
+    if tables is None:
+        tables = charger_tables()
+    verifier_tables(tables)
+    chemin = Path(chemin or CHEMIN_EXPORT)
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    onglets = construire_onglets(tables)
+    titre, sous_titre, equipe, depot = textes_entete()
+    style = (ASSETS / "style.css").read_text(encoding="utf-8")
+
+    plotly_inclus = [False]
+    sommaire = "".join(f'<a href="#{cle}">{escape(nom)}</a>' for cle, nom in ONGLETS)
+    sections = "".join(
+        f'<section id="{cle}"><h2>{escape(nom)}</h2>'
+        + "".join(bloc_vers_html(bloc, plotly_inclus) for bloc in onglets[cle])
+        + "</section>"
+        for cle, nom in ONGLETS
+    )
+    document = (
+        '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>Dashboard BAAC — {escape(titre)}</title><style>{style}</style></head><body>"
+        f'<header class="entete"><h1>{escape(titre)}</h1><p>{escape(sous_titre)}</p>'
+        f'<p>{escape(equipe)} · <a href="{escape(depot)}">Dépôt GitHub</a></p></header>'
+        f'<nav class="sommaire">{sommaire}</nav><main class="contenu">{sections}</main>'
+        "<footer>Export statique du dashboard Dash (dashboard/app.py) : les filtres "
+        "interactifs ne sont disponibles que dans l'application.</footer></body></html>"
+    )
+    chemin.write_text(document, encoding="utf-8", newline="\n")
+    return chemin
+
+
+# Fonction : lancer le dashboard (script ou notebook final)
+# Input  : jupyter_mode (str | None) — None depuis un terminal ; "external",
+#              "inline" ou "tab" depuis le notebook final
+#          port (int), exporter (bool) — écrire aussi l'export HTML avant
+# Output : None — bloque tant que le serveur tourne (hors mode Jupyter)
+def lancer_dashboard(jupyter_mode=None, port=PORT, exporter=True):
+    tables = charger_tables()
+    if exporter:
+        print(f"Export HTML : {exporter_html(tables)}")
+    app = creer_app(tables)
+    options = {"jupyter_mode": jupyter_mode} if jupyter_mode else {}
+    app.run(host="127.0.0.1", port=port, debug=False, **options)
+
+
+if __name__ == "__main__":
+    lancer_dashboard()

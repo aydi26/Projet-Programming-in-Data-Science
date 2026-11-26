@@ -13,7 +13,8 @@ project:
     - "Clément"
     - "Adrian"
     - "Oussama"
-  leader: "Richard Kuete"               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
+  leader: "Richard_Kuete"               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
+  repository: "https://github.com/aydi26/Projet-Programming-in-Data-Science"   # lien affiché dans le dashboard et le notebook final
 
 source:
   provider: "Ministère de l'Intérieur / ONISR — data.gouv.fr"
@@ -86,6 +87,7 @@ paths:
   external: "data/external"
   figures: "reports/figures"
   models: "models"
+  dashboard_export: "deliverables/Richard_kuete_dashboard.html"   # preuve de fonctionnement (D-006)
 
 csv_format:                   # vérifié sur les 28 fichiers 2019-2025 (cf. docs/dataset.md §4)
   sep: ";"
