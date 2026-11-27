@@ -28,8 +28,7 @@ Projet-Programming-in-Data-Science/
 │   ├── 05_requete_agregation.ipynb
 │   ├── 06_requete_motifs_frequents.ipynb
 │   ├── 07_requete_temporelle_prevision.ipynb
-│   ├── 08_requete_spatiale_clustering.ipynb
-│   └── 09_machine_learning.ipynb          ← optionnel, si le temps le permet
+│   └── 08_requete_spatiale_clustering.ipynb
 │
 ├── src/                       ← Fonctions réutilisables (source de vérité du code)
 │   ├── data_loading.py        ← téléchargement + lecture des 4 tables
@@ -40,7 +39,6 @@ Projet-Programming-in-Data-Science/
 │   ├── q3_forecasting.py      ← requête 3 : prévision temporelle
 │   ├── q4_spatial_clustering.py ← requête 4 : clustering spatial
 │   │                            (1 fichier par requête = pas de conflit Git entre binômes)
-│   ├── modeling.py            ← entraînement des modèles ML (optionnel)
 │   ├── evaluation.py          ← métriques et comparaison des modèles
 │   └── visualization.py       ← fonctions de graphiques réutilisées par les notebooks et le dashboard
 │
@@ -100,4 +98,4 @@ L'alternative (tout écrire directement dans un seul notebook partagé) est plus
 L'arborescence est volontairement **minimale**. On ajoutera seulement si le besoin apparaît :
 - `src/` deviendra un sous-dossier par thème si un module dépasse ~400 lignes ;
 - `sql/` sera ajouté seulement si PostgreSQL est un jour retenu (non prévu, cf. `stack_technique.md`) ;
-- `09_machine_learning.ipynb`, `modeling.py` et `evaluation.py` resteront vides si l'équipe décide de ne pas faire de ML au-delà des 4 requêtes.
+- le ML optionnel a été abandonné faute de temps (`repartition.md` §5.2) : `09_machine_learning.ipynb` et `modeling.py`, restés vides, ont été retirés le 28/11. S'il revient, on les recrée. `evaluation.py` sert aux requêtes Q3 et Q4.

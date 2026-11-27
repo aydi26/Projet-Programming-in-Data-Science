@@ -957,6 +957,11 @@ def creer_app(tables=None):
         ),
     ])
 
+    # Fonction : mettre à jour l'onglet Q1 quand un filtre change
+    # Input  : indicateur (str), territoire (str), top_n (int), minimum (int)
+    #              — valeurs des contrôles q1-*
+    # Output : tuple (Figure classement, Figure dispersion, list[dict] lignes,
+    #              list[dict] colonnes) — figures vides si les filtres excluent tout
     @app.callback(
         Output("q1-classement", "figure"),
         Output("q1-dispersion", "figure"),
@@ -977,6 +982,10 @@ def creer_app(tables=None):
         colonnes = [{"name": col, "id": col} for col in table.columns]
         return classement, dispersion, table.to_dict("records"), colonnes
 
+    # Fonction : mettre à jour l'onglet Q2 quand un filtre change
+    # Input  : lift (list[float, float]) — bornes du lift ; familles (list[str]) ;
+    #              recherche (str | None) ; top_n (int)
+    # Output : tuple (Figure, list[dict] lignes, list[dict] colonnes, str résumé)
     @app.callback(
         Output("q2-regles", "figure"),
         Output("q2-table", "data"),
@@ -995,6 +1004,10 @@ def creer_app(tables=None):
         colonnes = [{"name": col, "id": col} for col in table.columns]
         return figure, table.to_dict("records"), colonnes, resume
 
+    # Fonction : mettre à jour l'onglet Q3 quand un filtre change
+    # Input  : fenetre (str) — "tout" ou les 3 dernières années ;
+    #              metrique (str) — erreur comparée (MAE, RMSE ou MAPE)
+    # Output : tuple (Figure prévision, Figure comparaison des erreurs)
     @app.callback(
         Output("q3-prevision", "figure"),
         Output("q3-erreurs", "figure"),
@@ -1008,6 +1021,10 @@ def creer_app(tables=None):
 
     # Le filtre de Q4 n'existe que si Q4 a écrit ses tables au format convenu
     if "q4_clusters" in tables["q4"] and mesures_q4(tables["q4"]) is not None:
+        # Fonction : mettre à jour l'onglet Q4 quand le seuil d'affichage change
+        # Input  : minimum (int | None) — accidents minimum par cluster affiché
+        # Output : tuple (Figure carte, list[dict] lignes, list[dict] colonnes,
+        #              str résumé)
         @app.callback(
             Output("q4-carte", "figure"),
             Output("q4-table", "data"),
