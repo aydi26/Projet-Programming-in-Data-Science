@@ -83,6 +83,71 @@ def test_comparer_range_les_scores_par_modele_et_periode():
     assert list(tableau.index.names) == ["modèle", "période"]
 
 
+def test_part_bruit_compte_les_etiquettes_moins_un():
+    assert ev.part_bruit([0, 0, 1, -1, -1]) == 40.0
+
+
+@pytest.mark.parametrize("etiquettes", [[], [[0, 1]], [0, None, 1]])
+def test_part_bruit_refuse_un_vecteur_vide_mal_forme_ou_incomplet(etiquettes):
+    with pytest.raises(ValueError):
+        ev.part_bruit(etiquettes)
+
+
+def test_silhouette_haversine_exclut_le_bruit():
+    import numpy as np
+    from sklearn.metrics import silhouette_score
+
+    degres = np.array([
+        [48.0000, 2.0000], [48.0002, 2.0000], [48.0000, 2.0002],
+        [48.0200, 2.0200], [48.0202, 2.0200], [48.0200, 2.0202],
+        [49.0000, 3.0000],
+    ])
+    coordonnees = np.radians(degres)
+    etiquettes = np.array([0, 0, 0, 1, 1, 1, -1])
+
+    mesure = ev.silhouette_haversine(coordonnees, etiquettes, taille=20)
+    attendue = silhouette_score(
+        coordonnees[:-1], etiquettes[:-1], metric="haversine"
+    )
+
+    assert mesure == pytest.approx(attendue)
+
+
+def test_silhouette_reference_permutation_est_reproductible():
+    import numpy as np
+
+    rng = np.random.default_rng(42)
+    premiers = np.column_stack((
+        0.8 + rng.normal(0, 0.0001, 20),
+        0.03 + rng.normal(0, 0.0001, 20),
+    ))
+    seconds = np.column_stack((
+        0.81 + rng.normal(0, 0.0001, 20),
+        0.04 + rng.normal(0, 0.0001, 20),
+    ))
+    coordonnees = np.vstack((premiers, seconds))
+    etiquettes = np.array([0] * len(premiers) + [1] * len(seconds))
+
+    premiere = ev.silhouette_reference_permutation(
+        coordonnees, etiquettes, taille=30, random_seed=17
+    )
+    seconde = ev.silhouette_reference_permutation(
+        coordonnees, etiquettes, taille=30, random_seed=17
+    )
+
+    assert premiere == seconde
+
+
+def test_silhouette_refuse_un_seul_cluster_non_bruite():
+    import numpy as np
+
+    with pytest.raises(ValueError, match="au moins deux clusters"):
+        ev.silhouette_haversine(
+            np.radians([[48, 2], [48.001, 2], [48.002, 2], [48.003, 2], [49, 3]]),
+            [0, 0, 0, 0, -1],
+        )
+
+
 def test_les_metriques_acceptent_des_dates_stockees_en_unites_differentes():
     """Mêmes dates en microsecondes (Parquet) et en nanosecondes (date_range)."""
     reel = pd.Series([100.0] * 4, index=MOIS.as_unit("us"))

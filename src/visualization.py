@@ -1063,3 +1063,59 @@ def tracer_effets_estimes(
     graphique.update_layout(title=titre, yaxis_title=libelle_y, showlegend=False)
     graphique.update_xaxes(type="category")
     return _finaliser(graphique)
+
+
+# Fonction : afficher les clusters Q4 sur une carte interactive
+# Input  : clusters (DataFrame) — centroïde, effectifs et taux de mortalité
+# Output : Figure Plotly — un point par cluster, taille = volume, couleur = mortalité
+def tracer_clusters_q4(clusters: pd.DataFrame) -> go.Figure:
+    colonnes = [
+        "cluster",
+        "lat",
+        "long",
+        "nombre_accidents",
+        "nombre_accidents_mortels",
+        "taux_mortalite_accidents_pct",
+    ]
+    _exiger_colonnes(clusters, colonnes)
+    if clusters.empty:
+        raise ValueError("Aucun cluster à afficher.")
+    coordonnees = clusters[["lat", "long"]].to_numpy(dtype=float)
+    if not np.isfinite(coordonnees).all():
+        raise ValueError("Les centres des clusters doivent être finis.")
+    if (clusters["nombre_accidents"] <= 0).any():
+        raise ValueError("Chaque cluster doit contenir au moins un accident.")
+    if (
+        (clusters["taux_mortalite_accidents_pct"] < 0).any()
+        or (clusters["taux_mortalite_accidents_pct"] > 100).any()
+    ):
+        raise ValueError("Le taux de mortalité doit être compris entre 0 et 100.")
+
+    graphique = px.scatter_map(
+        clusters,
+        lat="lat",
+        lon="long",
+        size="nombre_accidents",
+        size_max=36,
+        color="taux_mortalite_accidents_pct",
+        hover_name="cluster",
+        hover_data={
+            "nombre_accidents": ":,",
+            "nombre_accidents_mortels": ":,",
+            "taux_mortalite_accidents_pct": ":.2f",
+            "lat": ":.4f",
+            "long": ":.4f",
+        },
+        zoom=4.3,
+        center={"lat": 46.6, "lon": 2.4},
+        height=650,
+        title="Clusters spatiaux d'accidents — métropole",
+        map_style="carto-positron",
+        color_continuous_scale="Reds",
+        labels={
+            "nombre_accidents": "Accidents",
+            "nombre_accidents_mortels": "Accidents mortels",
+            "taux_mortalite_accidents_pct": "Mortalité (%)",
+        },
+    )
+    return _finaliser(graphique)

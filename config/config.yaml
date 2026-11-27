@@ -109,7 +109,7 @@ analysis:                     # paramètres des 4 requêtes — à régler penda
     frequency: "MS"           # série mensuelle, indexée au 1er du mois ("M" refusé par pandas 3 ; fiche Q3 §10.4)
     horizon: 12
   spatial_clustering:
-    eps_km: null
-    min_samples: null
+    eps_km: 0.30               # [À VALIDER] fiche Q4 §3 : meilleur des 4 réglages explorés
+    min_samples: 5             # [À VALIDER] silhouette faible ; validation en séance Q4
 
 random_seed: 42

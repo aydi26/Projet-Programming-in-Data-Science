@@ -1,0 +1,13 @@
+métrique,valeur
+nombre_accidents,361589.000000
+nombre_accidents_mortels,20384.000000
+taux_mortalite_base_pct,5.637340
+nombre_clusters,4313.000000
+nombre_points_bruit,134353.000000
+part_bruit_pct,37.156274
+silhouette_haversine,-0.076153
+silhouette_reference_permutation,-0.782373
+nombre_points_silhouette,1500.000000
+eps_km,0.300000
+min_samples,5.000000
+random_seed,42.000000

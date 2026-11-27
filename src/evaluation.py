@@ -16,6 +16,7 @@ Pilote : Richard — Copilote : Adrian (cf. docs/repartition.md)
 
 import numpy as np
 import pandas as pd
+from sklearn.metrics import silhouette_score
 
 # ---------------------------------------------------------------------
 # Prévision (Q3)
@@ -106,3 +107,94 @@ def comparer(scores):
     tableau = pd.DataFrame.from_dict(scores, orient="index")
     tableau.index = pd.MultiIndex.from_tuples(tableau.index, names=["modèle", "période"])
     return tableau
+
+
+# ---------------------------------------------------------------------
+# Clustering spatial (Q4)
+# ---------------------------------------------------------------------
+
+
+# Fonction : calculer la part des observations étiquetées comme bruit par DBSCAN
+# Input  : etiquettes (array-like) — une étiquette par observation ; -1 = bruit
+# Output : float — pourcentage d'observations bruitées
+def part_bruit(etiquettes):
+    valeurs = np.asarray(etiquettes)
+    if valeurs.ndim != 1 or valeurs.size == 0:
+        raise ValueError("Les étiquettes doivent former un tableau 1D non vide.")
+    if pd.isna(valeurs).any():
+        raise ValueError("Les étiquettes ne peuvent pas contenir de valeur manquante.")
+    return float(100 * np.count_nonzero(valeurs == -1) / valeurs.size)
+
+
+# Fonction : préparer un échantillon déterministe des points non-bruités
+# Input  : coordonnees (array-like) — latitude/longitude en radians, forme (n, 2)
+#          etiquettes (array-like) — étiquettes DBSCAN ; -1 = bruit
+#          taille (int), random_seed (int)
+# Output : tuple (coordonnées, étiquettes, générateur) — échantillon et RNG avancé
+def _echantillon_silhouette(coordonnees, etiquettes, taille, random_seed):
+    points = np.asarray(coordonnees, dtype=float)
+    labels = np.asarray(etiquettes)
+
+    if points.ndim != 2 or points.shape[1] != 2:
+        raise ValueError("Les coordonnées doivent avoir la forme (n, 2).")
+    if labels.ndim != 1 or len(labels) != len(points):
+        raise ValueError("Il faut une étiquette par paire de coordonnées.")
+    if len(points) == 0 or not np.isfinite(points).all():
+        raise ValueError("Les coordonnées doivent être non vides et finies.")
+    if (
+        (np.abs(points[:, 0]) > np.pi / 2).any()
+        or (np.abs(points[:, 1]) > np.pi).any()
+    ):
+        raise ValueError(
+            "Les coordonnées en radians doivent respecter les bornes "
+            "de latitude et de longitude."
+        )
+    if pd.isna(labels).any():
+        raise ValueError("Les étiquettes ne peuvent pas contenir de valeur manquante.")
+    if isinstance(taille, bool) or not isinstance(taille, (int, np.integer)) or taille < 1:
+        raise ValueError("La taille de l'échantillon doit être un entier positif.")
+    if isinstance(random_seed, bool) or not isinstance(
+        random_seed, (int, np.integer)
+    ) or random_seed < 0:
+        raise ValueError("La graine aléatoire doit être un entier positif ou nul.")
+
+    indices = np.flatnonzero(labels != -1)
+    if len(indices) < 3:
+        raise ValueError("La silhouette exige au moins trois points non-bruités.")
+
+    rng = np.random.default_rng(int(random_seed))
+    indices = rng.choice(indices, size=min(int(taille), len(indices)), replace=False)
+    points_echantillon = points[indices]
+    labels_echantillon = labels[indices]
+    groupes = np.unique(labels_echantillon)
+    if len(groupes) < 2 or len(groupes) >= len(labels_echantillon):
+        raise ValueError(
+            "La silhouette exige au moins deux clusters et moins de clusters "
+            "que de points dans l'échantillon."
+        )
+    return points_echantillon, labels_echantillon, rng
+
+
+# Fonction : mesurer la silhouette spatiale en distance haversine
+# Input  : coordonnees (array-like) — latitude/longitude en radians, forme (n, 2)
+#          etiquettes (array-like), taille (int), random_seed (int)
+# Output : float — coefficient de silhouette, bruit exclu
+def silhouette_haversine(coordonnees, etiquettes, taille=1500, random_seed=42):
+    points, labels, _ = _echantillon_silhouette(
+        coordonnees, etiquettes, taille, random_seed
+    )
+    return float(silhouette_score(points, labels, metric="haversine"))
+
+
+# Fonction : mesurer une silhouette de référence après permutation des étiquettes
+# Input  : coordonnees (array-like) — latitude/longitude en radians, forme (n, 2)
+#          etiquettes (array-like), taille (int), random_seed (int)
+# Output : float — silhouette de labels permutés, bruit exclu
+def silhouette_reference_permutation(
+    coordonnees, etiquettes, taille=1500, random_seed=42
+):
+    points, labels, rng = _echantillon_silhouette(
+        coordonnees, etiquettes, taille, random_seed
+    )
+    labels_permutes = rng.permutation(labels)
+    return float(silhouette_score(points, labels_permutes, metric="haversine"))

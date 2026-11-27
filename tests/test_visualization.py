@@ -392,3 +392,38 @@ def test_tracer_effets_estimes_moustaches_asymetriques():
     assert list(barres.error_y.array) == [1050.0]
     assert list(barres.error_y.arrayminus) == [1050.0]
     assert "-71.2 %" in barres.customdata[0]
+
+
+def test_tracer_clusters_q4_retourne_une_carte_scatter_map():
+    from src.visualization import tracer_clusters_q4
+
+    clusters = pd.DataFrame({
+        "cluster": [0, 1],
+        "lat": [48.85, 43.30],
+        "long": [2.35, 5.37],
+        "nombre_accidents": [120, 45],
+        "nombre_accidents_mortels": [4, 3],
+        "taux_mortalite_accidents_pct": [3.33, 6.67],
+    })
+
+    figure = tracer_clusters_q4(clusters)
+
+    assert figure.data[0].type == "scattermap"
+    assert list(figure.data[0].lat) == [48.85, 43.30]
+    assert list(figure.data[0].lon) == [2.35, 5.37]
+
+
+def test_tracer_clusters_q4_refuse_un_taux_hors_limites():
+    from src.visualization import tracer_clusters_q4
+
+    clusters = pd.DataFrame({
+        "cluster": [0],
+        "lat": [48.85],
+        "long": [2.35],
+        "nombre_accidents": [10],
+        "nombre_accidents_mortels": [11],
+        "taux_mortalite_accidents_pct": [110.0],
+    })
+
+    with pytest.raises(ValueError, match="compris entre 0 et 100"):
+        tracer_clusters_q4(clusters)
