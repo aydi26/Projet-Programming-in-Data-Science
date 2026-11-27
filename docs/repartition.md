@@ -39,7 +39,7 @@
 | `src/q3_forecasting.py` + `notebooks/07_requete_temporelle_prevision.ipynb` | Richard | Clément | S4 | 9-12 |
 | `src/q4_spatial_clustering.py` + `notebooks/08_requete_spatiale_clustering.ipynb` | Clément | Richard | S4 | 9-12 |
 | `src/evaluation.py` | Richard | Adrian | S4 | 12 |
-| `src/modeling.py` + `notebooks/09_machine_learning.ipynb` *(optionnel)* | Adrian | Richard | S4-S5 | 11-12 |
+| ~~`src/modeling.py` + `notebooks/09_machine_learning.ipynb` *(optionnel)*~~ abandonné, fichiers vides retirés le 28/11 | Adrian | Richard | S4-S5 | 11-12 |
 | **Restitution** | | | | |
 | `dashboard/app.py` 🎯 tâche 3 | Oussama | Clément | S5 | 14 |
 | Export `deliverables/Richard_kuete_dashboard.html` (preuve de fonctionnement) | Oussama | Clément | S5 | 14 |
@@ -198,7 +198,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | **lun. 07/12** | **Richard** (chef d'équipe) | 📦 **Dépôt sur DVLC** des 3 livrables |
 | mar. 08/12 | — | **Date limite** (D-006) : journée de secours, rien n'y est planifié |
 
-*Abandonné faute de temps* : le ML optionnel (`modeling.py`, notebook 09). Il ne revient que si la porte J5 est franchie avant le 06/12.
+*Abandonné faute de temps* : le ML optionnel (`modeling.py`, notebook 09, restés vides et retirés du dépôt le 28/11). Il ne revient que si la porte J5 est franchie avant le 06/12.
 
 ### 5.3 Si quelqu'un prend du retard
 1. Le pilote le signale **dès qu'il le sait**, au point asynchrone : on ne découvre pas un retard en séance.

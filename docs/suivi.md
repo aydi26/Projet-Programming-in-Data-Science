@@ -2,7 +2,7 @@
 
 > Mis à jour par le **coordinateur de la semaine** à la fin de chaque séance. Le détail des tâches vit dans **GitHub Issues / Projects** ; ce fichier en est la synthèse.
 
-**Dernière mise à jour** : 27/11/2026 — étapes 2 à 7 terminées ; **les 4 requêtes sont faites** (Q4 : PR #41) et branchées sur le dashboard (PR #40) ; restent la validation de la fiche Q4 en séance (30/11), D-005 chez Clément et le gel du code le 02/12
+**Dernière mise à jour** : 28/11/2026 — étapes 2 à 7 terminées ; **les 4 requêtes sont faites** (Q4 : PR #41) et branchées sur le dashboard (PR #40, #42) ; README réécrit, checklist de conformité mise à jour ; restent la validation de la fiche Q4 en séance (30/11), D-005 chez Clément, **le passage du dépôt en public** et le gel du code le 02/12
 **Phase en cours** : P4 — Modéliser. Séance du 26/11 tenue : D-003 à D-030 validées (sauf D-005), **chef d'équipe Richard, rendu le 08/12/2026** (cf. `comptes_rendus/2026-11-26_seance-02.md`)
 
 ## Avancement par étape
@@ -26,7 +26,7 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : **141 tests** passent hors environnement (22 chargement, 17 nettoyage, 28 visualisation, 20 variables dérivées, 10 Q1, 14 Q2, 23 Q3, 7 évaluation), plus les **14 tests d'environnement** dans l'environnement figé de Richard (D-005), soit 155 en tout le 26/11. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance nettoyage, visualisation, variables dérivées, Q1, Q2, Q3 et évaluation à chaque PR. Depuis Q3, elle installe aussi `statsmodels`, sous les versions figées.
+**Tests** : **198 tests** passent le 28/11 dans l'environnement figé de Richard, dont les 14 tests d'environnement (D-005), 22 pour le dashboard et 7 pour Q4. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance à chaque PR tous les tests hors environnement et hors chargement réseau : nettoyage, visualisation, variables dérivées, Q1 à Q4, évaluation et dashboard, sous les versions figées.
 
 ## Prochaines actions
 
@@ -105,23 +105,23 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
 ### Barème
 - [x] **T1 (2 pts)** *(notebook 01)* : nombre de colonnes et types, lignes × colonnes, valeurs manquantes par colonne, plage de chaque variable, description en langage courant
-- [ ] **T2a (1 pt)** : requête d'agrégation, avec visualisation et explication
-- [ ] **T2b (2 pts)** : motifs fréquents, avec visualisation et explication
-- [ ] **T2c (2 pts)** : requête temporelle (prévision), avec visualisation et explication
-- [ ] **T2d (2 pts)** : requête spatiale (clustering), avec visualisation et explication
-- [ ] **T3 (2 pts)** : dashboard avec les 4 requêtes, les **noms des membres** et le **nom du dataset**
-- [ ] **T4 (1 pt)** : dépôt GitHub **public** (code, données, résultats)
+- [x] **T2a (1 pt)** *(notebook 05, `q1_aggregation.py`)* : requête d'agrégation, avec visualisation et explication. 5 points du §10 de la fiche à trancher en séance
+- [x] **T2b (2 pts)** *(notebook 06, `q2_frequent_patterns.py`)* : motifs fréquents, avec visualisation et explication. 4 points du §10 à trancher
+- [x] **T2c (2 pts)** *(notebook 07, `q3_forecasting.py`)* : requête temporelle (prévision), avec visualisation et explication. Fiche validée (D-028 à D-030)
+- [ ] **T2d (2 pts)** *(notebook 08, `q4_spatial_clustering.py`)* : requête spatiale (clustering), avec visualisation et explication. Faite, mais **méthode à valider le 30/11** (DBSCAN ou HDBSCAN)
+- [x] **T3 (2 pts)** *(`dashboard/app.py`)* : dashboard avec les 4 requêtes, les **noms des membres** et le **nom du dataset** (vérifié par `test_creer_app_affiche_equipe_dataset_et_six_onglets`)
+- [ ] **T4 (1 pt)** : dépôt GitHub **public** (code, données, résultats). ⚠️ **Le 28/11, le dépôt répond 404 sans authentification : il est privé.** Seul son propriétaire (`aydi26`) peut le passer en public (Settings → General → Danger Zone → Change visibility)
 - [ ] **T5 (8 pts)** : slides de 5 min et démo (chacun des 4 doit être prêt)
-- [ ] **Bonus (+1)** : dataset externe (INSEE)
+- [x] **Bonus (+1)** : dataset externe (INSEE), dans `load_insee_population` et Q1
 
 ### Pénalités à éviter
-- [ ] Code organisé en fonctions, dans GitHub, avec un README informatif (−2)
-- [ ] **Chaque** fonction a ses commentaires nom / input / output (−2)
-- [ ] Preuve que le dashboard fonctionne : export HTML ou PDF (−2)
-- [ ] **Chaque** indicateur est décrit en markdown (−2 par indicateur)
+- [x] Code organisé en fonctions, dans GitHub, avec un README informatif (−2) : README réécrit le 28/11 (équipe, résultats des 4 requêtes, lancement du dashboard, régénération complète)
+- [x] **Chaque** fonction a ses commentaires nom / input / output (−2) : audit du 28/11, **195 fonctions sur 195** (`src/`, `dashboard/app.py` et notebooks 01 à 08)
+- [ ] Preuve que le dashboard fonctionne : export HTML ou PDF (−2). L'export se génère (`python dashboard/app.py`) ; à régénérer et committer au J5 (06/12)
+- [ ] **Chaque** indicateur est décrit en markdown (−2 par indicateur) : à vérifier lors de l'assemblage du notebook final
 - [ ] Les 4 membres sont présents à la soutenance (−8)
 
 ### Livrables DVLC
 - [ ] `Richard_kuete_notebook.ipynb`
 - [ ] `Richard_kuete_slides.pdf`
-- [ ] `Richard_kuete_dashboard.html` (ou `.pdf`)
+- [ ] `Richard_kuete_dashboard.html` (ou `.pdf`) : généré, non versionné avant le J5

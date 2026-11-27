@@ -3,18 +3,18 @@
 > ESILV — A4 DIA — Programming for Data Science (H. Alatrista-Salas)
 > Analyse et visualisation des accidents corporels de la circulation routière en France, selon le processus **KDD** (*Knowledge Discovery in Databases*).
 
-**Statut** : 🟡 Phase 1 — Cadrage (aucun code pour l'instant). Voir l'[avancement](docs/suivi.md).
+**Statut** : 🟡 Phase 4 — les 4 requêtes sont faites et restituées dans le dashboard ; reste la validation de la requête spatiale (séance du 30/11), puis les livrables (rendu le 08/12/2026). Voir l'[avancement](docs/suivi.md).
 
 ## 👥 Équipe
 
-| Membre | |
+| Membre | Pilote de |
 |---|---|
-| Richard | |
-| Clément | |
-| Adrian | |
-| Oussama | |
+| **Richard** (chef d'équipe) | chargement des données, notebook 03, requête temporelle (Q3), `evaluation.py`, branchement du dashboard sur les résultats |
+| Clément | notebook 02 (qualité), `visualization.py`, requête spatiale (Q4) |
+| Adrian | `data_cleaning.py`, `feature_engineering.py`, requête motifs fréquents (Q2) |
+| Oussama | notebook 04 (EDA), requête d'agrégation (Q1) et données INSEE, base du dashboard |
 
-*Chef d'équipe : à désigner.* Chaque membre participe à toutes les étapes : voir l'[organisation](docs/organisation_equipe.md).
+Chaque fichier a un pilote et un copilote, et chaque membre participe à toutes les étapes : voir la [répartition](docs/repartition.md) et l'[organisation](docs/organisation_equipe.md).
 
 ## 📦 Dataset
 
@@ -28,17 +28,18 @@
 
 ➡️ Étude complète : [docs/dataset.md](docs/dataset.md)
 
-## 🎯 Objectifs
+## 🎯 Les 4 requêtes et leurs résultats
 
-| Requête | Technique envisagée |
-|---|---|
-| Agrégation | `groupby` sur une question métier |
-| Motifs fréquents | Apriori / FP-Growth : conditions associées aux accidents graves |
-| Temporelle | Prévision SARIMA du nombre mensuel d'accidents |
-| Spatiale | Clustering DBSCAN : zones de concentration d'accidents |
-| *Bonus* | Normalisation par la population INSEE (dataset externe) |
+Sur **382 721 accidents corporels** (2019-2025), dont **22 021 mortels** (5,75 %).
 
-Le tout est restitué dans un **tableau de bord Dash**.
+| Requête | Méthode | Résultat principal | Notebook | Module |
+|---|---|---|---|---|
+| **Q1 — Agrégation** | `groupby` par département et par tranche horaire, taux pour 100 000 habitants (population **INSEE**, bonus) | Paris a le plus d'accidents par habitant (224 par an pour 100 000), mais seulement 0,77 % sont mortels. La nuit (22h-05h) n'a que 13 % des accidents mais 9,5 % sont mortels, contre 4,9 % à la pointe du soir | [05](notebooks/05_requete_agregation.ipynb) | [`q1_aggregation.py`](src/q1_aggregation.py) |
+| **Q2 — Motifs fréquents** | Apriori sur les circonstances (support 0,01, D-027), règles vers « accident mortel » | 77 règles. Collision « autre » hors agglomération : 15,6 % de mortels, soit 2,7 fois le taux de base | [06](notebooks/06_requete_motifs_frequents.ipynb) | [`q2_frequent_patterns.py`](src/q2_frequent_patterns.py) |
+| **Q3 — Prévision** | SARIMA(0,0,1)(1,1,0)₁₂ avec indicatrices de confinement, comparé à une prévision naïve saisonnière | Il bat la prévision naïve en validation (MAE 230 contre 292) et en test 2025 (151 contre 166). **Prévision 2026 : 54 814 accidents** | [07](notebooks/07_requete_temporelle_prevision.ipynb) | [`q3_forecasting.py`](src/q3_forecasting.py) |
+| **Q4 — Clustering spatial** | DBSCAN en distance haversine (`eps` 0,30 km), métropole | 4 313 clusters, 37 % de bruit, silhouette −0,08 : clusters peu séparés, un seul cluster de 95 493 accidents autour de Paris. Méthode **à valider en séance** (comparaison HDBSCAN dans la fiche Q4) | [08](notebooks/08_requete_spatiale_clustering.ipynb) | [`q4_spatial_clustering.py`](src/q4_spatial_clustering.py) |
+
+Les questions, choix et limites de chaque requête sont détaillés dans sa **fiche** ([`docs/decisions.md`](docs/decisions.md)). Les résultats sont écrits dans [`data/final/`](data/final/) et restitués dans un **tableau de bord Dash** ([`dashboard/app.py`](dashboard/app.py)).
 
 ## 🗂 Structure
 
@@ -62,10 +63,10 @@ docs/          documentation et pilotage du projet
 
 | | |
 |---|---|
-| **Python** | **3.12 ou plus récent** (contrainte de `numpy`, cf. `requirements.txt`). Vérifier avec `python --version`. Testé sur 3.13.16. |
+| **Python** | **3.12 ou plus récent** (contrainte de `numpy`, cf. `requirements.txt`). Vérifier avec `python --version`. Testé sur 3.13 (CI) et 3.14. |
 | **Git** | `git --version` |
 
-> La version exacte de Python commune aux 4 membres est la décision **D-005**, encore ouverte : voir [`docs/decisions.md`](docs/decisions.md).
+> Le jeu de versions figé est validé chez 3 membres sur 4 ; la décision **D-005** attend la mesure du 4ᵉ : voir [`docs/decisions.md`](docs/decisions.md).
 
 ### 1. Récupérer le dépôt
 
@@ -112,6 +113,41 @@ pytest tests/test_environment.py -v
 ```
 
 Les 14 vérifications exercent ce dont le projet a réellement besoin : lecture au format BAAC 2019+ (séparateur `;`, décimales à virgule), aller-retour Parquet, Apriori et règles d'association, SARIMAX avec prévision à 12 mois, DBSCAN en métrique *haversine*, callback Dash, et relecture de `config/config.yaml`. **Tant que ces tests ne passent pas chez un membre, il ne doit pas commencer à coder.**
+
+## ▶️ Utilisation
+
+### Ouvrir le dashboard
+
+Les résultats des 4 requêtes sont versionnés dans `data/final/` : le dashboard se lance **sans télécharger ni recalculer quoi que ce soit**.
+
+```bash
+python dashboard/app.py
+```
+
+Puis ouvrir <http://127.0.0.1:8050>. Six onglets : vue d'ensemble, Q1 à Q4 (avec filtres), méthodologie. Au lancement, il écrit aussi l'export HTML autonome [`deliverables/Richard_kuete_dashboard.html`](deliverables/), qui s'ouvre hors ligne dans un navigateur.
+
+### Tout régénérer depuis les données brutes
+
+Chaque étape lit la sortie de la précédente ; l'ordre compte.
+
+```bash
+python -m src.data_cleaning          # télécharge les 28 CSV BAAC (~223 Mo) si absents, nettoie → data/processed/
+python -m src.feature_engineering    # variables dérivées → data/processed/*_features.parquet
+python -m src.q1_aggregation         # télécharge la population INSEE, puis → data/final/q1_*.csv
+python -m src.q2_frequent_patterns   # → data/final/q2_*.csv
+python -m src.q3_forecasting         # → data/final/q3_*.csv
+python src/q4_spatial_clustering.py  # → data/final/q4_*.csv (DBSCAN, environ 20 s)
+```
+
+Relancer ces modules sur les mêmes données redonne **exactement** les fichiers versionnés. Les notebooks 01 à 08 se lisent dans l'ordre et appellent ces mêmes fonctions de `src/`.
+
+### Lancer les tests
+
+```bash
+pytest                               # 198 tests, environnement compris
+```
+
+Une CI GitHub Actions relance les tests à chaque pull request, sauf ceux de l'environnement et du téléchargement.
 
 ### Problèmes connus
 
