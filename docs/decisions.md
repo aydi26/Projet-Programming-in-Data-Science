@@ -767,3 +767,22 @@ Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon 
 3. **Référence d'évaluation** : conserver la permutation aléatoire des étiquettes comme repère de silhouette, ou définir une autre référence spatiale ?
 4. **Centre du cluster** : confirmer le centroïde sphérique utilisé par le code, ou préférer une moyenne arithmétique des latitudes/longitudes ?
 5. **Bruit et petits effectifs** : confirmer que le bruit est exclu de `q4_clusters.csv` mais compté dans l'évaluation, et que les taux de tous les clusters sont publiés avec leurs effectifs, sans seuil de taille caché ?
+
+#### Mesures complémentaires pour le §10 (Richard, copilote, 27/11)
+
+Mesurées avec le module de la PR #41 et l'échantillonneur de `src/evaluation.py` (1 500 points, graine 42), sans rien modifier au code de Q4.
+
+- **Les points seuls n'expliquent pas la silhouette négative.** Dans l'échantillon, 297 points sur 1 500 (19,8 %) sont les seuls représentants de leur cluster, et `silhouette_score` leur attribue 0 par convention. Sans eux, la silhouette passe de −0,0762 à **−0,0950** : le score négatif vient bien des clusters eux-mêmes.
+- **Sur les 126 clusters d'au moins 100 accidents** (180 450 accidents, le reste étant traité comme bruit), la silhouette devient **+0,2986**. Les grands clusters sont donc séparés ; ce sont les milliers de petits groupes qui tirent le score vers le bas. Le cluster parisien pèse alors 52,9 % des accidents retenus.
+- **Conséquence proposée pour le point 5** : publier toutes les tables telles quelles, mais **présenter** les clusters d'au moins 100 accidents. C'est le réglage par défaut du dashboard depuis le 27/11 (curseur réglable dans l'onglet Q4). Ce seuil reste une décision d'affichage : il ne change ni le calcul ni `q4_clusters.csv`.
+- **Limite** : la silhouette +0,30 est calculée après avoir écarté les petits clusters, donc sur un regroupement plus favorable que celui de DBSCAN. On peut la citer comme description des grands clusters, pas comme une validation de DBSCAN.
+- **HDBSCAN, pour comparaison** (`sklearn.cluster.HDBSCAN`, distance haversine, `min_cluster_size=100`, `min_samples=5`, sur les mêmes 361 589 accidents, mesure exploratoire hors du module) :
+
+  | Méthode | Clusters | Bruit | Plus grand cluster | Silhouette (1 500 points, graine 42) | Temps |
+  |---|---:|---:|---:|---:|---:|
+  | DBSCAN, `eps_km=0,30`, `min_samples=5` (PR #41) | 4 313 | 37,16 % | 95 493 | −0,0762 | ≈ 18 s |
+  | DBSCAN, mêmes réglages, clusters d'au moins 100 accidents seulement | 126 | 50,1 % | 95 493 | +0,2986 | — |
+  | **HDBSCAN**, `min_cluster_size=100`, `min_samples=5` | **653** | **33,04 %** | **10 034** | **+0,5158** | **39,3 min** |
+
+  HDBSCAN adapte la densité à chaque zone : il ne fusionne plus l'agglomération parisienne en un seul cluster (le plus grand passe de 95 493 à 10 034 accidents), classe moins d'accidents en bruit et obtient une silhouette nettement positive. **Coût** : 39 minutes par réglage sur cette machine (temps quasi quadratique : 4 s pour 10 000 points, 58 s pour 40 000), contre 18 s pour DBSCAN. Un seul réglage a été mesuré, et ses clusters n'ont pas encore été analysés (mortalité, localisation).
+- **Pour le point 2**, deux options réalistes avant le gel du 02/12 : **(a)** garder DBSCAN et présenter les clusters d'au moins 100 accidents, avec le cluster parisien comme limite annoncée ; **(b)** passer Q4 à HDBSCAN : `q4_spatial_clustering.py` et le notebook 08 à adapter par Clément, environ 40 minutes par exécution, et les mêmes tables `data/final/q4_*.csv` (le dashboard n'a rien à changer). Le choix revient à la séance.

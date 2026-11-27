@@ -140,6 +140,17 @@ def test_vues_q2_sans_regle_ne_plante_pas(tables):
     assert "Aucune règle" in resume
 
 
+def test_creer_app_sans_q4_n_enregistre_pas_de_callback_q4(tables):
+    """Avant Q4, le curseur q4-minimum n'existe pas : pas de callback orphelin."""
+    sans_q4 = dict(tables)
+    sans_q4["q4"] = {}
+
+    app = dashboard.creer_app(sans_q4)
+
+    assert len(app.callback_map) == 3
+    assert not any("q4-" in sorties for sorties in app.callback_map)
+
+
 def test_vue_prevision_limite_la_fenetre(tables):
     """La fenêtre « 3 dernières années » ne garde que l'historique récent."""
     figure = dashboard.vue_prevision(tables, depuis=2023)
@@ -156,18 +167,69 @@ def test_onglet_q4_en_attente_annonce_le_contrat():
     assert "en attente" in texte
 
 
-def test_onglet_q4_affiche_une_carte_des_que_les_clusters_existent():
-    """Une table q4 avec lat et long suffit à produire la carte."""
+# Fonction : fabriquer des tables Q4 au format convenu (fiche Q4 §8)
+# Input  : aucun
+# Output : dict {nom: DataFrame} — trois clusters (5 000, 2 000 et 8 accidents)
+def tables_q4_fictives():
     clusters = pd.DataFrame({
-        "cluster": [0, 1], "lat": [48.85, 45.76], "long": [2.35, 4.83],
-        "nombre_accidents": [5000, 2000], "taux_mortalite_accidents_pct": [0.8, 1.9],
+        "cluster": [0, 1, 2], "lat": [48.85, 45.76, 43.30], "long": [2.35, 4.83, 5.37],
+        "nombre_accidents": [5000, 2000, 8], "nombre_accidents_mortels": [40, 160, 4],
+        "taux_mortalite_accidents_pct": [0.8, 8.0, 50.0],
     })
+    evaluation = pd.DataFrame({
+        "métrique": ["nombre_accidents", "nombre_points_bruit", "taux_mortalite_base_pct",
+                     "nombre_clusters", "part_bruit_pct", "silhouette_haversine",
+                     "silhouette_reference_permutation", "eps_km", "min_samples"],
+        "valeur": [10_000, 2_992, 5.64, 3, 29.92, -0.08, -0.78, 0.3, 5],
+    })
+    return {"q4_clusters": clusters, "q4_evaluation": evaluation}
 
-    blocs = dashboard.blocs_q4({"q4_clusters": clusters})
+
+def test_onglet_q4_trace_la_carte_du_notebook_08():
+    """L'onglet Q4 utilise tracer_clusters_q4, la carte du notebook de Clément."""
+    blocs = dashboard.blocs_q4(tables_q4_fictives())
     figures = [bloc[1] for bloc in blocs if bloc[0] == "figure"]
 
     assert len(figures) == 1
     assert figures[0].data[0].type == "scattermap"
+    assert figures[0].layout.title.text == "Clusters spatiaux d'accidents — métropole"
+
+
+def test_vues_q4_n_affiche_que_les_clusters_au_dessus_du_seuil():
+    """Le seuil filtre l'AFFICHAGE : le petit cluster à 50 % ne colore plus la carte."""
+    carte, table, resume = dashboard.vues_q4(tables_q4_fictives(), minimum=100)
+
+    assert len(carte.data[0].lat) == 2
+    assert len(table) == 2
+    assert "1 a une part" in resume                  # 8 % > 5,64 % ; 0,8 % non
+
+    _, tout, _ = dashboard.vues_q4(tables_q4_fictives(), minimum=0)
+    assert len(tout) == 3
+
+
+def test_vues_q4_seuil_trop_haut_ne_plante_pas():
+    carte, table, resume = dashboard.vues_q4(tables_q4_fictives(), minimum=10_000)
+
+    assert table.empty and "Aucun cluster" in resume
+
+
+def test_phrase_q4_situe_le_plus_grand_cluster_d_apres_ses_coordonnees():
+    """« autour de Paris » n'est écrit que si le centre y est vraiment."""
+    assert "autour de Paris" in dashboard.phrase_q4(tables_q4_fictives())
+    assert dashboard.situer(45.76, 4.83).startswith("centré en")
+    assert "en attente" in dashboard.phrase_q4({})
+
+
+def test_verifier_tables_detecte_une_q4_incoherente(tables):
+    """Q4 ne peut pas compter plus d'accidents que la métropole de Q1."""
+    incoherentes = dict(tables)
+    q4 = {nom: table.copy() for nom, table in tables["q4"].items()}
+    ligne = q4["q4_evaluation"]["métrique"] == "nombre_accidents"
+    q4["q4_evaluation"].loc[ligne, "valeur"] = 400_000
+    incoherentes["q4"] = q4
+
+    with pytest.raises(ValueError, match="Q4 retient"):
+        dashboard.verifier_tables(incoherentes)
 
 
 def test_markdown_vers_html_echappe_et_met_en_forme():
@@ -184,7 +246,8 @@ def test_creer_app_relie_chaque_callback_a_des_composants_existants(tables):
     app = dashboard.creer_app(tables)
     presents = identifiants(app.layout)
 
-    assert len(app.callback_map) == 3
+    # Q1, Q2, Q3, et Q4 depuis que data/final/q4_*.csv existe (PR #41)
+    assert len(app.callback_map) == (4 if tables["q4"] else 3)
     for sorties, definition in app.callback_map.items():
         for entree in definition["inputs"]:
             assert entree["id"] in presents

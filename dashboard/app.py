@@ -38,6 +38,7 @@ from src.q3_forecasting import ANNEES_HORS_PROFIL
 from src.visualization import (
     tracer_balayage_support,
     tracer_classement,
+    tracer_clusters_q4,
     tracer_comparaison_erreurs,
     tracer_effets_estimes,
     tracer_prevision,
@@ -80,6 +81,11 @@ EFFECTIF_MINIMAL = 1000         # accidents minimum pour classer un territoire :
                                 # ce seuil, quelques accidents mortels de plus font
                                 # bondir le taux (975 : 1 mortel sur 19 = 5,3 %)
 TOP_REGLES = 16                 # règles affichées par défaut dans Q2
+SEUIL_CLUSTER = 100             # accidents minimum pour AFFICHER un cluster de Q4 :
+                                # 2 881 des 4 313 clusters ont moins de 10 accidents,
+                                # et leurs taux (0 ou 20 à 100 %) écrasent l'échelle de
+                                # couleur. Le seuil filtre l'affichage, pas le calcul ;
+                                # il reste réglable dans l'onglet (fiche Q4, §10.5).
 PORT = 8050
 
 LIBELLES_Q1 = {
@@ -149,6 +155,33 @@ def verifier_tables(tables):
     if len(tables["q3_prevision_2026"]) != CONFIG["analysis"]["forecasting"]["horizon"]:
         raise ValueError("La prévision de Q3 ne couvre pas l'horizon de config.yaml.")
 
+    # Q4 (facultative) : la métropole de Q4 ne peut pas compter PLUS d'accidents que
+    # celle de Q1 (elle en retire seulement les coordonnées suspectes, D-014), et
+    # clusters + bruit doivent redonner tous les accidents retenus.
+    mesures = mesures_q4(tables["q4"])
+    if mesures is not None and "q4_clusters" in tables["q4"]:
+        metropole = int(filtrer_departements(tables["q1_departements"], "metropole")
+                        ["nombre_accidents"].sum())
+        retenus = int(mesures["nombre_accidents"])
+        if not 0.99 * metropole <= retenus <= metropole:
+            raise ValueError(
+                f"Q4 retient {retenus} accidents pour {metropole} en métropole dans Q1 : "
+                "relancer src/q4_spatial_clustering.py sur les mêmes données."
+            )
+        rattaches = int(tables["q4"]["q4_clusters"]["nombre_accidents"].sum())
+        if rattaches + int(mesures["nombre_points_bruit"]) != retenus:
+            raise ValueError("Q4 : clusters + bruit ne redonnent pas les accidents retenus.")
+
+
+# Fonction : lire les mesures de q4_evaluation.csv sous forme de dictionnaire
+# Input  : tables_q4 (dict {nom: DataFrame}) — tables["q4"]
+# Output : dict {métrique: valeur}, ou None si q4_evaluation.csv est absent
+def mesures_q4(tables_q4):
+    evaluation = tables_q4.get("q4_evaluation")
+    if evaluation is None or not {"métrique", "valeur"}.issubset(evaluation.columns):
+        return None
+    return dict(zip(evaluation["métrique"], evaluation["valeur"]))
+
 
 # =====================================================================
 # Mise en forme
@@ -183,7 +216,7 @@ def markdown_vers_html(texte):
 # Un onglet est une liste de BLOCS, rendus deux fois : en composants Dash pour
 # l'application, en HTML pour l'export. Écrire le contenu une seule fois garantit
 # que la preuve de fonctionnement montre bien ce que montre le dashboard.
-#   ("titre", str) · ("texte", markdown) · ("cartes", [(valeur, libellé)])
+#   ("titre", str) · ("texte", markdown[, id]) · ("cartes", [(valeur, libellé)])
 #   ("figure", Figure, id | None) · ("table", DataFrame, id | None)
 #   ("controles", [composants Dash]) — application seulement
 
@@ -196,6 +229,8 @@ def bloc_vers_dash(bloc):
     if genre == "titre":
         return html.H3(bloc[1])
     if genre == "texte":
+        if len(bloc) > 2 and bloc[2]:              # texte mis à jour par un filtre
+            return dcc.Markdown(bloc[1], className="texte", id=bloc[2])
         return dcc.Markdown(bloc[1], className="texte")
     if genre == "cartes":
         return html.Div(
@@ -290,6 +325,39 @@ def chiffres_cles(tables):
     }
 
 
+# Fonction : situer le centre d'un cluster en mots
+# Input  : lat, long (float) — centre du cluster, en degrés
+# Output : str — « autour de Paris » si le centre est à moins d'environ 30 km de
+#          Notre-Dame, sinon les coordonnées : la phrase reste vraie si les
+#          paramètres de Q4 changent après la séance
+def situer(lat, long):
+    if abs(lat - 48.853) < 0.27 and abs(long - 2.349) < 0.41:
+        return "autour de Paris"
+    return f"centré en ({fr(lat, 2)} ; {fr(long, 2)})"
+
+
+# Fonction : résumer Q4 en une phrase pour la vue d'ensemble
+# Input  : tables_q4 (dict) — tables["q4"], éventuellement vide
+# Output : str — phrase en Markdown
+def phrase_q4(tables_q4):
+    mesures = mesures_q4(tables_q4)
+    if mesures is None or "q4_clusters" not in tables_q4:
+        return "Clustering spatial DBSCAN : résultats en attente (onglet Q4)."
+    clusters = tables_q4["q4_clusters"]
+    plus_grand = clusters.loc[clusters["nombre_accidents"].idxmax()]
+    gros = clusters.loc[clusters["nombre_accidents"] >= SEUIL_CLUSTER]
+    au_dessus = int((gros["taux_mortalite_accidents_pct"] > mesures["taux_mortalite_base_pct"]).sum())
+    return (
+        f"DBSCAN trouve {fr(mesures['nombre_clusters'])} clusters ; le plus grand, "
+        f"{situer(plus_grand['lat'], plus_grand['long'])}, réunit "
+        f"{fr(plus_grand['nombre_accidents'])} accidents, dont "
+        f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % seulement sont mortels. "
+        f"Sur les {len(gros)} clusters d'au moins {SEUIL_CLUSTER} accidents, {au_dessus} "
+        "dépassent la mortalité de base. Clusters peu séparés (silhouette "
+        f"{fr(mesures['silhouette_haversine'], 3)}) : résultat descriptif, à valider en séance."
+    )
+
+
 # Fonction : construire l'onglet « Vue d'ensemble »
 # Input  : tables (dict)
 # Output : list[bloc]
@@ -328,8 +396,7 @@ def blocs_vue_ensemble(tables):
          f"- **Q3 · Combien demain ?** SARIMA prévoit {fr(c['prevision'])} accidents en "
          f"{annee_prevue}, soit {fr(evolution, 1)} % par rapport à "
          f"{c['annees'][-1]} ({fr(c['observe_derniere_annee'])}).\n"
-         "- **Q4 · Quelles zones ?** Clustering spatial DBSCAN des accidents "
-         "géolocalisés : voir l'onglet Q4."),
+         f"- **Q4 · Quelles zones ?** {phrase_q4(tables['q4'])}"),
         ("figure",
          tracer_totaux_annuels(
              tables["q3_serie_mensuelle"]["accidents"],
@@ -541,7 +608,7 @@ def blocs_q2(tables):
          "Un lift de 2 signifie : deux fois plus souvent mortel que la moyenne. "
          "C'est une **association**, pas une cause."),
         ("controles", controles),
-        ("texte", resume, ),
+        ("texte", resume, "q2-resume"),
         ("figure", figure, "q2-regles"),
         ("titre", "Pourquoi un support de 0,01 ?"),
         ("figure",
@@ -661,12 +728,12 @@ def blocs_q3(tables):
 # Fonction : construire l'onglet Q4 à partir des tables q4_*.csv disponibles
 # Input  : tables_q4 (dict {nom: DataFrame}) — tables["q4"], éventuellement vide
 # Output : list[bloc]
-# Note   : contrat proposé à Clément (à valider dans la fiche Q4) :
+# Note   : contrat convenu avec Clément (fiche Q4 §8, respecté par la PR #41) :
 #          - q4_clusters.csv : une ligne par cluster — cluster, lat, long,
 #            nombre_accidents, nombre_accidents_mortels, taux_mortalite_accidents_pct
 #          - q4_evaluation.csv : métrique, valeur (silhouette, part de bruit…)
-#          Toute table q4_*.csv est affichée ; une table qui a lat et long donne
-#          en plus une carte. Aucun autre changement du dashboard n'est nécessaire.
+#          Sans ces deux tables, l'onglet dit ce qu'il attend ; avec d'autres
+#          tables q4_*.csv seulement, il les affiche telles quelles.
 def blocs_q4(tables_q4):
     introduction = (
         "**Question.** Les accidents se concentrent-ils dans des zones précises, et "
@@ -686,24 +753,103 @@ def blocs_q4(tables_q4):
              "- `q4_evaluation.csv` : métriques (`métrique`, `valeur`)."),
         ]
 
-    import plotly.express as px
+    clusters = tables_q4.get("q4_clusters")
+    mesures = mesures_q4(tables_q4)
+    if clusters is None or mesures is None:
+        # Tables présentes mais pas au format convenu : on les montre telles quelles
+        blocs = [("texte", introduction)]
+        for nom, table in tables_q4.items():
+            blocs += [("titre", nom), ("table", table.round(4), None)]
+        return blocs
 
-    blocs = [("texte", introduction)]
-    for nom, table in tables_q4.items():
-        if {"lat", "long"}.issubset(table.columns):
-            taille = "nombre_accidents" if "nombre_accidents" in table.columns else None
-            couleur = next((col for col in ["taux_mortalite_accidents_pct", "cluster"]
-                            if col in table.columns), None)
-            carte = px.scatter_map(
-                table, lat="lat", lon="long", size=taille, color=couleur,
-                hover_data=[col for col in table.columns if col not in ("lat", "long")],
-                zoom=4.3, center={"lat": 46.6, "lon": 2.4}, height=620,
-                title=f"Carte — {nom}", map_style="carto-positron",
-                color_continuous_scale="Reds",
-            )
-            blocs.append(("figure", carte, None))
-        blocs += [("titre", nom), ("table", table.round(4), None)]
-    return blocs
+    carte, table, resume = vues_q4(tables_q4)
+    plus_grand = clusters.loc[clusters["nombre_accidents"].idxmax()]
+    base = mesures["taux_mortalite_base_pct"]
+    controles = [
+        html.Label(["Accidents minimum pour afficher un cluster", dcc.Slider(
+            id="q4-minimum", min=0, max=1000, step=None, value=SEUIL_CLUSTER,
+            marks={seuil: str(seuil) for seuil in [0, 10, 50, 100, 250, 500, 1000]})]),
+    ]
+    return [
+        ("texte",
+         "**Question.** Les accidents se concentrent-ils dans des zones précises de "
+         "métropole, et la part d'accidents mortels varie-t-elle entre ces zones ?\n\n"
+         f"**Méthode.** DBSCAN, distance haversine, sur les {fr(mesures['nombre_accidents'])} "
+         "accidents de métropole aux coordonnées fiables (D-003, D-014). Un cluster est un "
+         f"ensemble d'accidents dont chacun a au moins {int(mesures['min_samples'])} voisins "
+         f"à moins de {fr(mesures['eps_km'] * 1000)} m, de proche en proche. Paramètres "
+         "proposés dans la fiche Q4, à valider en séance."),
+        ("cartes", [
+            (fr(mesures["nombre_clusters"]), "clusters détectés"),
+            (fr(mesures["part_bruit_pct"], 1) + " %", "des accidents hors de tout cluster (bruit)"),
+            (fr(mesures["silhouette_haversine"], 3), "silhouette (de −1 à 1 ; > 0 = clusters séparés)"),
+            (fr(mesures["silhouette_reference_permutation"], 3), "silhouette de référence, étiquettes au hasard"),
+        ]),
+        ("texte",
+         "**Indicateurs** :\n\n"
+         "- **Nombre d'accidents** d'un cluster : un volume, pas un risque (pas de trafic "
+         "dans les données) ;\n"
+         "- **Part d'accidents mortels** : à comparer à la base de "
+         f"{fr(base, 2)} % en métropole, et toujours avec l'effectif ;\n"
+         "- **Bruit** : accidents trop isolés pour appartenir à un cluster. Ce n'est pas "
+         "une catégorie d'accident ;\n"
+         "- **Silhouette** : proche de 1 si chaque accident est plus près des accidents de "
+         "son cluster que de ceux du cluster voisin, négative sinon. La référence permute "
+         "les étiquettes au hasard : elle montre le score d'un regroupement sans structure."),
+        ("controles", controles),
+        ("texte", resume, "q4-resume"),
+        ("figure", carte, "q4-carte"),
+        ("texte",
+         f"**Lecture.** Le plus grand cluster, {situer(plus_grand['lat'], plus_grand['long'])}, "
+         f"réunit {fr(plus_grand['nombre_accidents'])} accidents, mais seulement "
+         f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont mortels : comme en Q1, "
+         "la densité urbaine fait le volume, pas la gravité.\n\n"
+         "**Limites.** La silhouette globale est négative : les clusters sont peu séparés. "
+         "Avec un rayon unique, DBSCAN enchaîne de proche en proche toute une zone dense "
+         "en un seul cluster et découpe le reste en milliers de petits groupes. "
+         "Le choix des paramètres, voire de la méthode, est à trancher en séance "
+         "(fiche Q4, §10)."),
+        ("titre", "Clusters affichés (triables, filtrables)"),
+        ("table", table, "q4-table"),
+        ("titre", "Évaluation complète (q4_evaluation.csv)"),
+        ("table", tables_q4["q4_evaluation"].round(4), None),
+    ]
+
+
+# Fonction : produire la carte, la table et le résumé de Q4 pour un seuil d'affichage
+# Input  : tables_q4 (dict), minimum (int) — accidents minimum par cluster affiché
+# Output : (Figure | dict, DataFrame table lisible, str résumé en Markdown)
+# Note   : la carte vient de visualization.tracer_clusters_q4, celle du notebook 08.
+#          Taille minimale des marqueurs imposée ici : en aire, un cluster de 100
+#          accidents serait 30 fois plus petit que celui de Paris, donc invisible.
+def vues_q4(tables_q4, minimum=SEUIL_CLUSTER):
+    clusters = tables_q4["q4_clusters"]
+    affiches = clusters.loc[clusters["nombre_accidents"] >= minimum]
+    if affiches.empty:
+        vide = {"layout": {"title": {"text": "Aucun cluster n'atteint ce seuil."}}}
+        return vide, pd.DataFrame(), "**Aucun cluster** n'atteint ce seuil."
+    carte = tracer_clusters_q4(affiches)
+    carte.update_traces(marker={"sizemin": 4})
+    base = mesures_q4(tables_q4)["taux_mortalite_base_pct"]
+    au_dessus = int((affiches["taux_mortalite_accidents_pct"] > base).sum())
+    resume = (
+        f"**{fr(len(affiches))} clusters** d'au moins {fr(minimum)} accidents affichés, "
+        f"sur {fr(len(clusters))} : {fr(affiches['nombre_accidents'].sum())} accidents ; "
+        f"{au_dessus} {'a' if au_dessus <= 1 else 'ont'} une part d'accidents mortels "
+        "supérieure à la base de "
+        f"{fr(base, 2)} %. Mortalité médiane : "
+        f"{fr(affiches['taux_mortalite_accidents_pct'].median(), 2)} %."
+    )
+    table = (affiches.sort_values("nombre_accidents", ascending=False).round(4)
+             .rename(columns={
+                 "cluster": "Cluster",
+                 "lat": "Latitude du centre",
+                 "long": "Longitude du centre",
+                 "nombre_accidents": "Accidents",
+                 "nombre_accidents_mortels": "dont mortels",
+                 "taux_mortalite_accidents_pct": "Part mortelle (%)",
+             }))
+    return carte, table, resume
 
 
 # =====================================================================
@@ -835,6 +981,7 @@ def creer_app(tables=None):
         Output("q2-regles", "figure"),
         Output("q2-table", "data"),
         Output("q2-table", "columns"),
+        Output("q2-resume", "children"),
         Input("q2-lift", "value"),
         Input("q2-familles", "value"),
         Input("q2-recherche", "value"),
@@ -846,7 +993,7 @@ def creer_app(tables=None):
         if figure is None:
             figure = {"layout": {"title": {"text": "Aucune règle ne correspond à ces filtres."}}}
         colonnes = [{"name": col, "id": col} for col in table.columns]
-        return figure, table.to_dict("records"), colonnes
+        return figure, table.to_dict("records"), colonnes, resume
 
     @app.callback(
         Output("q3-prevision", "figure"),
@@ -858,6 +1005,20 @@ def creer_app(tables=None):
         derniere = tables["q3_serie_mensuelle"].index.year.max()
         depuis = None if fenetre == "tout" else derniere - 2
         return vue_prevision(tables, depuis), vue_erreurs(tables, metrique)
+
+    # Le filtre de Q4 n'existe que si Q4 a écrit ses tables au format convenu
+    if "q4_clusters" in tables["q4"] and mesures_q4(tables["q4"]) is not None:
+        @app.callback(
+            Output("q4-carte", "figure"),
+            Output("q4-table", "data"),
+            Output("q4-table", "columns"),
+            Output("q4-resume", "children"),
+            Input("q4-minimum", "value"),
+        )
+        def maj_q4(minimum):
+            carte, table, resume = vues_q4(tables["q4"], minimum or 0)
+            colonnes = [{"name": col, "id": col} for col in table.columns]
+            return carte, table.to_dict("records"), colonnes, resume
 
     return app
 
