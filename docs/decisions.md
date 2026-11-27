@@ -670,3 +670,100 @@ Les quatre points sont ✅ **tranchés le 26/11** par D-028, validée en séance
 2. **Année 2020** : option C du §4 ? → **oui**, une indicatrice par mois de confinement.
 3. **Territoire** : D-003 ? → **France entière** (§2).
 4. **`config.yaml`** : `forecasting.frequency: "M"` n'est plus accepté par pandas 3 dans `resample`. → **`"MS"`** (début de mois), appliqué.
+
+### Fiche Q4 — Clustering spatial
+
+**Statut** : 🟡 proposée le 27/11, à valider par les quatre membres · **Pilote** : Clément · **Copilote** : Richard · **Barème** : partie spatiale des 4 points « temporel / spatial »
+
+#### 1. Question
+**Les accidents corporels se concentrent-ils dans des zones précises de métropole, et la part d'accidents mortels varie-t-elle entre ces zones ?**
+
+Q4 décrit la densité spatiale des accidents et leur mortalité observée. Le nombre d'accidents dans une zone est un volume, pas une mesure du risque routier.
+
+#### 2. Données
+- **Source** : `data/processed/accidents.parquet`, colonnes `lat`, `long`, `dep`, `accident_mortel` et `coordonnees_suspectes`. Une ligne = un accident (D-011).
+- **Période** : 2019-2025 (D-002), sans jointure.
+- **Territoire** : métropole seulement (D-003).
+- **Exclusion** : `coordonnees_suspectes == True` (D-014). Sur les 361 593 accidents métropolitains, **4** sont exclus ; il en reste **361 589**, dont **20 384** mortels. La mortalité de base après exclusion est **5,6373 %**, soit **5,64 %**.
+
+#### 3. Ce que montrent déjà les données
+
+La courbe des distances au 5e voisin a été calculée sur les 361 589 points valides. Ses quantiles sont très étalés :
+
+| Distance au 5e voisin | 50e centile | 75e centile | 90e centile | 95e centile | 99e centile |
+|---|---:|---:|---:|---:|---:|
+| km | 0,1891 | 0,8175 | 2,0389 | 2,8830 | 4,6841 |
+
+Quatre réglages DBSCAN ont été mesurés sur le jeu complet. Pour la silhouette, jusqu'à 1 500 points non-bruités par réglage ont été tirés avec `random_seed: 42` ; le bruit n'entre pas dans ce score. Comme l'échantillon ne contient que des points non-bruités, les points comparés peuvent différer entre réglages. La référence « étiquettes permutées » conserve les mêmes coordonnées et la même fréquence des étiquettes de chaque échantillon, mais attribue celles-ci au hasard. Elle sert de repère exploratoire pour la silhouette, pas de modèle de référence pour le nombre de clusters ou le bruit.
+
+| `eps_km` | `min_samples` | Clusters | Bruit | Silhouette | Référence permutée | Temps DBSCAN | RSS supplémentaire | Plus grand cluster |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0,10 | 5 | 7 460 | 59,33 % | −0,1654 | −0,5019 | 16,06 s | 100,1 MiB | 38 804 |
+| 0,1891 | 5 | 5 526 | 45,70 % | −0,1656 | −0,6628 | 16,71 s | 129,0 MiB | 84 472 |
+| **0,30** | **5** | **4 313** | **37,16 %** | **−0,0762** | **−0,7824** | **18,42 s** | **145,6 MiB** | **95 493** |
+| 0,1891 | 10 | 2 210 | 57,73 % | −0,2203 | −0,7570 | 17,17 s | 63,0 MiB | 72 761 |
+
+Les temps et RSS sont des mesures exploratoires sur cette machine, pas des garanties. Le RSS supplémentaire est mesuré pendant DBSCAN, après chargement du tableau de coordonnées ; le tableau lui-même occupe environ 5,52 MiB.
+
+Le réglage provisoire `eps_km=0,30`, `min_samples=5` a le meilleur score de silhouette testé, mais **−0,0762 est négatif et proche de zéro**. Les quatre scores sont négatifs. Le candidat produit aussi un cluster de 95 493 accidents. Pour les 126 clusters d'au moins 100 accidents, la mortalité médiane est 1,89 % (min.-max. : 0-6,34 %) ; seuls 4 dépassent la base de 5,64 %. Le plus grand cluster compte 938 accidents mortels sur 95 493, soit 0,982 %. Ces mesures illustrent que volume et part mortelle ne racontent pas la même chose ; elles ne mesurent pas un risque par usager ou par kilomètre.
+
+**L'échantillonnage aléatoire n'est pas neutre ici.** Sur 30 000 points (8,3 %, graine 42), les distances au 5e voisin étaient de 0,8859 km au 50e centile et 3,8753 km au 75e, environ 4,7 fois celles du jeu complet. Pour `eps_km=0,1891` et `min_samples=5`, l'échantillon donnait 420 clusters et 86,49 % de bruit, contre 5 526 clusters et 45,70 % sur les données complètes. Le DBSCAN complet a pris environ 19 s, contre 1,15 s sur l'échantillon : le gain de temps ne justifie pas le biais observé.
+
+#### 4. Décisions
+- **Périmètre** : métropole et exclusion des coordonnées suspectes, conformément à D-003 et D-014.
+- **Distance** : DBSCAN avec `metric="haversine"`, coordonnées latitude/longitude converties en radians et `eps=eps_km/6371`.
+- **Paramètres à valider** : proposer `eps_km=0,30` et `min_samples=5`, car cette combinaison obtient le meilleur score de silhouette et la plus faible part de bruit parmi les quatre réglages mesurés. Ce choix reste provisoire : silhouette faible et très grand cluster invitent à la prudence.
+- **Échelle** : conserver les 361 589 accidents pour le clustering final. Les mesures montrent qu'un échantillon aléatoire modifie fortement le nombre de clusters et la part de bruit ; le calcul complet reste praticable dans le benchmark exploratoire.
+
+#### 5. Méthode
+1. Charger les cinq colonnes du §2 et filtrer le périmètre métropolitain.
+2. Exclure les lignes où `coordonnees_suspectes` vaut `True`, puis contrôler l'effectif restant.
+3. Examiner la courbe des distances au 5e voisin et comparer plusieurs couples `eps_km` / `min_samples`, en documentant le nombre de clusters, le bruit, la silhouette, le temps et la mémoire.
+4. Appliquer DBSCAN aux coordonnées en radians avec la distance haversine. `min_samples` compte le point lui-même. Ne pas échantillonner le calcul final.
+5. Pour chaque cluster hors bruit, calculer un centroïde sphérique et agréger le nombre d'accidents, le nombre d'accidents mortels et leur part. Le choix du centroïde sphérique est celui du code actuel, à confirmer (§10).
+6. Contrôler que les clusters et le bruit couvrent exactement les accidents retenus, sans perte ni doublon, puis écrire les tables du §8.
+
+#### 6. Évaluation
+- **Nombre de clusters** et **part de bruit** : mesurés sur les 361 589 accidents, pour comparer les réglages.
+- **Silhouette** : distance haversine, sur 1 500 points non-bruités tirés avec la graine 42. Le score proche de zéro du candidat indique une séparation peu nette ; la silhouette ne suffit donc pas à valider le résultat.
+- **Référence** : silhouette après permutation aléatoire des étiquettes sur les points de l'échantillon, en conservant la distribution des tailles de clusters. Pour le candidat, la silhouette mesurée (−0,0762) est supérieure à cette référence (−0,7824), mais demeure négative et faible. La référence ne compare pas le nombre de clusters ni le bruit.
+- **Sensibilité et passage à l'échelle** : les quatre réglages du §3 ont été exécutés sur toutes les données. Le calcul complet d'une seule configuration a pris 16 à 20 s et ajouté 63 à 146 MiB de RSS. Le calcul exact des voisins nécessaire à la courbe a pris 178,9 s ; il ne sera pas relancé à chaque exécution de la requête.
+
+#### 7. Indicateurs et interprétation
+Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon −2 points).
+
+| Indicateur | Comment le lire |
+|---|---|
+| `cluster` | Identifiant technique du groupe, sans ordre de danger. |
+| `lat`, `long` | Centroïde sphérique du cluster ; choix de méthode à confirmer (§10). |
+| `nombre_accidents` | Volume d'accidents observés dans le cluster, pas son risque. |
+| `nombre_accidents_mortels` | Nombre d'accidents ayant entraîné au moins un tué. |
+| `taux_mortalite_accidents_pct` | Accidents mortels ÷ accidents du cluster × 100 ; à comparer aux **5,64 %** de base métropolitaine et à lire avec l'effectif. |
+| Part de bruit | Part des accidents valides étiquetés `-1` ; ils restent dans le dénominateur de cette part, mais sont exclus du calcul de silhouette. |
+| Silhouette | Cohésion/séparation spatiale ; un score proche de zéro signale des clusters peu séparés. |
+| Nombre de clusters | Nombre de groupes détectés pour un réglage donné ; dépend de `eps_km` et `min_samples`. |
+
+#### 8. Livrables
+- `src/q4_spatial_clustering.py` : paramètres documentés, fonctions avec l'en-tête `# Fonction / # Input / # Output`, `executer_q4()`, `verifier_q4()`, `ecrire_resultats()` et exécution directe.
+- `notebooks/08_requete_spatiale_clustering.ipynb`, appelant le module et expliquant chaque indicateur.
+- Métriques silhouette et part de bruit dans `src/evaluation.py`, avec leurs tests dans `tests/test_evaluation.py`.
+- `tests/test_q4_spatial_clustering.py` sur des données synthétiques, sans téléchargement ; tests ajoutés à `.github/workflows/tests.yml`.
+- Graphiques Q4 ajoutés à la fin de `src/visualization.py`, sans modifier les fonctions existantes ; avec Plotly 7.1.0, utiliser `px.scatter_map` ou `px.density_map`.
+- Pour le dashboard, sans modifier `dashboard/app.py` :
+  - `data/final/q4_clusters.csv` : une ligne par cluster, avec exactement `cluster`, `lat`, `long`, `nombre_accidents`, `nombre_accidents_mortels`, `taux_mortalite_accidents_pct` ;
+  - `data/final/q4_evaluation.csv` : colonnes `métrique`, `valeur`.
+  Les deux CSV seront écrits avec des fins de ligne LF ; l'onglet Q4 lit ces tables automatiquement.
+
+#### 9. Limites à annoncer
+- Les données ne contiennent pas le trafic ni les kilomètres parcourus : ni le nombre d'accidents ni leur part mortelle ne donnent le risque routier d'un lieu.
+- Une mortalité par cluster est une proportion d'accidents, pas une causalité ; toujours la présenter avec son effectif et la base de 5,64 %.
+- DBSCAN utilise une densité et un rayon uniques. Les densités routières varient fortement ; les grands clusters peuvent réunir de vastes zones, et le bruit n'est pas une catégorie d'accident.
+- La silhouette du réglage provisoire est faible. Le clustering décrit les paramètres choisis, il ne prouve pas l'existence de « points noirs » pertinents pour la prévention.
+- L'exclusion de D-014 évite que des coordonnées suspectes créent des groupes artificiels ; elle n'améliore pas les coordonnées ni ne garantit la précision des autres.
+
+#### 10. À trancher en séance
+1. **Question du §1** : cette formulation, qui distingue concentration et gravité observée, répond-elle à la requête ?
+2. **Paramètres** : valider `eps_km=0,30`, `min_samples=5` malgré une silhouette de −0,0762 et un groupe de 95 493 accidents, ou demander d'autres réglages / une méthode adaptée aux densités variables ? `config.yaml` contient ces valeurs avec la mention `[À VALIDER]`.
+3. **Référence d'évaluation** : conserver la permutation aléatoire des étiquettes comme repère de silhouette, ou définir une autre référence spatiale ?
+4. **Centre du cluster** : confirmer le centroïde sphérique utilisé par le code, ou préférer une moyenne arithmétique des latitudes/longitudes ?
+5. **Bruit et petits effectifs** : confirmer que le bruit est exclu de `q4_clusters.csv` mais compté dans l'évaluation, et que les taux de tous les clusters sont publiés avec leurs effectifs, sans seuil de taille caché ?
