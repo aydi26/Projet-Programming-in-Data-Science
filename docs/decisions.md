@@ -767,3 +767,12 @@ Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon 
 3. **Référence d'évaluation** : conserver la permutation aléatoire des étiquettes comme repère de silhouette, ou définir une autre référence spatiale ?
 4. **Centre du cluster** : confirmer le centroïde sphérique utilisé par le code, ou préférer une moyenne arithmétique des latitudes/longitudes ?
 5. **Bruit et petits effectifs** : confirmer que le bruit est exclu de `q4_clusters.csv` mais compté dans l'évaluation, et que les taux de tous les clusters sont publiés avec leurs effectifs, sans seuil de taille caché ?
+
+#### Mesures complémentaires pour le §10 (Richard, copilote, 27/11)
+
+Mesurées avec le module de la PR #41 et l'échantillonneur de `src/evaluation.py` (1 500 points, graine 42), sans rien modifier au code de Q4.
+
+- **Les points seuls n'expliquent pas la silhouette négative.** Dans l'échantillon, 297 points sur 1 500 (19,8 %) sont les seuls représentants de leur cluster, et `silhouette_score` leur attribue 0 par convention. Sans eux, la silhouette passe de −0,0762 à **−0,0950** : le score négatif vient bien des clusters eux-mêmes.
+- **Sur les 126 clusters d'au moins 100 accidents** (180 450 accidents, le reste étant traité comme bruit), la silhouette devient **+0,2986**. Les grands clusters sont donc séparés ; ce sont les milliers de petits groupes qui tirent le score vers le bas. Le cluster parisien pèse alors 52,9 % des accidents retenus.
+- **Conséquence proposée pour le point 5** : publier toutes les tables telles quelles, mais **présenter** les clusters d'au moins 100 accidents. C'est le réglage par défaut du dashboard depuis le 27/11 (curseur réglable dans l'onglet Q4). Ce seuil reste une décision d'affichage : il ne change ni le calcul ni `q4_clusters.csv`.
+- **Limite** : la silhouette +0,30 est calculée après avoir écarté les petits clusters, donc sur un regroupement plus favorable que celui de DBSCAN. On peut la citer comme description des grands clusters, pas comme une validation de DBSCAN.

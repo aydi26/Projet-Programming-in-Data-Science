@@ -158,19 +158,19 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
-| ven. 27/11 | Clément (+ Richard) | **Fiche Q4** au format des trois autres, sur le socle commun de `decisions.md` | — | Q4 |
+| ~~ven. 27/11~~ | Clément (+ Richard) | ~~**Fiche Q4**~~ → ✅ 27/11 (PR #41), 🟡 à valider le 30/11 | — | Q4 |
 | ven. 27/11 | Clément | Environnement figé : `pytest tests/test_environment.py` → D-005 (Oussama : ✅ reporté le 26/11) | — | porte J1 complète |
-| ven. 27/11 → lun. 30/11 | Clément (+ Richard) | **Q4** : `q4_spatial_clustering.py` + notebook 08 (métropole, coordonnées suspectes exclues, DBSCAN haversine) | fiche Q4 | J4 |
+| ~~ven. 27/11 → lun. 30/11~~ | Clément (+ Richard) | ~~**Q4**~~ → ✅ 27/11 (PR #41) : `q4_spatial_clustering.py` + notebook 08 + métriques dans `evaluation.py` | fiche Q4 | J4 |
 | ~~ven. 27/11 → lun. 30/11~~ | Oussama (+ Richard) | ~~**Dashboard dans `main`**~~ → ✅ 26/11 : `dashboard/app.py` repris de la base d'Oussama (`oussama_project_tasks`) et branché par Richard sur `data/final/q*_*.csv` ; 6 onglets, filtres, export HTML. **Oussama relit la PR** et doit pouvoir le présenter | — | S4 |
-| lun. 30/11 | Clément | Q4 écrit `data/final/q4_clusters.csv` et `q4_evaluation.csv` (contrat proposé dans `dashboard/app.py`, `blocs_q4`, à valider dans la fiche Q4) : l'onglet Q4 se remplit sans autre changement | Q4 | J4 |
+| ~~lun. 30/11~~ | Clément | ~~Tables Q4 pour le dashboard~~ → ✅ 27/11 : contrat respecté, onglet Q4 rempli (PR #41, puis carte et filtre ajoutés par Richard) | Q4 | J4 |
 | ~~ven. 27/11~~ | Richard | ~~Fixer le nom des livrables~~ → ✅ `Richard_kuete` (26/11) | — | dépôt |
-| 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1 et Q2, valider la fiche Q4 | fiches | J4 |
+| 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1, Q2 et **Q4** (paramètres DBSCAN, silhouette négative, cluster parisien) ; si la méthode change, Clément relance Q4 **avant le gel du 02/12** | fiches | J4 |
 
 #### S3 — 01/12 → 02/12 · Terminer, évaluer, interpréter
 
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
-| mar. 01/12 | Clément (+ Richard) | Fin de Q4 ; métriques de Q4 (silhouette, part de bruit) ajoutées à `evaluation.py` | Q4 | J4 |
+| mar. 01/12 | Clément (+ Richard) | Appliquer les décisions de la séance sur Q4 (métriques déjà dans `evaluation.py`, PR #41) ; relancer `python dashboard/app.py` pour vérifier l'onglet | séance 30/11 | J4 |
 | mar. 01/12 | Pilotes des requêtes | Relecture finale : chaque indicateur expliqué en markdown (−2 pts sinon) | — | J4 |
 | 🤝 mer. 02/12 | **Les 4** | **Présentations croisées** (cf. §3) + interprétation (étape 13) | Q1 à Q4 | — |
 | mer. 02/12 au soir | Gardien Git | 🔒 **GEL DU CODE** : plus aucune nouvelle analyse, seulement des corrections | tout fusionné | S4 |
