@@ -1,9 +1,16 @@
 """
 q4_spatial_clustering.py — Requête spatiale Q4 : clustering des accidents.
 
-DBSCAN est appliqué aux coordonnées métropolitaines en distance haversine.
-Les paramètres proviennent de config/config.yaml ; leurs valeurs restent
-provisoires jusqu'à validation de la fiche Q4.
+DBSCAN ou HDBSCAN est appliqué aux coordonnées métropolitaines en distance
+haversine. La méthode et les paramètres proviennent de config/config.yaml ;
+leurs valeurs restent provisoires jusqu'à validation de la fiche Q4.
+
+Pilote : Clément — Copilote : Richard (cf. docs/repartition.md)
+Option HDBSCAN (fiche Q4 §10, point 2) et mesure de l'étendue des clusters
+ajoutées par Richard le 28/11, en l'absence de Clément. La méthode se choisit
+par analysis.spatial_clustering.method : config.yaml propose "hdbscan"
+(D-031, à confirmer le 30/11) ; "dbscan" redonne les tables de la PR #41.
+Sans clé method, le module garde DBSCAN.
 """
 
 from __future__ import annotations
@@ -17,7 +24,7 @@ if str(racine_projet) not in sys.path:
 
 import numpy as np
 import pandas as pd
-from sklearn.cluster import DBSCAN
+from sklearn.cluster import DBSCAN, HDBSCAN
 
 from src.data_loading import get_path, load_config
 from src.evaluation import (
@@ -29,6 +36,7 @@ from src.evaluation import (
 
 RAYON_TERRE_KM = 6371.0
 TAILLE_ECHANTILLON_SILHOUETTE = 1500
+METHODES = ("dbscan", "hdbscan")
 COLONNES_ENTREE = [
     "lat", "long", "dep", "accident_mortel", "coordonnees_suspectes",
 ]
@@ -168,23 +176,65 @@ def agreger_clusters(
     )
 
 
-# Fonction : analyser un tableau d'accidents avec DBSCAN
-# Input  : accidents (DataFrame), eps_km (float), min_samples (int),
-#          random_seed (int)
+# Fonction : construire le modèle de clustering demandé
+# Input  : methode (str) — "dbscan" ou "hdbscan"
+#          eps_km (float | None) — rayon de DBSCAN, en km (ignoré par HDBSCAN)
+#          min_samples (int) — voisins exigés autour d'un point dense
+#          min_cluster_size (int | None) — taille minimale d'un cluster HDBSCAN
+# Output : estimateur scikit-learn, en distance haversine sur des radians
+# Note   : DBSCAN applique UN rayon partout. HDBSCAN estime la densité de chaque
+#          zone ; un cluster doit tenir sur au moins min_cluster_size accidents.
+#          C'est la « méthode adaptée aux densités variables » du §10 de la fiche.
+def construire_modele(methode, eps_km, min_samples, min_cluster_size=None):
+    if methode == "dbscan":
+        if (
+            isinstance(eps_km, bool)
+            or not isinstance(eps_km, (int, float, np.integer, np.floating))
+            or not np.isfinite(eps_km)
+            or eps_km <= 0
+        ):
+            raise ValueError("eps_km doit être un nombre fini strictement positif.")
+        return DBSCAN(
+            eps=float(eps_km) / RAYON_TERRE_KM,
+            min_samples=int(min_samples),
+            metric="haversine",
+            algorithm="ball_tree",
+            n_jobs=-1,
+        )
+    if methode == "hdbscan":
+        if (
+            isinstance(min_cluster_size, bool)
+            or not isinstance(min_cluster_size, (int, np.integer))
+            or min_cluster_size < 2
+        ):
+            raise ValueError("min_cluster_size doit être un entier d'au moins 2.")
+        return HDBSCAN(
+            min_cluster_size=int(min_cluster_size),
+            min_samples=int(min_samples),
+            metric="haversine",
+            algorithm="ball_tree",
+            n_jobs=-1,
+            copy=True,          # ne modifie pas les coordonnées reçues (défaut futur de sklearn)
+        )
+    raise ValueError(f"Méthode inconnue : {methode!r}. Choisir parmi {METHODES}.")
+
+
+# Fonction : analyser un tableau d'accidents avec DBSCAN ou HDBSCAN
+# Input  : accidents (DataFrame), eps_km (float | None), min_samples (int),
+#          random_seed (int), methode (str) — "dbscan" par défaut,
+#          min_cluster_size (int | None) — requis pour "hdbscan"
 # Output : dict — données filtrées, étiquettes, clusters et évaluation
+# Note   : q4_evaluation.csv garde exactement les mêmes lignes pour DBSCAN ;
+#          pour HDBSCAN, la ligne eps_km est remplacée par min_cluster_size,
+#          ce qui permet au dashboard de savoir quelle méthode a produit la table.
 def analyser_accidents(
     accidents: pd.DataFrame,
-    eps_km: float,
+    eps_km: float | None,
     min_samples: int,
     random_seed: int = 42,
+    methode: str = "dbscan",
+    min_cluster_size: int | None = None,
 ) -> dict:
-    if (
-        isinstance(eps_km, bool)
-        or not isinstance(eps_km, (int, float, np.integer, np.floating))
-        or not np.isfinite(eps_km)
-        or eps_km <= 0
-    ):
-        raise ValueError("eps_km doit être un nombre fini strictement positif.")
     if (
         isinstance(min_samples, bool)
         or not isinstance(min_samples, (int, np.integer))
@@ -197,17 +247,11 @@ def analyser_accidents(
         or random_seed < 0
     ):
         raise ValueError("random_seed doit être un entier positif ou nul.")
+    modele = construire_modele(methode, eps_km, min_samples, min_cluster_size)
 
     retenus = filtrer_accidents_metropolitains(accidents)
     coordonnees_rad = np.radians(
         retenus[["lat", "long"]].to_numpy(dtype=np.float64)
-    )
-    modele = DBSCAN(
-        eps=float(eps_km) / RAYON_TERRE_KM,
-        min_samples=int(min_samples),
-        metric="haversine",
-        algorithm="ball_tree",
-        n_jobs=-1,
     )
     etiquettes = modele.fit_predict(coordonnees_rad)
     clusters = agreger_clusters(retenus, etiquettes)
@@ -242,7 +286,10 @@ def analyser_accidents(
                 "nombre_points_silhouette",
                 min(TAILLE_ECHANTILLON_SILHOUETTE, nombre_non_bruites),
             ),
-            ("eps_km", float(eps_km)),
+            (
+                ("eps_km", float(eps_km)) if methode == "dbscan"
+                else ("min_cluster_size", int(min_cluster_size))
+            ),
             ("min_samples", int(min_samples)),
             ("random_seed", int(random_seed)),
         ],
@@ -323,6 +370,59 @@ def verifier_q4(resultat: dict) -> None:
     assert np.isfinite(evaluation["valeur"].to_numpy(dtype=float)).all()
 
 
+# Étendue des clusters — ajoutée par Richard le 28/11 (fiche Q4, analyse HDBSCAN)
+# Fonction : mesurer l'étendue spatiale de chaque cluster
+# Input  : resultat (dict) — sortie de analyser_accidents
+# Output : DataFrame — une ligne par cluster : effectifs, taux et rayon médian
+#          (distance médiane d'un accident au centre de son cluster, en km)
+def mesurer_etendue_clusters(resultat: dict) -> pd.DataFrame:
+    accidents = resultat["accidents"]
+    etiquettes = np.asarray(resultat["etiquettes"])
+    clusters = resultat["clusters"].set_index("cluster")
+    rattaches = etiquettes != -1
+
+    centres = clusters.loc[etiquettes[rattaches], ["lat", "long"]].to_numpy()
+    lat_centre, long_centre = np.radians(centres[:, 0]), np.radians(centres[:, 1])
+    lat = np.radians(accidents["lat"].to_numpy(dtype=float)[rattaches])
+    long = np.radians(accidents["long"].to_numpy(dtype=float)[rattaches])
+    terme = (
+        np.sin((lat - lat_centre) / 2) ** 2
+        + np.cos(lat_centre) * np.cos(lat) * np.sin((long - long_centre) / 2) ** 2
+    )
+    distances = 2 * RAYON_TERRE_KM * np.arcsin(np.sqrt(np.clip(terme, 0, 1)))
+
+    rayons = (
+        pd.Series(distances, index=etiquettes[rattaches])
+        .groupby(level=0).median()
+        .rename("rayon_median_km")
+    )
+    return clusters.join(rayons).reset_index()
+
+
+# Fonction : comparer la mortalité des clusters selon leur étendue
+# Input  : etendue (DataFrame) — sortie de mesurer_etendue_clusters
+#          bornes_km (tuple) — limites des classes de rayon médian, en km
+# Output : DataFrame — une ligne par classe : clusters, accidents, taux de mortalité
+def resumer_mortalite_par_etendue(
+    etendue: pd.DataFrame, bornes_km: tuple = (2, 5, 10)
+) -> pd.DataFrame:
+    bornes = [0, *bornes_km, np.inf]
+    noms = [f"moins de {bornes_km[0]} km"]
+    noms += [f"{a} à {b} km" for a, b in zip(bornes_km, bornes_km[1:])]
+    noms += [f"plus de {bornes_km[-1]} km"]
+    classes = pd.cut(etendue["rayon_median_km"], bornes, labels=noms, right=False)
+    resume = etendue.groupby(classes, observed=False).agg(
+        nombre_clusters=("cluster", "size"),
+        nombre_accidents=("nombre_accidents", "sum"),
+        nombre_accidents_mortels=("nombre_accidents_mortels", "sum"),
+    )
+    resume["taux_mortalite_accidents_pct"] = (
+        100 * resume["nombre_accidents_mortels"] / resume["nombre_accidents"]
+    )
+    resume.index.name = "rayon_median"
+    return resume.reset_index()
+
+
 # Fonction : charger la configuration et exécuter Q4 sur le Parquet
 # Input  : config (dict | None) — configuration ; None charge config/config.yaml
 # Output : dict — résultats vérifiés de Q4
@@ -331,12 +431,16 @@ def executer_q4(config: dict | None = None) -> dict:
         config = load_config(racine_projet / "config" / "config.yaml")
 
     parametres = config.get("analysis", {}).get("spatial_clustering", {})
+    methode = parametres.get("method", "dbscan")
     eps_km = parametres.get("eps_km")
     min_samples = parametres.get("min_samples")
-    if eps_km is None or min_samples is None:
+    min_cluster_size = parametres.get("min_cluster_size")
+    requis = {"dbscan": eps_km, "hdbscan": min_cluster_size}.get(methode, 0)
+    if min_samples is None or requis is None:
+        cle = "eps_km" if methode == "dbscan" else "min_cluster_size"
         raise ValueError(
             "Paramètres Q4 absents : renseignez analysis.spatial_clustering."
-            "eps_km et min_samples dans config/config.yaml."
+            f"{cle} et min_samples dans config/config.yaml."
         )
 
     accidents = charger_accidents(config)
@@ -345,6 +449,8 @@ def executer_q4(config: dict | None = None) -> dict:
         eps_km=eps_km,
         min_samples=min_samples,
         random_seed=config.get("random_seed", 42),
+        methode=methode,
+        min_cluster_size=min_cluster_size,
     )
 
 
@@ -383,8 +489,9 @@ if __name__ == "__main__":
     verifier_q4(sortie)
 
     mesures = sortie["evaluation"].set_index("métrique")["valeur"]
+    methode = "HDBSCAN" if "min_cluster_size" in mesures.index else "DBSCAN"
     print(
-        f"Q4 — {int(mesures['nombre_accidents']):,} accidents, "
+        f"Q4 ({methode}) — {int(mesures['nombre_accidents']):,} accidents, "
         f"{int(mesures['nombre_clusters']):,} clusters, "
         f"{mesures['part_bruit_pct']:.2f} % de bruit, "
         f"silhouette {mesures['silhouette_haversine']:.4f}"

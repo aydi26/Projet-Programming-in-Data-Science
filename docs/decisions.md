@@ -317,6 +317,15 @@
 - ⚠️ **L'intervalle couvre 100 % des mois testés** (36 sur 36), au lieu de 95 %. Il est donc probablement trop large, à cause des mois atypiques de 2020-2021 non corrigés qui gonflent la variance des résidus. On le publie tel quel en le disant : il est **prudent**, au sens où il surestime l'incertitude plutôt qu'il ne la sous-estime.
 - **Limite de la validation** : l'ordre a été choisi sur 2019-2024, donc les scores de 2023 et 2024 sont légèrement optimistes. Seul 2025 est entièrement hors échantillon.
 
+### D-031 — Q4 : HDBSCAN au lieu de DBSCAN
+- **Statut** : 🟡 **proposée le 28/11 par Richard (chef d'équipe), en l'absence de Clément, pilote de Q4.** À confirmer par l'équipe le 30/11. Elle répond au point 2 du §10 de la fiche Q4.
+- **Contexte** : avec DBSCAN (`eps_km=0,30`, `min_samples=5`), la silhouette est négative (−0,0762) et l'agglomération parisienne forme un seul cluster de 95 493 accidents. La cause est le rayon unique : la densité des accidents varie trop d'une zone à l'autre.
+- **Choix** : `sklearn.cluster.HDBSCAN`, distance haversine, `min_cluster_size=100`, `min_samples=5`. HDBSCAN adapte la densité à chaque zone. Résultat sur les 361 589 accidents : **653 clusters, 33,04 % de bruit, silhouette +0,5158** (référence permutée −0,8325). Le plus grand cluster compte 10 034 accidents.
+- **Ce qui ne change pas** : le périmètre (D-003, D-014), le format des tables `data/final/q4_*.csv` et le dashboard. DBSCAN reste disponible : `method: "dbscan"` dans `config.yaml` redonne exactement les tables de la PR #41 (vérifié octet par octet le 28/11).
+- **Coût** : 40 à 70 minutes par exécution sur nos machines, contre 18 s pour DBSCAN. Le calcul n'est donc pas relancé à chaque fois, et le notebook 08 lit les tables déjà écrites s'il le faut.
+- ⚠️ **Lecture imposée** : les clusters HDBSCAN plus mortels que la base sont des **zones étendues et peu denses** (rayon médian de 5,2 km), pas des points noirs (fiche Q4, analyse du 28/11, fonction `mesurer_etendue_clusters`). Il ne faut jamais les présenter comme des lieux dangereux.
+- **Si l'équipe refuse le 30/11** : remettre `method: "dbscan"` et relancer le module (18 s). Le message 5 de `interpretation.md` reprend alors sa version DBSCAN.
+
 ---
 
 ## Fiches des 4 requêtes (étape 8)
@@ -786,3 +795,34 @@ Mesurées avec le module de la PR #41 et l'échantillonneur de `src/evaluation.p
 
   HDBSCAN adapte la densité à chaque zone : il ne fusionne plus l'agglomération parisienne en un seul cluster (le plus grand passe de 95 493 à 10 034 accidents), classe moins d'accidents en bruit et obtient une silhouette nettement positive. **Coût** : 39 minutes par réglage sur cette machine (temps quasi quadratique : 4 s pour 10 000 points, 58 s pour 40 000), contre 18 s pour DBSCAN. Un seul réglage a été mesuré, et ses clusters n'ont pas encore été analysés (mortalité, localisation).
 - **Pour le point 2**, deux options réalistes avant le gel du 02/12 : **(a)** garder DBSCAN et présenter les clusters d'au moins 100 accidents, avec le cluster parisien comme limite annoncée ; **(b)** passer Q4 à HDBSCAN : `q4_spatial_clustering.py` et le notebook 08 à adapter par Clément, environ 40 minutes par exécution, et les mêmes tables `data/final/q4_*.csv` (le dashboard n'a rien à changer). Le choix revient à la séance.
+
+#### Bascule vers HDBSCAN (Richard, 28/11, en l'absence de Clément)
+
+Clément étant indisponible, l'option (b) a été réalisée pour lui, en gardant sa méthode et son code. Le choix est proposé en **D-031**, à confirmer le 30/11.
+
+- **Code** : `q4_spatial_clustering.py` accepte `method: "dbscan"` ou `"hdbscan"` dans `config.yaml`, avec `min_cluster_size` pour HDBSCAN. La table d'évaluation porte `min_cluster_size` au lieu de `eps_km`, ce qui permet au dashboard de nommer la méthode. Tests ajoutés dans `tests/test_q4_spatial_clustering.py` et `tests/test_dashboard.py`. Avec `method: "dbscan"`, les tables de la PR #41 sont reproduites octet par octet.
+- **Analyse des 653 clusters** (tous d'au moins 100 accidents, par construction) :
+
+  | | DBSCAN, clusters ≥ 100 | HDBSCAN |
+  |---|---:|---:|
+  | Clusters | 126 | 653 |
+  | Accidents dans ces clusters | 180 450 | 242 106 |
+  | Accidents mortels dans ces clusters (sur 20 384) | 2 600 | 10 782 |
+  | Mortalité médiane d'un cluster | 1,89 % | 3,22 % (max. 27,83 %) |
+  | Clusters au-dessus de la base de 5,64 % | 4 | 241 (72 964 accidents, 6 713 mortels) |
+  | À moins de 30 km de Paris | 10 clusters | 272 clusters, 61 177 accidents, 0,99 % mortels |
+
+- **Les 241 clusters « plus mortels » ne sont pas des points noirs.** Leur rayon médian (distance médiane d'un accident au centre de son cluster) est de **5,23 km** (90ᵉ centile 11,5 km), contre **0,63 km** (90ᵉ centile 3,0 km) pour les autres. Sur les 653 clusters, la corrélation de Spearman entre ce rayon et la mortalité vaut **0,855** :
+
+  | Rayon médian du cluster | Clusters | Accidents | Part de mortels |
+  |---|---:|---:|---:|
+  | moins de 2 km | 353 | 84 534 | 1,58 % |
+  | 2 à 5 km | 165 | 106 193 | 4,83 % |
+  | 5 à 10 km | 99 | 39 849 | 7,56 % |
+  | plus de 10 km | 36 | 11 530 | 11,38 % |
+
+  Exemples : le cluster le plus mortel (centre 50,36 N, 3,46 E, département 59) compte 212 accidents dont 27,8 % mortels, sur un rayon de 7,9 km ; un cluster autour de Toulouse réunit 3 585 accidents à 7,39 %, sur un rayon de 5,9 km et trois départements.
+- **Lecture proposée** : plus une concentration d'accidents est dense, moins ses accidents sont mortels. C'est cohérent avec Q1 (Spearman −0,67 entre accidents par habitant et mortalité des départements) et avec la mortalité hors agglomération (10,4 % contre 3,0 %). Un cluster étendu couvre une zone, pas un lieu précis.
+- **Le hors agglomération n'explique qu'une partie de l'écart** (colonne `agg`, mesurée le 28/11) : la part d'accidents hors agglomération est de 28,1 % dans les clusters de moins de 2 km, 26,5 % de 2 à 5 km, 44,6 % de 5 à 10 km et 56,3 % au-delà de 10 km. Les clusters de 2 à 5 km sont donc aussi urbains que les plus compacts, mais trois fois plus mortels (4,83 % contre 1,58 %). D'autres facteurs, non mesurés ici (vitesse, type de route, trafic), entrent en jeu.
+- **Limites** : le rayon dépend de la densité locale, donc ce lien décrit la structure spatiale des accidents, pas un risque par kilomètre ou par usager. Un seul réglage HDBSCAN a été calculé, faute de temps (40 à 70 min chacun). La sensibilité à `min_cluster_size` reste à mesurer si l'équipe le demande.
+- **Reproductibilité** : le notebook 08, réexécuté le 28/11 (41 min), écrit des `data/final/q4_*.csv` **identiques octet par octet** à ceux du calcul exploratoire. HDBSCAN est déterministe sur ces données.
