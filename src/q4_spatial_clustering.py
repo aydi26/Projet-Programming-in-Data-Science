@@ -15,6 +15,7 @@ Sans clé method, le module garde DBSCAN.
 
 from __future__ import annotations
 
+import hashlib
 import sys
 from pathlib import Path
 
@@ -24,6 +25,7 @@ if str(racine_projet) not in sys.path:
 
 import numpy as np
 import pandas as pd
+import sklearn
 from sklearn.cluster import DBSCAN, HDBSCAN
 
 from src.data_loading import get_path, load_config
@@ -219,14 +221,60 @@ def construire_modele(methode, eps_km, min_samples, min_cluster_size=None):
     raise ValueError(f"Méthode inconnue : {methode!r}. Choisir parmi {METHODES}.")
 
 
+# Cache des étiquettes — ajouté par Richard le 28/11 pour la démo du notebook final
+# Fonction : résumer tout ce qui détermine les étiquettes du clustering
+# Input  : coordonnees_rad (ndarray) — latitudes/longitudes en radians
+#          methode (str), eps_km (float | None), min_samples (int),
+#          min_cluster_size (int | None) — paramètres du modèle
+# Output : str — empreinte SHA-256 ; elle change si une coordonnée, un
+#          paramètre ou la version de scikit-learn change
+def signature_clustering(coordonnees_rad, methode, eps_km, min_samples, min_cluster_size):
+    empreinte = hashlib.sha256()
+    parametres = f"{methode}|{eps_km}|{min_samples}|{min_cluster_size}|{sklearn.__version__}"
+    empreinte.update(parametres.encode("utf-8"))
+    empreinte.update(np.ascontiguousarray(coordonnees_rad, dtype=np.float64).tobytes())
+    return empreinte.hexdigest()
+
+
+# Fonction : relire des étiquettes de clustering déjà calculées
+# Input  : cache (Path | None) — fichier .npz ; signature (str) ; nombre (int) —
+#          nombre d'accidents attendu
+# Output : ndarray | None — les étiquettes si le cache existe et correspond
+#          exactement, None sinon (il faut alors recalculer)
+def lire_etiquettes_en_cache(cache, signature, nombre):
+    if cache is None or not Path(cache).exists():
+        return None
+    with np.load(cache, allow_pickle=False) as contenu:
+        if str(contenu["signature"]) != signature or len(contenu["etiquettes"]) != nombre:
+            return None
+        print(f"  étiquettes relues depuis {Path(cache).name} (signature identique)")
+        return contenu["etiquettes"].copy()
+
+
+# Fonction : enregistrer les étiquettes de clustering pour les relire plus tard
+# Input  : cache (Path | None) — fichier .npz ; None n'écrit rien
+#          signature (str), etiquettes (ndarray)
+# Output : None
+def ecrire_etiquettes_en_cache(cache, signature, etiquettes):
+    if cache is None:
+        return
+    Path(cache).parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(cache, signature=np.array(signature), etiquettes=etiquettes)
+
+
 # Fonction : analyser un tableau d'accidents avec DBSCAN ou HDBSCAN
 # Input  : accidents (DataFrame), eps_km (float | None), min_samples (int),
 #          random_seed (int), methode (str) — "dbscan" par défaut,
 #          min_cluster_size (int | None) — requis pour "hdbscan"
+#          cache (Path | None) — fichier .npz des étiquettes déjà calculées ;
+#              None (défaut) recalcule toujours
 # Output : dict — données filtrées, étiquettes, clusters et évaluation
 # Note   : q4_evaluation.csv garde exactement les mêmes lignes pour DBSCAN ;
 #          pour HDBSCAN, la ligne eps_km est remplacée par min_cluster_size,
 #          ce qui permet au dashboard de savoir quelle méthode a produit la table.
+#          Le cache n'est relu que si sa signature correspond (cf.
+#          signature_clustering) : il évite de refaire 40 à 70 min de HDBSCAN
+#          lors de la démo du notebook final, sans changer aucun résultat.
 def analyser_accidents(
     accidents: pd.DataFrame,
     eps_km: float | None,
@@ -234,6 +282,7 @@ def analyser_accidents(
     random_seed: int = 42,
     methode: str = "dbscan",
     min_cluster_size: int | None = None,
+    cache: Path | None = None,
 ) -> dict:
     if (
         isinstance(min_samples, bool)
@@ -253,7 +302,13 @@ def analyser_accidents(
     coordonnees_rad = np.radians(
         retenus[["lat", "long"]].to_numpy(dtype=np.float64)
     )
-    etiquettes = modele.fit_predict(coordonnees_rad)
+    signature = signature_clustering(
+        coordonnees_rad, methode, eps_km, min_samples, min_cluster_size
+    )
+    etiquettes = lire_etiquettes_en_cache(cache, signature, len(retenus))
+    if etiquettes is None:
+        etiquettes = modele.fit_predict(coordonnees_rad)
+        ecrire_etiquettes_en_cache(cache, signature, etiquettes)
     clusters = agreger_clusters(retenus, etiquettes)
 
     nombre_non_bruites = int(np.count_nonzero(etiquettes != -1))
@@ -425,8 +480,10 @@ def resumer_mortalite_par_etendue(
 
 # Fonction : charger la configuration et exécuter Q4 sur le Parquet
 # Input  : config (dict | None) — configuration ; None charge config/config.yaml
+#          utiliser_cache (bool) — relire les étiquettes de
+#              data/processed/q4_etiquettes.npz si elles correspondent exactement
 # Output : dict — résultats vérifiés de Q4
-def executer_q4(config: dict | None = None) -> dict:
+def executer_q4(config: dict | None = None, utiliser_cache: bool = False) -> dict:
     if config is None:
         config = load_config(racine_projet / "config" / "config.yaml")
 
@@ -451,6 +508,8 @@ def executer_q4(config: dict | None = None) -> dict:
         random_seed=config.get("random_seed", 42),
         methode=methode,
         min_cluster_size=min_cluster_size,
+        cache=(Path(get_path(config, "processed")) / "q4_etiquettes.npz"
+               if utiliser_cache else None),
     )
 
 

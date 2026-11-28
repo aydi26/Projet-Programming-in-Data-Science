@@ -324,6 +324,7 @@
 - **Ce qui ne change pas** : le périmètre (D-003, D-014), le format des tables `data/final/q4_*.csv` et le dashboard. DBSCAN reste disponible : `method: "dbscan"` dans `config.yaml` redonne exactement les tables de la PR #41 (vérifié octet par octet le 28/11).
 - **Coût** : 40 à 70 minutes par exécution sur nos machines, contre 18 s pour DBSCAN. Le calcul n'est donc pas relancé à chaque fois, et le notebook 08 lit les tables déjà écrites s'il le faut.
 - ⚠️ **Lecture imposée** : les clusters HDBSCAN plus mortels que la base sont des **zones étendues et peu denses** (rayon médian de 5,2 km), pas des points noirs (fiche Q4, analyse du 28/11, fonction `mesurer_etendue_clusters`). Il ne faut jamais les présenter comme des lieux dangereux.
+- **Démo du notebook final** (ajout du 28/11) : `executer_q4(config, utiliser_cache=True)` relit les étiquettes de `data/processed/q4_etiquettes.npz` au lieu de refaire 40 à 70 min de calcul. Elles ne sont relues que si une empreinte SHA-256 des coordonnées, de la méthode, des paramètres et de la version de scikit-learn est identique ; sinon le calcul est refait. Le module et le notebook 08 gardent leur comportement (pas de cache par défaut).
 - **Si l'équipe refuse le 30/11** : remettre `method: "dbscan"` et relancer le module (18 s). Le message 5 de `interpretation.md` reprend alors sa version DBSCAN.
 
 ---

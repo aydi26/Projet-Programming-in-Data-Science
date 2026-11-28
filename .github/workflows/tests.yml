@@ -14,6 +14,7 @@
 #   - tests/test_q4_spatial_clustering.py → Q4, DBSCAN sur données synthétiques
 #   - tests/test_evaluation.py           → métriques communes (MAE, RMSE, MAPE…)
 #   - tests/test_dashboard.py            → dashboard, sur les tables versionnées de data/final/
+#   - tests/test_assembler_notebook.py   → règles du sujet dans le notebook final assemblé
 # tests/test_data_loading.py et tests/test_environment.py sont exclus : le premier
 # a besoin des données, le second vérifie une installation locale complète (Dash,
 # mlxtend, statsmodels) et relève de D-005, pas de la CI.
@@ -67,4 +68,5 @@ jobs:
             tests/test_q3_forecasting.py \
             tests/test_q4_spatial_clustering.py \
             tests/test_evaluation.py \
-            tests/test_dashboard.py
+            tests/test_dashboard.py \
+            tests/test_assembler_notebook.py

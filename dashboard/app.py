@@ -1137,7 +1137,11 @@ def exporter_html(tables=None, chemin=None):
 def lancer_dashboard(jupyter_mode=None, port=PORT, exporter=True):
     tables = charger_tables()
     if exporter:
-        print(f"Export HTML : {exporter_html(tables)}")
+        chemin = Path(exporter_html(tables))
+        # Chemin relatif au dépôt : le chemin absolu exposerait le dossier personnel
+        # de la machine dans les sorties du notebook final.
+        affiche = chemin.relative_to(RACINE) if chemin.is_relative_to(RACINE) else chemin
+        print(f"Export HTML : {affiche}")
     app = creer_app(tables)
     options = {"jupyter_mode": jupyter_mode} if jupyter_mode else {}
     app.run(host="127.0.0.1", port=port, debug=False, **options)

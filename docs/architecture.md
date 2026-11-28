@@ -91,6 +91,8 @@ Or le correcteur lit le notebook. Si celui-ci se contente de faire `from src.ana
 - **pendant le développement**, `src/` est la source de vérité : c'est testable, relisible en PR, et cela évite les conflits de notebooks ;
 - **pour le rendu** (étape 14), on **assemble** le notebook final dans `deliverables/` : une section par module, qui reprend les fonctions de `src/` dans des cellules, avec des cellules markdown explicatives entre elles, puis le bloc `main`.
 
+**Mis en œuvre le 28/11** : `scripts/assembler_notebook.py` génère le notebook final et vérifie les règles du sujet avant de l'écrire (cf. `deliverables/README.md`).
+
 L'alternative (tout écrire directement dans un seul notebook partagé) est plus simple au départ. Mais à 4, elle produit des conflits Git permanents sur un même `.ipynb`.
 
 ## 4. Évolution prévue
