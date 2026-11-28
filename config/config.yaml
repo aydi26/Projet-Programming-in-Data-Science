@@ -9,10 +9,10 @@ project:
   name: "Accidents corporels de la circulation routière en France"
   dataset_name: "BAAC — Bases de données annuelles des accidents corporels (ONISR)"
   team:
-    - "Richard"
-    - "Clément"
-    - "Adrian"
-    - "Oussama"
+    - "Richard Kuete"
+    - "Clément Samson"
+    - "Adrian Verdes"
+    - "Oussama Khadraoui"
   leader: "Richard_Kuete"               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
   repository: "https://github.com/aydi26/Projet-Programming-in-Data-Science"   # lien affiché dans le dashboard et le notebook final
 
