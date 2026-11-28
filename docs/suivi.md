@@ -21,7 +21,7 @@
 | 10 | Préparation à la modélisation | 🟡 Fait pour Q2 : seuil de support justifié par balayage (D-027). Fait pour Q3 : découpage chronologique, avec choix du modèle sur 2019-2024, validation glissante sur 2023-2024 et test sur 2025 (D-029, D-030). Fait pour Q4 : métropole, 4 coordonnées suspectes exclues, 4 réglages DBSCAN mesurés sur les 361 589 accidents, échantillonnage écarté mesures à l'appui (fiche Q4 §3) | J4 |
 | 11 | Les 4 requêtes (+ ML éventuel) | 🟡 **Q1** (PR #27), **Q2** (PR #28, effectifs corrigés en PR #33) et **Q3** (PR #32) faites, ainsi que **Q4** (PR #41, Clément) : DBSCAN haversine, 4 313 clusters, 37,2 % de bruit | J4 |
 | 12 | Évaluation | 🟡 `src/evaluation.py` créé (MAE, RMSE, MAPE, couverture d'intervalle, tableau comparatif, PR #32). Q3 est évaluée contre une prévision naïve saisonnière. Q4 : silhouette haversine, silhouette de référence (étiquettes permutées) et part de bruit (PR #41). Reste Q2 (règles non triviales) | J4 |
-| 13 | Interprétation | ⚪ À faire | J4 |
+| 13 | Interprétation | 🟡 Synthèse proposée le 28/11 (`interpretation.md`) : fil rouge « volume ≠ gravité », 5 messages clés avec leur limite, limites communes, plan des slides. À valider en séance le 30/11 ; message Q4 à revoir après le choix DBSCAN / HDBSCAN | J4 |
 | 14 | Restitution et livrables | ⚪ À faire | J5 |
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
