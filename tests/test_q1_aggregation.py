@@ -105,8 +105,12 @@ def test_tracer_classement_ignore_les_valeurs_manquantes():
     assert figure.layout.xaxis.type == "category"
 
 
-def test_tracer_volume_et_taux_utilise_deux_axes():
-    """Le volume est en barres et le taux en ligne sur un second axe."""
+def test_tracer_volume_et_taux_utilise_deux_panneaux():
+    """Volume et taux ont chacun leur échelle, dans deux panneaux alignés.
+
+    Révisé le 28/11 (Richard) : un double axe superposé suggère une corrélation
+    qui dépend du choix arbitraire des deux échelles ; deux panneaux non.
+    """
     from src.visualization import tracer_volume_et_taux
 
     resultat = pd.DataFrame({
@@ -119,8 +123,10 @@ def test_tracer_volume_et_taux_utilise_deux_axes():
         resultat, "tranche", "nombre_accidents", "taux_mortalite_accidents_pct", "Titre"
     )
 
-    assert [trace.type for trace in figure.data] == ["bar", "scatter"]
+    assert [trace.type for trace in figure.data] == ["bar", "bar"]
     assert figure.data[1].yaxis == "y2"
+    assert figure.layout.yaxis2.overlaying is None          # pas de superposition
+    assert figure.layout.yaxis.domain[0] > figure.layout.yaxis2.domain[1]   # volume au-dessus
 
 
 # Fonction : fabriquer une petite table d'accidents avec heures et départements

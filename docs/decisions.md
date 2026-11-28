@@ -758,7 +758,7 @@ Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon 
 - `notebooks/08_requete_spatiale_clustering.ipynb`, appelant le module et expliquant chaque indicateur.
 - Métriques silhouette et part de bruit dans `src/evaluation.py`, avec leurs tests dans `tests/test_evaluation.py`.
 - `tests/test_q4_spatial_clustering.py` sur des données synthétiques, sans téléchargement ; tests ajoutés à `.github/workflows/tests.yml`.
-- Graphiques Q4 ajoutés à la fin de `src/visualization.py`, sans modifier les fonctions existantes ; avec Plotly 7.1.0, utiliser `px.scatter_map` ou `px.density_map`.
+- Graphiques Q4 ajoutés à la fin de `src/visualization.py`, sans modifier les fonctions existantes ; avec Plotly 7.1.0, utiliser `px.scatter_map` ou `px.density_map`. *28/11 : la carte passe à `px.scatter_geo`, qui s'affiche hors ligne et sans WebGL (cf. `stack_technique.md`).*
 - Pour le dashboard, sans modifier `dashboard/app.py` :
   - `data/final/q4_clusters.csv` : une ligne par cluster, avec exactement `cluster`, `lat`, `long`, `nombre_accidents`, `nombre_accidents_mortels`, `taux_mortalite_accidents_pct` ;
   - `data/final/q4_evaluation.csv` : colonnes `métrique`, `valeur`.

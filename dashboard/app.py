@@ -12,7 +12,9 @@ Crédits :
   dataset, export HTML statique comme preuve de fonctionnement), branche
   oussama_project_tasks ;
 - Richard : version branchée sur data/final/, vue d'ensemble, filtres,
-  onglet Q4 qui se remplit dès que Q4 écrit ses tables, onglet méthodologie.
+  onglet Q4 qui se remplit dès que Q4 écrit ses tables, onglet méthodologie ;
+  refonte visuelle du 28/11 (en-tête, onglets, cartes par requête, encadrés,
+  tableaux au format français).
 
 Lancer :  python dashboard/app.py
           → écrit l'export HTML (config : paths.dashboard_export), puis sert le
@@ -25,9 +27,11 @@ import sys
 from html import escape
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import plotly.io as pio
 from dash import Dash, Input, Output, dash_table, dcc, html
+from dash.dash_table.Format import Format, Group, Scheme
 
 RACINE = Path(__file__).resolve().parents[1]
 if str(RACINE) not in sys.path:
@@ -36,6 +40,7 @@ if str(RACINE) not in sys.path:
 from src.data_loading import load_config
 from src.q3_forecasting import ANNEES_HORS_PROFIL
 from src.visualization import (
+    NOMS_MOIS,
     tracer_balayage_support,
     tracer_classement,
     tracer_clusters_q4,
@@ -101,6 +106,32 @@ LIBELLES_Q1 = {
 INDICATEURS_Q1 = ["nombre_accidents", "taux_annuel_moyen_pour_100k", "taux_mortalite_accidents_pct"]
 TERRITOIRES = {"tous": "France entière", "metropole": "Métropole", "outre_mer": "Outre-mer"}
 METRIQUES_Q3 = ["MAE", "RMSE", "MAPE (%)"]
+
+# Libellés lisibles des métriques de q4_evaluation.csv (affichage seulement)
+LIBELLES_EVALUATION_Q4 = {
+    "nombre_accidents": "Accidents retenus (métropole, coordonnées fiables)",
+    "nombre_accidents_mortels": "dont accidents mortels",
+    "taux_mortalite_base_pct": "Mortalité de base (%)",
+    "nombre_clusters": "Clusters détectés",
+    "nombre_points_bruit": "Accidents classés en bruit",
+    "part_bruit_pct": "Part de bruit (%)",
+    "silhouette_haversine": "Silhouette (distance haversine)",
+    "silhouette_reference_permutation": "Silhouette de référence (étiquettes permutées)",
+    "nombre_points_silhouette": "Accidents échantillonnés pour la silhouette",
+    "eps_km": "Rayon eps en km (DBSCAN)",
+    "min_cluster_size": "Taille minimale d'un cluster (HDBSCAN)",
+    "min_samples": "Voisins minimum (min_samples)",
+    "random_seed": "Graine aléatoire",
+}
+
+# Onglets : Dash impose des styles en ligne (boîtes grises) que seul un style en
+# ligne peut remplacer ; le reste de l'apparence est dans assets/style.css.
+STYLE_ONGLET = {"border": "none", "borderBottom": "3px solid transparent",
+                "flex": "0 0 auto", "width": "auto", "whiteSpace": "nowrap",
+                "background": "transparent", "padding": "14px 18px",
+                "color": "#5f6b7a", "fontWeight": 600}
+STYLE_ONGLET_ACTIF = {**STYLE_ONGLET, "color": "#0f2537",
+                      "borderBottom": "3px solid #257de0"}
 
 
 # =====================================================================
@@ -199,9 +230,11 @@ def methode_q4(mesures):
 # Fonction : écrire un nombre à la française
 # Input  : valeur (float), decimales (int)
 # Output : str — "382 721", "5,75"
+# Note   : le séparateur des milliers est une espace INSÉCABLE : sinon un nombre
+#          peut être coupé en fin de ligne (« 55 » puis « 093 »).
 def fr(valeur, decimales=0):
     texte = f"{valeur:,.{decimales}f}"
-    return texte.replace(",", " ").replace(".", ",")
+    return texte.replace(",", "\u00a0").replace(".", ",")
 
 
 # Fonction : convertir le petit sous-ensemble de Markdown utilisé ici en HTML
@@ -214,6 +247,8 @@ def markdown_vers_html(texte):
         lignes = [escape(ligne.strip()) for ligne in paragraphe.strip().splitlines()]
         lignes = [re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", ligne) for ligne in lignes]
         lignes = [re.sub(r"`(.+?)`", r"<code>\1</code>", ligne) for ligne in lignes]
+        lignes = [re.sub(r"(?<![*\w])\*([^*\n]+?)\*(?!\*)", r"<em>\1</em>", ligne)
+                  for ligne in lignes]
         if all(ligne.startswith("- ") for ligne in lignes):
             items = "".join(f"<li>{ligne[2:]}</li>" for ligne in lignes)
             morceaux.append(f"<ul>{items}</ul>")
@@ -222,10 +257,54 @@ def markdown_vers_html(texte):
     return "".join(morceaux)
 
 
+# Fonction : préparer les colonnes d'une DataTable, nombres au format français
+# Input  : table (DataFrame) ; decimales (dict | None) — {colonne: décimales}
+# Output : list[dict] — colonnes Dash ; les colonnes numériques restent triables
+#          comme des nombres, mais s'affichent « 2 113 705 » et « 5,75 »
+# Note   : une colonne dont toutes les valeurs sont entières s'affiche sans
+#          décimale (population, effectifs) ; les autres avec 2 décimales.
+def colonnes_table(table, decimales=None):
+    colonnes = []
+    for colonne in table.columns:
+        serie = table[colonne]
+        if not pd.api.types.is_numeric_dtype(serie) or pd.api.types.is_bool_dtype(serie):
+            colonnes.append({"name": colonne, "id": colonne})
+            continue
+        valeurs = serie.dropna()
+        entiere = valeurs.empty or bool((valeurs == valeurs.round()).all())
+        precision = (decimales or {}).get(colonne, 0 if entiere else 2)
+        format_fr = Format(precision=precision, scheme=Scheme.fixed, group=Group.yes,
+                           groups=3, group_delimiter=" ", decimal_delimiter=",")
+        colonnes.append({"name": colonne, "id": colonne, "type": "numeric",
+                         "format": format_fr})
+    return colonnes
+
+
+# Fonction : écrire une table en HTML, nombres au format français
+# Input  : table (DataFrame) ; lignes (int) — nombre maximal de lignes affichées
+# Output : str — tableau HTML (export statique)
+def table_vers_html(table, lignes=25):
+    extrait = table.head(lignes).copy()
+    for colonne in extrait.columns:
+        serie = extrait[colonne]
+        if pd.api.types.is_numeric_dtype(serie) and not pd.api.types.is_bool_dtype(serie):
+            valeurs = serie.dropna()
+            entiere = valeurs.empty or bool((valeurs == valeurs.round()).all())
+            extrait[colonne] = [
+                "—" if pd.isna(valeur) else fr(valeur, 0 if entiere else 2) for valeur in serie
+            ]
+    return extrait.to_html(index=False, classes="table", border=0, na_rep="—")
+
+
 # Un onglet est une liste de BLOCS, rendus deux fois : en composants Dash pour
 # l'application, en HTML pour l'export. Écrire le contenu une seule fois garantit
 # que la preuve de fonctionnement montre bien ce que montre le dashboard.
-#   ("titre", str) · ("texte", markdown[, id]) · ("cartes", [(valeur, libellé)])
+#   ("titre", str) · ("texte", markdown[, id])
+#   ("cartes", [(valeur, libellé[, ton])]) — ton : "volume", "gravite" ou "neutre"
+#   ("accroche", titre, markdown) — bandeau du message central
+#   ("requetes", [dict]) — une carte par requête : etiquette, question, valeur,
+#       legende, phrase (markdown), ton
+#   ("encadre", markdown, genre) — genre : "lecture" ou "limite"
 #   ("figure", Figure, id | None) · ("table", DataFrame, id | None)
 #   ("controles", [composants Dash]) — application seulement
 
@@ -241,34 +320,58 @@ def bloc_vers_dash(bloc):
         if len(bloc) > 2 and bloc[2]:              # texte mis à jour par un filtre
             return dcc.Markdown(bloc[1], className="texte", id=bloc[2])
         return dcc.Markdown(bloc[1], className="texte")
+    if genre == "accroche":
+        return html.Div([html.P("Le fil rouge", className="accroche-surtitre"),
+                         html.H2(bloc[1]), dcc.Markdown(bloc[2])], className="accroche")
+    if genre == "encadre":
+        return dcc.Markdown(bloc[1], className=f"texte encadre encadre-{bloc[2]}")
     if genre == "cartes":
         return html.Div(
-            [html.Div([html.Div(valeur, className="valeur"), html.Div(libelle, className="libelle")],
-                      className="carte")
-             for valeur, libelle in bloc[1]],
+            [html.Div([html.Div(carte[0], className="valeur"),
+                       html.Div(carte[1], className="libelle")],
+                      className=f"carte ton-{carte[2] if len(carte) > 2 else 'neutre'}")
+             for carte in bloc[1]],
             className="cartes",
+        )
+    if genre == "requetes":
+        return html.Div(
+            [html.Div([html.Div(r["etiquette"], className="requete-etiquette"),
+                       html.Div(r["question"], className="requete-question"),
+                       html.Div(r["valeur"], className=f"requete-valeur ton-{r['ton']}"),
+                       html.Div(r["legende"], className="requete-legende"),
+                       dcc.Markdown(r["phrase"], className="requete-phrase")],
+                      className="requete")
+             for r in bloc[1]],
+            className="requetes",
         )
     if genre == "figure":
         proprietes = {"figure": bloc[1], "config": {"displaylogo": False}}
         if bloc[2]:
             proprietes["id"] = bloc[2]
-        return dcc.Graph(**proprietes)
+        return html.Div(dcc.Graph(**proprietes), className="figure")
     if genre == "table":
         table = bloc[1]
         proprietes = {
             "data": table.to_dict("records"),
-            "columns": [{"name": colonne, "id": colonne} for colonne in table.columns],
+            "columns": colonnes_table(table),
             "page_size": 12,
             "sort_action": "native",
             "filter_action": "native",
+            "style_as_list_view": True,
             "style_table": {"overflowX": "auto"},
-            "style_cell": {"textAlign": "left", "padding": "6px",
-                           "fontFamily": "inherit", "fontSize": "13px"},
-            "style_header": {"fontWeight": "bold", "backgroundColor": "#f2f4f7"},
+            "style_cell": {"textAlign": "left", "padding": "8px 10px",
+                           "fontFamily": "inherit", "fontSize": "13px",
+                           "color": "#1f2933", "border": "none",
+                           "borderBottom": "1px solid #e8ebf0"},
+            "style_header": {"fontWeight": 600, "backgroundColor": "#f1f4f8",
+                             "color": "#5f6b7a", "border": "none"},
+            "style_filter": {"backgroundColor": "#fbfcfd"},
+            "style_data_conditional": [
+                {"if": {"row_index": "odd"}, "backgroundColor": "#fafbfc"}],
         }
         if bloc[2]:
             proprietes["id"] = bloc[2]
-        return dash_table.DataTable(**proprietes)
+        return html.Div(dash_table.DataTable(**proprietes), className="table-conteneur")
     if genre == "controles":
         return html.Div(bloc[1], className="controles")
     raise ValueError(f"Bloc inconnu : {genre!r}")
@@ -284,13 +387,30 @@ def bloc_vers_html(bloc, plotly_inclus):
         return f"<h3>{escape(bloc[1])}</h3>"
     if genre == "texte":
         return f'<div class="texte">{markdown_vers_html(bloc[1])}</div>'
+    if genre == "accroche":
+        return ('<div class="accroche"><p class="accroche-surtitre">Le fil rouge</p>'
+                f"<h2>{escape(bloc[1])}</h2>{markdown_vers_html(bloc[2])}</div>")
+    if genre == "encadre":
+        return f'<div class="texte encadre encadre-{bloc[2]}">{markdown_vers_html(bloc[1])}</div>'
     if genre == "cartes":
         cartes = "".join(
-            f'<div class="carte"><div class="valeur">{escape(valeur)}</div>'
-            f'<div class="libelle">{escape(libelle)}</div></div>'
-            for valeur, libelle in bloc[1]
+            f'<div class="carte ton-{carte[2] if len(carte) > 2 else "neutre"}">'
+            f'<div class="valeur">{escape(carte[0])}</div>'
+            f'<div class="libelle">{escape(carte[1])}</div></div>'
+            for carte in bloc[1]
         )
         return f'<div class="cartes">{cartes}</div>'
+    if genre == "requetes":
+        cartes = "".join(
+            '<div class="requete">'
+            f'<div class="requete-etiquette">{escape(r["etiquette"])}</div>'
+            f'<div class="requete-question">{escape(r["question"])}</div>'
+            f'<div class="requete-valeur ton-{r["ton"]}">{escape(r["valeur"])}</div>'
+            f'<div class="requete-legende">{escape(r["legende"])}</div>'
+            f'<div class="requete-phrase">{markdown_vers_html(r["phrase"])}</div></div>'
+            for r in bloc[1]
+        )
+        return f'<div class="requetes">{cartes}</div>'
     if genre == "figure":
         # Plotly intégré au fichier, pas chargé depuis un CDN : la preuve doit
         # s'ouvrir hors ligne, sur la machine du correcteur.
@@ -300,7 +420,7 @@ def bloc_vers_html(bloc, plotly_inclus):
         plotly_inclus[0] = True
         return f'<div class="figure">{fragment}</div>'
     if genre == "table":
-        return bloc[1].head(25).to_html(index=False, classes="table", border=0)
+        return f'<div class="table-conteneur">{table_vers_html(bloc[1])}</div>'
     if genre == "controles":
         return ""
     raise ValueError(f"Bloc inconnu : {genre!r}")
@@ -334,15 +454,38 @@ def chiffres_cles(tables):
     }
 
 
+# Grandes villes de métropole (centre-ville, en degrés) pour nommer un cluster
+VILLES = {
+    "Paris": (48.853, 2.349), "Lyon": (45.764, 4.836), "Marseille": (43.296, 5.370),
+    "Toulouse": (43.605, 1.444), "Nice": (43.710, 7.262), "Nantes": (47.218, -1.554),
+    "Montpellier": (43.611, 3.877), "Strasbourg": (48.573, 7.752),
+    "Bordeaux": (44.838, -0.579), "Lille": (50.629, 3.057),
+}
+
+
 # Fonction : situer le centre d'un cluster en mots
 # Input  : lat, long (float) — centre du cluster, en degrés
-# Output : str — « autour de Paris » si le centre est à moins d'environ 30 km de
-#          Notre-Dame, sinon les coordonnées : la phrase reste vraie si les
-#          paramètres de Q4 changent après la séance
+# Output : str — « autour de Lyon » si le centre est à moins de 25 km d'une des
+#          grandes villes de VILLES, sinon les coordonnées : la phrase reste vraie
+#          si les paramètres de Q4 changent après la séance
+# Note   : distance approchée sur un plan local (1° de latitude ≈ 111 km), assez
+#          précise à cette échelle ; un simple carré en degrés étiquetait à tort
+#          « autour de Lille » un cluster situé près de Valenciennes.
 def situer(lat, long):
-    if abs(lat - 48.853) < 0.27 and abs(long - 2.349) < 0.41:
-        return "autour de Paris"
+    for ville, (lat_ville, long_ville) in VILLES.items():
+        nord_sud = 111.0 * (lat - lat_ville)
+        est_ouest = 111.0 * np.cos(np.radians(lat_ville)) * (long - long_ville)
+        if np.hypot(nord_sud, est_ouest) < 25:
+            return f"autour de {ville}"
     return f"centré en ({fr(lat, 2)} ; {fr(long, 2)})"
+
+
+# Fonction : rendre une règle de Q2 lisible
+# Input  : circonstances (str) — ex. "Zone=Hors agglomération + Luminosité=Nuit"
+# Output : str — ex. "Zone : Hors agglomération · Luminosité : Nuit"
+# Note   : affichage seulement ; les filtres travaillent sur le texte d'origine.
+def lisible(circonstances):
+    return circonstances.replace("=", " : ").replace(" + ", " · ")
 
 
 # Fonction : résumer Q4 en une phrase pour la vue d'ensemble
@@ -363,9 +506,9 @@ def phrase_q4(tables_q4):
         f"{situer(plus_grand['lat'], plus_grand['long'])}, réunit "
         f"{fr(plus_grand['nombre_accidents'])} accidents, dont "
         f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} %{seulement} sont mortels. "
-        f"Sur les {len(gros)} clusters d'au moins {SEUIL_CLUSTER} accidents, {au_dessus} "
+        f"{au_dessus} des {len(gros)} clusters d'au moins {SEUIL_CLUSTER} accidents "
         f"dépassent la mortalité de base. {lire_silhouette(silhouette)} (silhouette "
-        f"{fr(silhouette, 3)}) : résultat descriptif, à valider en séance."
+        f"{fr(silhouette, 3)})."
     )
 
 
@@ -384,43 +527,72 @@ def lire_silhouette(silhouette):
 
 # Fonction : construire l'onglet « Vue d'ensemble »
 # Input  : tables (dict)
-# Output : list[bloc]
+# Output : list[bloc] — le message central, les chiffres clés, une carte par
+#          requête et l'évolution annuelle ; tous les chiffres viennent des tables
 def blocs_vue_ensemble(tables):
     c = chiffres_cles(tables)
     q1 = tables["q1_departements"]
     plus_accidents = q1.loc[q1["nombre_accidents"].idxmax()]
     tranches = tables["q1_tranches_horaires"]
     plus_grave = tranches.loc[tranches["taux_mortalite_accidents_pct"].idxmax()]
-    regle = tables["q2_regles_mortalite"].sort_values("lift").iloc[-1]
-    annee_prevue = tables["q3_prevision_2026"].index.year[0]
+    regles = tables["q2_regles_mortalite"]
+    regle = regles.sort_values("lift").iloc[-1]
+    prevision = tables["q3_prevision_2026"]["prevision"]
+    annee_prevue = prevision.index.year[0]
     evolution = 100 * (c["prevision"] / c["observe_derniere_annee"] - 1)
+    tranche = plus_grave["tranche_horaire"].split(" (")[0].lower()
+
+    mesures = mesures_q4(tables["q4"])
+    if mesures is not None and "q4_clusters" in tables["q4"]:
+        carte_q4 = {"valeur": fr(mesures["nombre_clusters"]),
+                    "legende": f"zones de concentration des accidents ({methode_q4(mesures)})"}
+    else:
+        carte_q4 = {"valeur": "—", "legende": "clustering en attente"}
+
+    requetes = [
+        {"etiquette": "Q1 · Agrégation", "question": "Où et quand ?", "ton": "gravite",
+         "valeur": fr(plus_grave["taux_mortalite_accidents_pct"], 2) + " %",
+         "legende": f"des accidents de la tranche « {tranche} » sont mortels",
+         "phrase": (f"La {tranche} ne réunit que "
+                    f"{fr(plus_grave['part_accidents_pct'], 1)} % des accidents. Le "
+                    f"département {plus_accidents['dep']} en compte le plus "
+                    f"({fr(plus_accidents['nombre_accidents'])}), mais "
+                    f"{fr(plus_accidents['taux_mortalite_accidents_pct'], 2)} % seulement "
+                    "sont mortels.")},
+        {"etiquette": "Q2 · Motifs fréquents", "question": "Quelles circonstances ?",
+         "ton": "gravite", "valeur": "× " + fr(regle["lift"], 2),
+         "legende": "risque de base multiplié par la combinaison la plus aggravante",
+         "phrase": (f"« {lisible(regle['circonstances'])} » : "
+                    f"{fr(100 * regle['confidence'], 1)} % de ces accidents sont mortels. "
+                    f"{c['regles_aggravantes']} règles sur {c['regles']} aggravent le risque.")},
+        {"etiquette": "Q3 · Prévision", "question": "Combien en " + str(annee_prevue) + " ?",
+         "ton": "volume", "valeur": fr(c["prevision"]),
+         "legende": f"accidents corporels prévus en {annee_prevue} (SARIMA)",
+         "phrase": (f"Soit {fr(evolution, 1).replace('-', '−')} % par rapport à {c['annees'][-1]} "
+                    f"({fr(c['observe_derniere_annee'])}). Mois le plus chargé : "
+                    f"{NOMS_MOIS[prevision.idxmax().month].lower()} "
+                    f"({fr(prevision.max())} accidents).")},
+        {"etiquette": "Q4 · Clustering spatial", "question": "Quelles zones ?",
+         "ton": "volume", **carte_q4, "phrase": phrase_q4(tables["q4"])},
+    ]
     return [
+        ("accroche", "Le volume n'est pas la gravité",
+         f"Là où les accidents sont les plus nombreux, ils sont souvent les **moins** "
+         f"mortels. Le département {plus_accidents['dep']} compte le plus d'accidents, "
+         f"mais {fr(plus_accidents['taux_mortalite_accidents_pct'], 2)} % seulement sont "
+         f"mortels ; la {tranche} ne pèse que {fr(plus_grave['part_accidents_pct'], 1)} % "
+         f"des accidents, mais {fr(plus_grave['taux_mortalite_accidents_pct'], 2)} % y sont "
+         "mortels. Les quatre requêtes le montrent, chacune sous un angle différent."),
         ("cartes", [
-            (fr(c["accidents"]), f"accidents corporels {c['annees'][0]}-{c['annees'][-1]}"),
-            (fr(c["mortels"]), "accidents mortels (au moins un tué)"),
-            (fr(c["taux_base"], 2) + " %", "des accidents sont mortels : le risque de base"),
-            (str(c["territoires"]), "départements et territoires"),
-            (fr(c["prevision"]), f"accidents prévus en {annee_prevue} (Q3)"),
+            (fr(c["accidents"]), f"accidents corporels, {c['annees'][0]}-{c['annees'][-1]}",
+             "volume"),
+            (fr(c["mortels"]), "accidents mortels (au moins un tué à 30 jours)", "gravite"),
+            (fr(c["taux_base"], 2) + " %", "des accidents sont mortels : le risque de base",
+             "gravite"),
+            (str(c["territoires"]), "départements et territoires d'outre-mer", "neutre"),
         ]),
-        ("texte",
-         "**Unité de compte : l'accident**. Un accident est *mortel* si au moins un "
-         "usager est tué sur le coup ou dans les 30 jours. Les quatre requêtes "
-         "partent de la même table nettoyée (`data/processed/`) : leurs totaux sont "
-         "vérifiés égaux au chargement du dashboard."),
-        ("titre", "Les quatre questions, en une phrase chacune"),
-        ("texte",
-         f"- **Q1 · Où et quand ?** Le département {plus_accidents['dep']} compte le plus "
-         f"d'accidents ({fr(plus_accidents['nombre_accidents'])}), mais seulement "
-         f"{fr(plus_accidents['taux_mortalite_accidents_pct'], 2)} % sont mortels ; "
-         f"la tranche « {plus_grave['tranche_horaire']} » est la plus grave "
-         f"({fr(plus_grave['taux_mortalite_accidents_pct'], 2)} %).\n"
-         f"- **Q2 · Quelles circonstances ?** {c['regles_aggravantes']} règles sur "
-         f"{c['regles']} augmentent le risque de base ; la plus forte, "
-         f"« {regle['circonstances']} », le multiplie par {fr(regle['lift'], 2)}.\n"
-         f"- **Q3 · Combien demain ?** SARIMA prévoit {fr(c['prevision'])} accidents en "
-         f"{annee_prevue}, soit {fr(evolution, 1)} % par rapport à "
-         f"{c['annees'][-1]} ({fr(c['observe_derniere_annee'])}).\n"
-         f"- **Q4 · Quelles zones ?** {phrase_q4(tables['q4'])}"),
+        ("titre", "Les quatre requêtes, en un chiffre chacune"),
+        ("requetes", requetes),
         ("figure",
          tracer_totaux_annuels(
              tables["q3_serie_mensuelle"]["accidents"],
@@ -428,6 +600,11 @@ def blocs_vue_ensemble(tables):
              annees_marquees=ANNEES_HORS_PROFIL,
          ),
          None),
+        ("texte",
+         "**Unité de compte : l'accident.** Un accident est *mortel* si au moins un "
+         "usager est tué sur le coup ou dans les 30 jours. Les quatre requêtes partent de "
+         "la même table nettoyée : leurs totaux sont vérifiés égaux à chaque lancement du "
+         "dashboard."),
     ]
 
 
@@ -515,22 +692,22 @@ def blocs_q1(tables):
          "la **gravité**, pas la fréquence."),
         ("controles", controles),
         ("figure", classement, "q1-classement"),
-        ("texte",
+        ("figure", dispersion, "q1-dispersion"),
+        ("encadre",
          "**Lecture.** Le nuage croise les deux axes : les territoires qui ont le plus "
          "d'accidents (à droite) sont surtout urbains, avec des chocs à faible vitesse, "
          "donc **moins souvent mortels** (en bas). Un classement en volume ne se lit "
-         "donc jamais comme un classement du danger."),
-        ("figure", dispersion, "q1-dispersion"),
+         "donc jamais comme un classement du danger.", "lecture"),
         ("figure",
          tracer_volume_et_taux(tranches, "tranche_horaire", "nombre_accidents",
                                "taux_mortalite_accidents_pct",
-                               "Par tranche horaire : volume (barres) et gravité (ligne)"),
+                               "Par tranche horaire : le volume (en haut) et la gravité (en bas)"),
          None),
-        ("texte",
+        ("encadre",
          f"La **nuit** ne concentre que {fr(tranches.iloc[0]['part_accidents_pct'], 1)} % "
          f"des accidents, mais {fr(tranches.iloc[0]['taux_mortalite_accidents_pct'], 2)} % "
          "d'entre eux sont mortels, soit le niveau le plus élevé de la journée. "
-         "Tranches définies en D-021."),
+         "Tranches définies en D-021.", "lecture"),
         ("titre", "Table par territoire (triable, filtrable)"),
         ("table", table, "q1-table"),
     ]
@@ -573,6 +750,7 @@ def vues_q2(tables, lift_min=0.0, lift_max=float("inf"), familles=None,
     regles = filtrer_regles(tables["q2_regles_mortalite"], lift_min, lift_max, familles, recherche)
     if regles.empty:
         return None, pd.DataFrame(), "**Aucune règle** ne correspond à ces filtres."
+    regles = regles.assign(circonstances=regles["circonstances"].map(lisible))
     figure = tracer_regles_mortalite(
         regles, f"Règles vers « accident mortel » ({len(regles)} retenues, extrêmes affichés)",
         top_n=max(2, top_n),
@@ -625,7 +803,7 @@ def blocs_q2(tables):
          "« circonstances ⇒ accident mortel » (D-026).\n\n"
          "**Indicateurs** :\n\n"
          "- **Support** : part de TOUS les accidents qui réunissent les circonstances ET "
-         f"sont mortels (seuil {SUPPORT_RETENU}, D-027) ;\n"
+         f"sont mortels (seuil {fr(SUPPORT_RETENU, 2)}, D-027) ;\n"
          "- **Confiance (part mortelle)** : parmi les accidents qui réunissent ces "
          "circonstances, part de mortels ;\n"
          f"- **Lift** : confiance ÷ risque de base ({fr(c['taux_base'], 2)} %). "
@@ -640,10 +818,11 @@ def blocs_q2(tables):
                                  "Règles vers la mortalité selon le seuil de support",
                                  support_retenu=SUPPORT_RETENU),
          None),
-        ("texte",
+        ("encadre",
          "À 0,05, aucune règle n'atteint la mortalité : elle est trop rare (5,75 %). "
          "À 0,01, chaque règle repose encore sur **au moins 3 827 accidents mortels** ; "
-         "plus bas, les règles se multiplient sur des effectifs de plus en plus faibles."),
+         "plus bas, les règles se multiplient sur des effectifs de plus en plus faibles.",
+         "lecture"),
         ("titre", "Toutes les règles retenues (triables, filtrables)"),
         ("table", table, "q2-table"),
     ]
@@ -708,10 +887,11 @@ def blocs_q3(tables):
          "grille qui sont valides : convergés, sans coefficient à la frontière, résidus "
          "sans autocorrélation (Ljung-Box) (D-029)."),
         ("cartes", [
-            (fr(c["prevision"]), f"accidents prévus en {annee_prevue}"),
-            (fr(test.loc[modele, "MAE"]), f"accidents d'erreur moyenne par mois en {derniere} (MAE)"),
-            (fr(test.loc[naif, "MAE"]), f"MAE de la prévision naïve en {derniere}"),
-            (fr(couverture) + " %", "des mois testés dans l'intervalle à 95 %"),
+            (fr(c["prevision"]), f"accidents prévus en {annee_prevue}", "volume"),
+            (fr(test.loc[modele, "MAE"]), f"accidents d'erreur moyenne par mois en {derniere} (MAE)",
+             "neutre"),
+            (fr(test.loc[naif, "MAE"]), f"MAE de la prévision naïve en {derniere}", "neutre"),
+            (fr(couverture) + " %", "des mois testés dans l'intervalle à 95 %", "neutre"),
         ]),
         ("controles", controles),
         ("figure", vue_prevision(tables), "q3-prevision"),
@@ -727,10 +907,10 @@ def blocs_q3(tables):
          "- **MAPE** : erreur moyenne en % du réel ;\n"
          "- **Couverture** : part des mois réels tombés dans l'intervalle à 95 %."),
         ("figure", vue_erreurs(tables), "q3-erreurs"),
-        ("texte",
+        ("encadre",
          f"**Limite.** La couverture de {fr(couverture)} % dépasse les 95 % attendus : "
          "l'intervalle est **trop large**, donc prudent. Il est gonflé par 2020-2021, "
-         "que les indicatrices ne corrigent qu'en partie."),
+         "que les indicatrices ne corrigent qu'en partie.", "limite"),
         ("titre", "Saisonnalité et effet des confinements"),
         ("figure",
          tracer_profil_saisonnier(tables["q3_profil_saisonnier"],
@@ -741,7 +921,10 @@ def blocs_q3(tables):
          tracer_effets_estimes(tables["q3_effets_confinement"],
                                "Effet estimé de chaque mois de confinement (intervalle à 95 %)"),
          None),
-        ("table", evaluation.round(2), None),
+        ("titre", "Évaluation détaillée, année par année"),
+        ("table", evaluation.round(2).rename(columns={
+            "modèle": "Modèle", "période": "Période",
+            "couverture 95 % (%)": "Couverture 95 % (%)"}), None),
     ]
 
 
@@ -762,9 +945,10 @@ def blocs_q4(tables_q4):
     introduction = (
         "**Question.** Les accidents se concentrent-ils dans des zones précises, et "
         "ces zones sont-elles plus graves ?\n\n"
-        "**Méthode prévue.** DBSCAN avec la distance haversine sur les coordonnées des "
-        "accidents de métropole, coordonnées suspectes exclues (D-014) ; évaluation par "
-        "le coefficient de silhouette et la part de points classés en bruit.")
+        "**Méthode prévue.** DBSCAN ou HDBSCAN (au choix dans `config.yaml`) avec la "
+        "distance haversine sur les coordonnées des accidents de métropole, coordonnées "
+        "suspectes exclues (D-014) ; évaluation par le coefficient de silhouette et la "
+        "part de points classés en bruit.")
     if not tables_q4:
         return [
             ("texte", introduction),
@@ -830,10 +1014,14 @@ def blocs_q4(tables_q4):
          "métropole, et la part d'accidents mortels varie-t-elle entre ces zones ?\n\n"
          + methode),
         ("cartes", [
-            (fr(mesures["nombre_clusters"]), "clusters détectés"),
-            (fr(mesures["part_bruit_pct"], 1) + " %", "des accidents hors de tout cluster (bruit)"),
-            (fr(mesures["silhouette_haversine"], 3), "silhouette (de −1 à 1 ; > 0 = clusters séparés)"),
-            (fr(mesures["silhouette_reference_permutation"], 3), "silhouette de référence, étiquettes au hasard"),
+            (fr(mesures["nombre_clusters"]), "clusters détectés", "volume"),
+            (fr(mesures["part_bruit_pct"], 1) + " %", "des accidents hors de tout cluster (bruit)",
+             "neutre"),
+            (fr(mesures["silhouette_haversine"], 3),
+             "silhouette, de −1 à 1 : " + lire_silhouette(mesures["silhouette_haversine"]).lower(),
+             "neutre"),
+            (fr(mesures["silhouette_reference_permutation"], 3),
+             "silhouette de référence, étiquettes au hasard", "neutre"),
         ]),
         ("texte",
          "**Indicateurs** :\n\n"
@@ -849,20 +1037,32 @@ def blocs_q4(tables_q4):
         ("controles", controles),
         ("texte", resume, "q4-resume"),
         ("figure", carte, "q4-carte"),
-        ("texte",
+        ("encadre",
          f"**Lecture.** Le plus grand cluster, {situer(plus_grand['lat'], plus_grand['long'])}, "
          f"réunit {fr(plus_grand['nombre_accidents'])} accidents, "
          + (f"mais seulement {fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont "
-            "mortels : comme en Q1, la densité urbaine fait le volume, pas la gravité.\n\n"
+            "mortels : comme en Q1, la densité urbaine fait le volume, pas la gravité."
             if plus_grand["taux_mortalite_accidents_pct"] < base else
             f"dont {fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont mortels, "
-            f"au-dessus de la base de {fr(base, 2)} %.\n\n")
-         + limites),
+            f"au-dessus de la base de {fr(base, 2)} %."), "lecture"),
+        ("encadre", limites, "limite"),
         ("titre", "Clusters affichés (triables, filtrables)"),
         ("table", table, "q4-table"),
-        ("titre", "Évaluation complète (q4_evaluation.csv)"),
-        ("table", tables_q4["q4_evaluation"].round(4), None),
+        ("titre", "Évaluation complète"),
+        ("table", evaluation_lisible_q4(tables_q4["q4_evaluation"]), None),
     ]
+
+
+# Fonction : rendre q4_evaluation.csv lisible
+# Input  : evaluation (DataFrame) — colonnes métrique, valeur
+# Output : DataFrame — « Mesure » en clair, « Valeur » écrite à la française
+def evaluation_lisible_q4(evaluation):
+    valeurs = [fr(valeur) if float(valeur).is_integer() else fr(valeur, 3)
+               for valeur in evaluation["valeur"]]
+    return pd.DataFrame({
+        "Mesure": [LIBELLES_EVALUATION_Q4.get(nom, nom) for nom in evaluation["métrique"]],
+        "Valeur": valeurs,
+    })
 
 
 # Fonction : produire la carte, la table et le résumé de Q4 pour un seuil d'affichage
@@ -931,7 +1131,14 @@ def blocs_methodologie(tables):
          "- les associations de Q2 ne sont pas des causes : la mortalité dépend aussi de la "
          "vitesse réelle des véhicules, absente des données (seule la vitesse autorisée `vma` y figure) ;\n"
          "- les codes de la notice BAAC ont changé en 2019 : le périmètre commence donc là.\n\n"
-         f"**Code et décisions** : {depot} — `docs/decisions.md` (D-001 à D-030)."),
+         f"**Code et décisions** : {depot} — `docs/decisions.md` (D-001 à D-031)."),
+        ("titre", "Équipe"),
+        ("cartes", [(membre, role, "equipe") for membre, role in zip(
+            CONFIG["project"]["team"],
+            ["chef d'équipe · chargement, Q3 prévision, dashboard",
+             "qualité des données, visualisations, Q4 clustering",
+             "nettoyage, variables dérivées, Q2 motifs fréquents",
+             "exploration, Q1 agrégation et INSEE, base du dashboard"])]),
     ]
 
 
@@ -963,6 +1170,18 @@ def construire_onglets(tables):
     }
 
 
+SURTITRE = "Programming for Data Science · ESILV A4 DIA · données ouvertes 2019-2025"
+
+
+# Fonction : écrire le pied de page commun (source, licence, dépôt)
+# Input  : aucun (lit CONFIG)
+# Output : str — texte du pied de page
+def texte_pied():
+    source = CONFIG["source"]
+    return (f"Source : {source['provider']} — {source['license']}. Populations : INSEE 2022. "
+            "Toutes les figures sont calculées par les modules de src/ et lues dans data/final/.")
+
+
 # Fonction : construire l'en-tête commun (nom du projet, dataset, équipe, dépôt)
 # Input  : aucun (lit CONFIG)
 # Output : (titre, sous-titre, équipe, lien du dépôt) — textes de l'en-tête
@@ -988,22 +1207,32 @@ def creer_app(tables=None):
     titre, sous_titre, equipe, depot = textes_entete()
 
     app = Dash(__name__, title="Dashboard BAAC", assets_folder=str(ASSETS))
+    membres = [html.Span(membre, className="puce") for membre in CONFIG["project"]["team"]]
     app.layout = html.Div([
-        html.Header([
+        html.Header(html.Div([
+            html.P(SURTITRE, className="entete-surtitre"),
             html.H1(titre),
-            html.P(sous_titre),
-            html.P([equipe, " · ", html.A("Dépôt GitHub", href=depot, target="_blank")]),
-        ], className="entete"),
+            html.P(sous_titre, className="entete-dataset"),
+            html.Div([html.Span("Équipe", className="entete-equipe-titre"), *membres,
+                      html.A("Dépôt GitHub ↗", href=depot, target="_blank", className="bouton")],
+                     className="entete-equipe"),
+        ], className="entete-interieur"), className="entete"),
         dcc.Tabs(
             value="vue",
+            className="onglets",
+            parent_className="onglets-parent",
             children=[
                 dcc.Tab(label=nom, value=cle, className="onglet",
                         selected_className="onglet-actif",
+                        style=STYLE_ONGLET, selected_style=STYLE_ONGLET_ACTIF,
                         children=html.Div([bloc_vers_dash(bloc) for bloc in onglets[cle]],
                                           className="contenu"))
                 for cle, nom in ONGLETS
             ],
         ),
+        html.Footer([html.P(texte_pied()),
+                     html.P([equipe, " · ", html.A("Dépôt GitHub", href=depot, target="_blank")])],
+                    className="pied"),
     ])
 
     # Fonction : mettre à jour l'onglet Q1 quand un filtre change
@@ -1028,7 +1257,7 @@ def creer_app(tables=None):
         except ValueError as erreur:            # filtres trop stricts : figure vide
             vide = {"layout": {"title": {"text": str(erreur)}}}
             return vide, vide, [], []
-        colonnes = [{"name": col, "id": col} for col in table.columns]
+        colonnes = colonnes_table(table)
         return classement, dispersion, table.to_dict("records"), colonnes
 
     # Fonction : mettre à jour l'onglet Q2 quand un filtre change
@@ -1050,7 +1279,7 @@ def creer_app(tables=None):
                                         recherche or "", top_n)
         if figure is None:
             figure = {"layout": {"title": {"text": "Aucune règle ne correspond à ces filtres."}}}
-        colonnes = [{"name": col, "id": col} for col in table.columns]
+        colonnes = colonnes_table(table)
         return figure, table.to_dict("records"), colonnes, resume
 
     # Fonction : mettre à jour l'onglet Q3 quand un filtre change
@@ -1083,7 +1312,7 @@ def creer_app(tables=None):
         )
         def maj_q4(minimum):
             carte, table, resume = vues_q4(tables["q4"], minimum or 0)
-            colonnes = [{"name": col, "id": col} for col in table.columns]
+            colonnes = colonnes_table(table)
             return carte, table.to_dict("records"), colonnes, resume
 
     return app
@@ -1119,11 +1348,16 @@ def exporter_html(tables=None, chemin=None):
         '<!doctype html><html lang="fr"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f"<title>Dashboard BAAC — {escape(titre)}</title><style>{style}</style></head><body>"
-        f'<header class="entete"><h1>{escape(titre)}</h1><p>{escape(sous_titre)}</p>'
-        f'<p>{escape(equipe)} · <a href="{escape(depot)}">Dépôt GitHub</a></p></header>'
+        f'<header class="entete"><div class="entete-interieur">'
+        f'<p class="entete-surtitre">{escape(SURTITRE)}</p><h1>{escape(titre)}</h1>'
+        f'<p class="entete-dataset">{escape(sous_titre)}</p><div class="entete-equipe">'
+        '<span class="entete-equipe-titre">Équipe</span>'
+        + "".join(f'<span class="puce">{escape(m)}</span>' for m in CONFIG["project"]["team"])
+        + f'<a class="bouton" href="{escape(depot)}">Dépôt GitHub ↗</a></div></div></header>'
         f'<nav class="sommaire">{sommaire}</nav><main class="contenu">{sections}</main>'
-        "<footer>Export statique du dashboard Dash (dashboard/app.py) : les filtres "
-        "interactifs ne sont disponibles que dans l'application.</footer></body></html>"
+        f'<footer class="pied"><p>{escape(texte_pied())}</p><p>Export statique du dashboard '
+        "Dash (dashboard/app.py) : les graphiques restent interactifs (survol, zoom), les "
+        "filtres ne le sont que dans l'application.</p></footer></body></html>"
     )
     chemin.write_text(document, encoding="utf-8", newline="\n")
     return chemin
