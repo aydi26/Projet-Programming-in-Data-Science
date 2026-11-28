@@ -26,7 +26,7 @@
 
 Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 
-**Tests** : **207 tests** passent le 28/11 dans l'environnement figé de Richard, dont les 14 tests d'environnement (D-005), 23 pour le dashboard et 15 pour Q4 (8 ajoutés par Richard pour HDBSCAN et l'étendue des clusters). Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance à chaque PR tous les tests hors environnement et hors chargement réseau : nettoyage, visualisation, variables dérivées, Q1 à Q4, évaluation et dashboard, sous les versions figées.
+**Tests** : **214 tests** passent le 28/11 dans l'environnement figé de Richard, dont les 14 tests d'environnement (D-005), 23 pour le dashboard, 17 pour Q4 (10 ajoutés par Richard pour HDBSCAN, l'étendue des clusters et le cache) et 5 pour l'assemblage du notebook final. Une **CI GitHub Actions** (`.github/workflows/tests.yml`) relance à chaque PR tous les tests hors environnement et hors chargement réseau : nettoyage, visualisation, variables dérivées, Q1 à Q4, évaluation et dashboard, sous les versions figées.
 
 ## Prochaines actions
 
@@ -68,6 +68,7 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 | ~~Préparer l'ordre du jour de la **séance commune du 26/11**~~ | Coordinateur S2 (Clément) | ✅ 25/11 |
 | ~~🤝 **Séance du 26/11**~~ → tenue à 4 : D-003, D-004 et D-007 à D-030 validées telles que proposées ; **D-006 : chef d'équipe Richard, rendu le 08/12/2026** ; D-005 reste ouverte (Clément, Oussama). Fiches Q1, Q2 et Q4 encore à rédiger (cf. `comptes_rendus/2026-11-26_seance-02.md`) | Tous | ✅ 26/11 |
 | ~~**Recaler le calendrier sur le rendu du 08/12**~~ → fait (`organisation_equipe.md` §4, `repartition.md` §5.2) : **Q4 et dashboard dans `main` le 30/11**, 🔒 **gel du code le 02/12** (J4), livrables prêts et démos blanches le **06/12** (J5), **dépôt DVLC le 07/12**, 08/12 en secours. ML optionnel abandonné sauf avance | Richard (+ Clément) | ✅ 26/11 |
+| ~~**Assembler le notebook final**~~ → `scripts/assembler_notebook.py` génère `deliverables/Richard_kuete_notebook.ipynb` depuis `src/` (D-004) : membres et dépôt, imports, 181 fonctions avec en-tête, explications des indicateurs, bloc `main` qui exécute tout (description T1, nettoyage, exploration, Q1 à Q4) et lance le dashboard. Cache des étiquettes HDBSCAN pour que la **démo** tienne en 2 à 3 min au lieu d'une heure. **Reste** : noms de famille des membres dans `config.yaml`, relecture par Adrian (copilote), régénération après le gel | Richard (+ Adrian) | ✅ 28/11 |
 | **Renommer les livrables d'après le chef d'équipe** : ✅ préfixe fixé à **`Richard_kuete`** (`deliverables/README.md`, D-006). L'export du dashboard s'écrit désormais directement sous `deliverables/Richard_kuete_dashboard.html` (`paths.dashboard_export` dans `config.yaml`) : à régénérer au J5, une fois Q4 faite (`python dashboard/app.py`) | Richard | ✅ 26/11 |
 | Vérifier que le dépôt est **public**, que les 4 membres y sont invités et que `main` est protégée ; supprimer les branches déjà fusionnées | Clément | 26/11 |
 | **Rappeler la convention de nommage des branches** (`CONTRIBUTING.md` §2) : 4 des 8 PR fusionnées utilisent une branche personnelle (`richard_*`, `clément_*`), ce que le guide interdit — et c'est noté au barème (tâche 4) | Clément | 26/11 |
@@ -119,10 +120,10 @@ Légende : ⚪ À faire · 🟡 En cours · 🟢 Terminé · 🔴 Bloqué
 - [x] Code organisé en fonctions, dans GitHub, avec un README informatif (−2) : README réécrit le 28/11 (équipe, résultats des 4 requêtes, lancement du dashboard, régénération complète)
 - [x] **Chaque** fonction a ses commentaires nom / input / output (−2) : audit du 28/11, **195 fonctions sur 195** (`src/`, `dashboard/app.py` et notebooks 01 à 08)
 - [ ] Preuve que le dashboard fonctionne : export HTML ou PDF (−2). L'export se génère (`python dashboard/app.py`) ; à régénérer et committer au J5 (06/12)
-- [ ] **Chaque** indicateur est décrit en markdown (−2 par indicateur) : à vérifier lors de l'assemblage du notebook final
+- [x] **Chaque** indicateur est décrit en markdown (−2 par indicateur) : le notebook final reprend les explications des notebooks 01 et 04 à 08 (partie 3), et leur lecture chiffrée (partie 5). À relire une fois par l'équipe
 - [ ] Les 4 membres sont présents à la soutenance (−8)
 
 ### Livrables DVLC
-- [ ] `Richard_kuete_notebook.ipynb`
+- [ ] `Richard_kuete_notebook.ipynb` : **assemblé et exécuté le 28/11** (`scripts/assembler_notebook.py`, 94 s d'exécution avec le cache Q4, 181 fonctions toutes appelées par le `main`). À régénérer après le gel du 02/12. ⚠️ Le sujet demande « Prénom, Nom » de chaque membre : `config.yaml` ne contient que les prénoms
 - [ ] `Richard_kuete_slides.pdf`
 - [ ] `Richard_kuete_dashboard.html` (ou `.pdf`) : généré, non versionné avant le J5

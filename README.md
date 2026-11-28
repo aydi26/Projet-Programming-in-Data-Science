@@ -141,10 +141,20 @@ python src/q4_spatial_clustering.py  # → data/final/q4_*.csv (HDBSCAN, 40 à 7
 
 Relancer ces modules sur les mêmes données redonne **exactement** les fichiers versionnés. Les notebooks 01 à 08 se lisent dans l'ordre et appellent ces mêmes fonctions de `src/`.
 
+### Notebook final (livrable DVLC)
+
+[`deliverables/Richard_kuete_notebook.ipynb`](deliverables/Richard_kuete_notebook.ipynb) est **généré** à partir de `src/` et `dashboard/app.py` : on ne le modifie jamais à la main.
+
+```bash
+python scripts/assembler_notebook.py   # réassemble le notebook après toute modification de src/
+```
+
+Son bloc `main` exécute tout, du téléchargement au dashboard : environ **1 h** la première fois (HDBSCAN), puis **2 à 3 min**, les étiquettes de Q4 étant relues depuis `data/processed/q4_etiquettes.npz` tant que les données et les paramètres n'ont pas changé.
+
 ### Lancer les tests
 
 ```bash
-pytest                               # 207 tests, environnement compris
+pytest                               # 214 tests, environnement compris
 ```
 
 Une CI GitHub Actions relance les tests à chaque pull request, sauf ceux de l'environnement et du téléchargement.

@@ -136,6 +136,40 @@ def test_q4_refuse_une_methode_ou_une_taille_invalide(methode, min_cluster_size)
         )
 
 
+# Cache des étiquettes (démo du notebook final) — tests ajoutés par Richard le 28/11
+def test_q4_cache_relit_les_etiquettes_sans_refaire_le_clustering(tmp_path, monkeypatch):
+    cache = tmp_path / "q4_etiquettes.npz"
+    premier = q4.analyser_accidents(accidents_synthetiques(), 0.2, 4, cache=cache)
+    assert cache.exists()
+
+    # Si le cache est relu, le modèle n'est jamais ajusté.
+    def refuser(*args, **kwargs):
+        raise AssertionError("le clustering a été recalculé malgré le cache")
+    monkeypatch.setattr(q4.DBSCAN, "fit_predict", refuser)
+    second = q4.analyser_accidents(accidents_synthetiques(), 0.2, 4, cache=cache)
+
+    pd.testing.assert_frame_equal(premier["clusters"], second["clusters"])
+    pd.testing.assert_frame_equal(premier["evaluation"], second["evaluation"])
+
+
+def test_q4_cache_ignore_si_un_parametre_change(tmp_path, monkeypatch):
+    cache = tmp_path / "q4_etiquettes.npz"
+    q4.analyser_accidents(accidents_synthetiques(), 0.2, 4, cache=cache)
+
+    appels = []
+    original = q4.DBSCAN.fit_predict
+    def compter(self, *args, **kwargs):
+        appels.append(self.eps)
+        return original(self, *args, **kwargs)
+    monkeypatch.setattr(q4.DBSCAN, "fit_predict", compter)
+
+    q4.analyser_accidents(accidents_synthetiques(), 0.25, 4, cache=cache)
+    q4.analyser_accidents(accidents_synthetiques(), 0.25, 3, cache=cache)
+
+    # Chaque changement de paramètre impose un nouveau calcul.
+    assert len(appels) == 2
+
+
 def test_mesurer_etendue_clusters_donne_le_rayon_median_en_km():
     # Deux accidents à 0,1° de latitude du centre (0, 0) : 11,12 km chacun.
     accidents = pd.DataFrame({

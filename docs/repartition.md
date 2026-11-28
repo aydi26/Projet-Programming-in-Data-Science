@@ -182,7 +182,7 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
 | jeu. 03/12 → ven. 04/12 | Oussama (+ Clément) | `dashboard/app.py` final : 4 requêtes, noms des membres, nom du dataset | gel du code | export |
-| jeu. 03/12 → sam. 05/12 | Richard (+ Adrian) | Notebook final `Richard_kuete_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard | gel du code | dépôt |
+| jeu. 03/12 → sam. 05/12 | Richard (+ Adrian) | Notebook final `Richard_kuete_notebook.ipynb` : fonctions de `src/` avec en-têtes, markdown, `main` qui lance le dashboard. *Assemblé dès le 28/11 par script : reste à le régénérer après le gel et à le faire relire par Adrian* | gel du code | dépôt |
 | jeu. 03/12 → sam. 05/12 | Adrian (+ Clément) | Slides (5 min) : chacun fournit 1 slide sur la requête qu'il **présente en croisé** | figures | répétitions |
 | ven. 04/12 | Clément (+ Oussama) | README final | gel du code | — |
 | sam. 05/12 | Oussama | Export du dashboard en HTML (preuve de fonctionnement, −2 pts sinon) | dashboard | dépôt |
