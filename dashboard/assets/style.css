@@ -1,101 +1,298 @@
 /* Style du dashboard BAAC : servi par Dash (dossier assets/) et intégré
-   tel quel dans l'export HTML statique, pour que les deux se ressemblent. */
+   tel quel dans l'export HTML statique, pour que les deux se ressemblent.
+   Refonte du 28/11 (Richard) : chaque couleur a un sens, le même que dans les
+   graphiques de src/visualization.py — bleu = volume, rouge = gravité,
+   gris = référence. */
 
 :root {
-  --fond: #f5f7fa;
-  --surface: #ffffff;
+  --encre: #0f2537;           /* titres, en-tête */
+  --encre-2: #1d4e89;
   --texte: #1f2933;
-  --texte-doux: #52606d;
-  --accent: #17324d;
-  --serie: #4c78a8;
-  --bordure: #dde3ea;
+  --texte-doux: #5f6b7a;
+  --fond: #f3f5f8;
+  --surface: #ffffff;
+  --bordure: #e3e7ed;
+  --volume: #257de0;
+  --volume-pale: #e8f1fc;
+  --gravite: #ec4647;
+  --gravite-pale: #fdecec;
+  --limite: #b7791f;
+  --limite-pale: #fdf6e7;
+  --rayon: 12px;
+  --ombre: 0 1px 2px rgba(15, 37, 55, 0.06), 0 4px 14px rgba(15, 37, 55, 0.05);
+  --police: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
+
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
   background: var(--fond);
   color: var(--texte);
-  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  font-family: var(--police);
   font-size: 15px;
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
+a { color: var(--volume); }
+
+/* ---------- En-tête ---------- */
 .entete {
-  background: var(--accent);
+  background: linear-gradient(120deg, var(--encre) 0%, var(--encre-2) 100%);
   color: #ffffff;
-  padding: 20px 28px;
 }
-.entete h1 { margin: 0 0 6px; font-size: 24px; }
-.entete p { margin: 2px 0; opacity: 0.9; }
-.entete a { color: #ffffff; }
+.entete-interieur {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 24px;
+}
+.entete-surtitre {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.entete h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; font-weight: 700; }
+.entete-dataset { margin: 0 0 16px; opacity: 0.85; }
+.entete-equipe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.entete-equipe-titre { font-size: 13px; opacity: 0.75; margin-right: 4px; }
+.puce {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 13px;
+}
+.bouton {
+  margin-left: auto;
+  background: #ffffff;
+  color: var(--encre);
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bouton:hover { background: var(--volume-pale); }
 
+/* ---------- Onglets (application) ---------- */
+.onglets-parent {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--surface);
+  border-bottom: 1px solid var(--bordure);
+  box-shadow: 0 1px 6px rgba(15, 37, 55, 0.05);
+}
+.onglets { max-width: 1200px; margin: 0 auto; }
+.onglet:hover { color: var(--encre) !important; }
+
+/* ---------- Contenu ---------- */
 .contenu {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px 40px;
+  padding: 24px 24px 48px;
 }
 
-.onglet { font-weight: 600; }
-.onglet-actif { border-top: 3px solid var(--serie) !important; }
+h3 {
+  margin: 32px 0 12px;
+  color: var(--encre);
+  font-size: 18px;
+  font-weight: 650;
+}
 
 .texte {
   background: var(--surface);
   border: 1px solid var(--bordure);
-  border-radius: 8px;
-  padding: 12px 18px;
-  margin: 14px 0;
+  border-radius: var(--rayon);
+  padding: 14px 20px;
+  margin: 16px 0;
 }
 .texte p { margin: 6px 0; }
-.texte code { background: var(--fond); padding: 1px 4px; border-radius: 3px; }
+.texte ul { margin: 6px 0; padding-left: 20px; }
+.texte li { margin: 3px 0; }
+.texte code { background: var(--fond); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
 
-h3 { margin: 26px 0 8px; color: var(--accent); }
+/* Encadrés : la lecture d'une figure, ou une limite à dire en même temps */
+.encadre { border-left-width: 4px; }
+.encadre-lecture { border-left-color: var(--volume); background: #f7fafe; }
+.encadre-limite { border-left-color: var(--limite); background: var(--limite-pale); }
 
+/* ---------- Bandeau du message central ---------- */
+.accroche {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 22px 26px;
+  margin: 8px 0 18px;
+  border-top: 4px solid var(--gravite);
+}
+.accroche-surtitre {
+  margin: 0;
+  color: var(--gravite);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.accroche h2 {
+  margin: 4px 0 8px;
+  font-size: 26px;
+  color: var(--encre);
+  border: none;            /* pas le soulignement des titres de section de l'export */
+  display: block;
+  padding: 0;
+}
+.accroche p { margin: 0; font-size: 16px; max-width: 920px; }
+
+/* ---------- Chiffres clés ---------- */
 .cartes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  margin: 14px 0;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin: 16px 0;
 }
 .carte {
   background: var(--surface);
   border: 1px solid var(--bordure);
-  border-left: 4px solid var(--serie);
-  border-radius: 8px;
-  padding: 12px 14px;
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 14px 18px;
+  border-top: 3px solid #c5cbd5;
 }
-.carte .valeur { font-size: 26px; font-weight: 700; color: var(--accent); }
-.carte .libelle { color: var(--texte-doux); font-size: 13px; }
+.carte .valeur { font-size: 28px; font-weight: 700; color: var(--encre); line-height: 1.2; }
+.carte .libelle { color: var(--texte-doux); font-size: 13px; margin-top: 2px; }
+.carte.ton-volume { border-top-color: var(--volume); }
+.carte.ton-volume .valeur { color: var(--volume); }
+.carte.ton-gravite { border-top-color: var(--gravite); }
+.carte.ton-gravite .valeur { color: var(--gravite); }
+.carte.ton-equipe { border-top-color: var(--encre-2); }
+.carte.ton-equipe .valeur { font-size: 18px; }
 
+/* ---------- Une carte par requête ---------- */
+.requetes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 14px;
+  margin: 12px 0 18px;
+}
+.requete {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+}
+.requete-etiquette {
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.requete-question { font-size: 17px; font-weight: 650; color: var(--encre); margin: 2px 0 10px; }
+.requete-valeur { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.requete-valeur.ton-volume { color: var(--volume); }
+.requete-valeur.ton-gravite { color: var(--gravite); }
+.requete-legende { color: var(--texte-doux); font-size: 13px; margin: 2px 0 10px; }
+.requete-phrase { font-size: 14px; border-top: 1px solid var(--bordure); padding-top: 10px; }
+.requete-phrase p { margin: 0; }
+
+/* ---------- Figures et tables ---------- */
+.figure {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 8px 10px;
+  margin: 16px 0;
+  overflow-x: auto;
+}
+.table-conteneur {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  padding: 6px 8px;
+  margin: 12px 0 20px;
+  overflow-x: auto;
+}
+table.table { border-collapse: collapse; width: 100%; font-size: 13px; }
+table.table th, table.table td {
+  border-bottom: 1px solid #e8ebf0;
+  padding: 8px 10px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+table.table th { background: #f1f4f8; color: var(--texte-doux); font-weight: 600; }
+table.table tr:nth-child(even) td { background: #fafbfc; }
+
+/* ---------- Filtres ---------- */
 .controles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px 22px;
+  gap: 16px 24px;
   background: var(--surface);
   border: 1px solid var(--bordure);
-  border-radius: 8px;
-  padding: 14px 18px;
-  margin: 14px 0;
+  border-left: 4px solid var(--encre-2);
+  border-radius: var(--rayon);
+  padding: 16px 20px;
+  margin: 16px 0;
 }
 .controles label { font-weight: 600; font-size: 13px; color: var(--texte-doux); }
-.controles input[type="text"] { width: 100%; padding: 6px; box-sizing: border-box; }
+.controles input[type="text"] {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--bordure);
+  border-radius: 8px;
+  font: inherit;
+}
+.controles input[type="radio"] { margin-right: 4px; }
+.controles label label { font-weight: 500; color: var(--texte); margin-right: 14px; }
 
-/* Export statique */
+/* ---------- Export statique ---------- */
 .sommaire {
   position: sticky;
   top: 0;
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  justify-content: center;
+  gap: 6px 22px;
   background: var(--surface);
   border-bottom: 1px solid var(--bordure);
-  padding: 10px 28px;
+  box-shadow: 0 1px 6px rgba(15, 37, 55, 0.05);
+  padding: 12px 24px;
 }
-.sommaire a { color: var(--accent); font-weight: 600; text-decoration: none; }
-section { margin-bottom: 40px; }
-section h2 { border-bottom: 2px solid var(--serie); padding-bottom: 4px; }
-.figure { background: var(--surface); border-radius: 8px; margin: 12px 0; overflow-x: auto; }
-table.table { border-collapse: collapse; width: 100%; background: var(--surface); font-size: 13px; }
-table.table th, table.table td { border-bottom: 1px solid var(--bordure); padding: 5px 8px; text-align: left; }
-table.table th { background: #f2f4f7; }
-footer { text-align: center; color: var(--texte-doux); font-size: 13px; padding: 20px 16px; }
+.sommaire a { color: var(--texte-doux); font-weight: 600; text-decoration: none; }
+.sommaire a:hover { color: var(--encre); }
+section { margin-bottom: 48px; scroll-margin-top: 60px; }
+section h2 {
+  color: var(--encre);
+  font-size: 22px;
+  border-bottom: 3px solid var(--volume);
+  display: inline-block;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+
+/* ---------- Pied de page ---------- */
+.pied {
+  text-align: center;
+  color: var(--texte-doux);
+  font-size: 13px;
+  padding: 20px 24px 32px;
+  border-top: 1px solid var(--bordure);
+}
+.pied p { margin: 4px 0; }
+
+@media (max-width: 700px) {
+  .entete h1 { font-size: 22px; }
+  .bouton { margin-left: 0; }
+  .contenu { padding: 16px 14px 32px; }
+}

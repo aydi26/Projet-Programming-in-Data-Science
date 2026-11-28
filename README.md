@@ -9,10 +9,10 @@
 
 | Membre | Pilote de |
 |---|---|
-| **Richard** (chef d'équipe) | chargement des données, notebook 03, requête temporelle (Q3), `evaluation.py`, branchement du dashboard sur les résultats |
-| Clément | notebook 02 (qualité), `visualization.py`, requête spatiale (Q4) |
-| Adrian | `data_cleaning.py`, `feature_engineering.py`, requête motifs fréquents (Q2) |
-| Oussama | notebook 04 (EDA), requête d'agrégation (Q1) et données INSEE, base du dashboard |
+| **Richard Kuete** (chef d'équipe) | chargement des données, notebook 03, requête temporelle (Q3), `evaluation.py`, branchement du dashboard sur les résultats |
+| Clément Samson | notebook 02 (qualité), `visualization.py`, requête spatiale (Q4) |
+| Adrian Verdes | `data_cleaning.py`, `feature_engineering.py`, requête motifs fréquents (Q2) |
+| Oussama Khadraoui | notebook 04 (EDA), requête d'agrégation (Q1) et données INSEE, base du dashboard |
 
 Chaque fichier a un pilote et un copilote, et chaque membre participe à toutes les étapes : voir la [répartition](docs/repartition.md) et l'[organisation](docs/organisation_equipe.md).
 

@@ -4,6 +4,8 @@ Toutes les fonctions de tracé renvoient une figure sans l'afficher, pour servir
 aussi bien aux notebooks qu'au dashboard.
 
 Pilote : Clément — Copilote : Adrian (cf. docs/repartition.md)
+Identité visuelle commune (gabarit "baac", palette validée, deux panneaux au
+lieu d'un double axe, étiquettes sélectives) : Richard, 28/11.
 """
 
 from collections.abc import Mapping, Sequence
@@ -12,6 +14,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import plotly.io as pio
 
 
 NOMS_MOIS = {
@@ -32,12 +35,40 @@ NOMS_MOIS = {
 # Réglages de lisibilité appliqués à CHAQUE figure du module, pour que le notebook
 # et le dashboard rendent exactement les mêmes graphiques (ils appellent les mêmes
 # fonctions, mais pas depuis le même thème ambiant).
-# On force "none" plutôt qu'un gabarit nommé comme "plotly_white" : Plotly sérialise
-# le gabarit entier dans chaque figure, soit 8,2 Ko par graphique — 115 Ko pour les
-# 14 figures du notebook 04. Mesuré : ces réglages coûtent 200 octets et suffisent.
-GABARIT = "none"
-COULEUR_GRILLE = "#e6e6e6"
-COULEUR_AXE = "#444444"
+# Pas de gabarit complet comme "plotly_white" : Plotly sérialise le gabarit entier
+# dans chaque figure, soit 8,2 Ko par graphique — 115 Ko pour les 14 figures du
+# notebook 04. Le gabarit "baac" ne contient que les quelques réglages ci-dessous
+# (police, encres, marges, survol), soit moins d'1 Ko par figure.
+#
+# Palette (validée le 28/11 par calcul : contraste, séparation pour les trois
+# formes de daltonisme) — chaque couleur a UN sens, partout :
+#   bleu  = volume, ou « moins grave que la moyenne » ;
+#   rouge = gravité, ou « plus grave que la moyenne » ;
+#   gris  = référence (moyenne, prévision naïve, années atypiques).
+# La gravité continue (part d'accidents mortels) se lit sur une seule teinte,
+# du rouge pâle au rouge sombre : jamais d'arc-en-ciel.
+POLICE = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif'
+COULEUR_TEXTE = "#1f2933"
+COULEUR_AXE = "#5f6b7a"              # encre secondaire : graduations, titres d'axe
+COULEUR_GRILLE = "#e8ebf0"
+COULEUR_LIGNE_AXE = "#c5cbd5"
+ECHELLE_GRAVITE = [[0.0, "#f8bdb5"], [0.4, "#ef6f66"], [0.75, "#c62f30"], [1.0, "#6e1214"]]
+GABARIT = "baac"
+pio.templates[GABARIT] = go.layout.Template(layout={
+    "font": {"family": POLICE, "size": 13, "color": COULEUR_TEXTE},
+    "title": {"font": {"size": 16, "color": COULEUR_TEXTE}, "x": 0, "xanchor": "left",
+              "y": 0.97, "yanchor": "top"},
+    "margin": {"l": 64, "r": 28, "t": 76, "b": 56},
+    "colorway": ["#257de0", "#ec4647", "#8c8c8c"],
+    "hoverlabel": {"bgcolor": "white", "bordercolor": COULEUR_LIGNE_AXE,
+                   "font": {"family": POLICE, "size": 13, "color": COULEUR_TEXTE}},
+    "legend": {"orientation": "h", "x": 0, "xanchor": "left", "y": 1.0, "yanchor": "bottom",
+               "font": {"size": 12, "color": COULEUR_AXE}, "bgcolor": "rgba(0,0,0,0)"},
+    "coloraxis": {"colorbar": {"thickness": 12, "outlinewidth": 0,
+                               "tickfont": {"color": COULEUR_AXE}}},
+    "barcornerradius": 3,
+    "separators": ", ",               # nombres à la française : 5,75 et 54 814
+})
 
 # 0 = lundi : convention pandas, celle de la colonne jour_semaine
 NOMS_JOURS = {
@@ -168,8 +199,11 @@ def _finaliser(graphique: go.Figure, horizontal: bool = False) -> go.Figure:
         bargap=0.25,
         title_x=0,
     )
-    valeurs = {"showgrid": True, "gridcolor": COULEUR_GRILLE, "zeroline": False}
-    modalites = {"showgrid": False, "linecolor": COULEUR_AXE, "ticks": "outside"}
+    encre = {"tickfont": {"color": COULEUR_AXE}, "title_font": {"color": COULEUR_AXE}}
+    valeurs = {"showgrid": True, "gridcolor": COULEUR_GRILLE, "zeroline": False,
+               "showline": False, **encre}
+    modalites = {"showgrid": False, "linecolor": COULEUR_LIGNE_AXE, "ticks": "outside",
+                 "tickcolor": COULEUR_LIGNE_AXE, **encre}
     graphique.update_xaxes(**(valeurs if horizontal else modalites))
     graphique.update_yaxes(**(modalites if horizontal else valeurs))
     return graphique
@@ -520,6 +554,8 @@ def tracer_classement(
         title=titre,
         labels=dict(libelles or {}),
         category_orders={groupe: donnees[groupe].tolist()},
+        color_continuous_scale=ECHELLE_GRAVITE,
+        color_discrete_sequence=[COULEUR_SERIE],
     )
     # Axe catégoriel : "75" et "2A" sont des codes, pas des nombres
     graphique.update_xaxes(type="category", automargin=True)
@@ -532,9 +568,12 @@ def tracer_classement(
 #          volume (str) — colonne tracée en barres (axe de gauche)
 #          taux (str) — colonne en pourcentage tracée en ligne (axe de droite)
 #          titre (str), libelle_volume (str), libelle_taux (str)
-# Output : Figure Plotly — barres (volume) et ligne (taux) sur deux axes
+# Output : Figure Plotly — deux panneaux alignés : volume en haut (bleu),
+#          taux en bas (rouge), chacun avec sa propre échelle
 # Note   : sert à montrer qu'un comptage n'est pas un niveau de risque (D-021) :
-#          les deux séries varient souvent en sens inverse.
+#          les deux séries varient souvent en sens inverse. Deux panneaux plutôt
+#          qu'un double axe (révision du 28/11) : l'alignement de deux échelles
+#          sur un même graphique est arbitraire et suggère une corrélation.
 def tracer_volume_et_taux(
     resultat: pd.DataFrame,
     groupe: str,
@@ -549,33 +588,27 @@ def tracer_volume_et_taux(
         raise ValueError("Le tableau à tracer est vide.")
     modalites = en_texte(resultat[groupe])
 
-    graphique = go.Figure()
+    from plotly.subplots import make_subplots
+
+    graphique = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.14,
+                              subplot_titles=[libelle_volume, libelle_taux])
     graphique.add_trace(
-        go.Bar(x=modalites, y=resultat[volume], name=libelle_volume, marker_color="#4c78a8")
+        go.Bar(x=modalites, y=resultat[volume], name=libelle_volume,
+               marker_color=COULEUR_SERIE,
+               hovertemplate="%{x} : %{y:,.0f}<extra></extra>"),
+        row=1, col=1,
     )
     graphique.add_trace(
-        go.Scatter(
-            x=modalites,
-            y=resultat[taux],
-            name=libelle_taux,
-            mode="lines+markers",
-            line={"color": "#e45756", "width": 3},
-            yaxis="y2",                      # second axe : l'échelle n'est pas la même
-        )
+        go.Bar(x=modalites, y=resultat[taux], name=libelle_taux,
+               marker_color=COULEUR_AGGRAVANT,
+               text=[f"{valeur:.1f} %".replace(".", ",") for valeur in resultat[taux]],
+               textposition="outside", cliponaxis=False,
+               hovertemplate="%{x} : %{y:.2f} %<extra></extra>"),
+        row=2, col=1,
     )
-    graphique.update_layout(
-        title=titre,
-        yaxis={"title": libelle_volume},
-        yaxis2={
-            "title": libelle_taux,
-            "overlaying": "y",
-            "side": "right",
-            "ticksuffix": " %",
-            "rangemode": "tozero",
-            "showgrid": False,
-        },
-        legend={"orientation": "h", "y": -0.2},
-    )
+    graphique.update_layout(title=titre, height=560, showlegend=False)
+    graphique.update_yaxes(ticksuffix=" %", rangemode="tozero", row=2, col=1)
+    graphique.update_annotations(font={"size": 13, "color": COULEUR_AXE}, x=0, xanchor="left")
     graphique.update_xaxes(type="category", automargin=True)
     return _finaliser(graphique)
 
@@ -589,8 +622,8 @@ def tracer_volume_et_taux(
 # six contrôles du système de couleurs : écart perceptuel 21,6 en vision des
 # couleurs déficiente (cible ≥ 8), 32,3 en vision normale (plancher 15),
 # contraste ≥ 3:1 sur fond blanc.
-COULEUR_AGGRAVANT = "#e34948"
-COULEUR_PROTECTEUR = "#2a78d6"
+COULEUR_AGGRAVANT = "#ec4647"       # palette validée le 28/11 (cf. en-tête)
+COULEUR_PROTECTEUR = "#257de0"
 COULEUR_REFERENCE = "#8c8c8c"
 
 
@@ -673,7 +706,6 @@ def tracer_regles_mortalite(
         title=titre,
         xaxis_title="Lift (facteur multiplicatif sur le risque de base)",
         yaxis_title="",
-        legend={"orientation": "h", "y": -0.12},
         height=max(360, 34 * len(classees) + 150),
         margin={"l": 10, "r": 30},      # automargin étend la gauche pour les libellés
     )
@@ -685,7 +717,7 @@ def tracer_regles_mortalite(
 # Q3 — prévision temporelle (ajouté par Richard, cf. docs/repartition.md)
 # ---------------------------------------------------------------------
 
-COULEUR_SERIE = "#4c78a8"     # même bleu que les volumes de Q1
+COULEUR_SERIE = "#257de0"     # bleu du volume, le même dans tout le projet
 
 
 # Fonction : tracer la décomposition d'une série en quatre panneaux
@@ -793,7 +825,7 @@ def tracer_prevision(
     ))
     graphique.update_layout(
         title=titre, yaxis_title=libelle_y, xaxis_title="",
-        legend={"orientation": "h", "y": -0.15}, hovermode="x unified",
+        hovermode="x unified",
     )
     return _finaliser(graphique)
 
@@ -866,6 +898,10 @@ def tracer_totaux_annuels(
     return _finaliser(graphique)
 
 
+ECHELLE_MORTALITE_MAX = 15       # % : borne haute de la couleur de la carte Q4
+ETIQUETTES_PAR_EXTREME = 6     # points nommés : les 6 plus gros volumes et les 6 plus forts taux
+
+
 # Fonction : croiser le volume et la gravité de chaque modalité en nuage de points
 # Input  : resultat (DataFrame) — une ligne par modalité (ex. q1_departements.csv)
 #          groupe (str) — colonne des modalités, affichée au survol
@@ -895,17 +931,25 @@ def tracer_volume_gravite(
         raise ValueError("Aucune modalité à placer.")
     donnees[groupe] = en_texte(donnees[groupe])
     noms = dict(libelles or {})
+    # Étiquettes sélectives (révision du 28/11) : une étiquette sur chacun des
+    # ~100 points les rend illisibles. On nomme les extrêmes, les plus gros volumes
+    # et les plus forts taux ; le survol nomme tous les points.
+    nommes = set(donnees.nlargest(ETIQUETTES_PAR_EXTREME, volume).index)
+    nommes |= set(donnees.nlargest(ETIQUETTES_PAR_EXTREME, taux).index)
+    etiquettes = [nom if index in nommes else "" for index, nom in donnees[groupe].items()]
 
     graphique = go.Figure(go.Scatter(
         x=donnees[volume],
         y=donnees[taux],
         mode="markers+text",
-        text=donnees[groupe],
+        text=etiquettes,
+        customdata=donnees[groupe],
         textposition="top center",
-        textfont={"size": 9, "color": COULEUR_AXE},
-        marker={"color": COULEUR_SERIE, "size": 9, "opacity": 0.75},
+        textfont={"size": 11, "color": COULEUR_AXE},
+        marker={"color": COULEUR_SERIE, "size": 10, "opacity": 0.8,
+                "line": {"color": "white", "width": 1}},
         hovertemplate=(
-            f"{noms.get(groupe, groupe)} %{{text}}<br>"
+            f"{noms.get(groupe, groupe)} %{{customdata}}<br>"
             f"{noms.get(volume, volume)} : %{{x:,.0f}}<br>"
             f"{noms.get(taux, taux)} : %{{y:.2f}} %<extra></extra>"
         ),
@@ -968,8 +1012,14 @@ def tracer_balayage_support(
         graphique.add_vline(
             x=support_retenu,
             line={"color": COULEUR_AGGRAVANT, "width": 2, "dash": "dash"},
-            annotation={"text": f"seuil retenu : {support_retenu}",
-                        "font": {"color": COULEUR_AGGRAVANT}},
+        )
+        # Sur un axe logarithmique, une annotation se place en log10 de la
+        # valeur (la ligne, elle, en valeur brute) : sans cela, l'étiquette
+        # s'affichait loin de sa ligne.
+        graphique.add_annotation(
+            x=np.log10(support_retenu), y=1, yref="paper", yanchor="bottom",
+            text=f"seuil retenu : {support_retenu:g}".replace(".", ","),
+            showarrow=False, font={"color": COULEUR_AGGRAVANT},
         )
     graphique.update_layout(
         title=titre,
@@ -977,7 +1027,11 @@ def tracer_balayage_support(
         yaxis_title="Règles vers « accident mortel »",
         showlegend=False,
     )
-    graphique.update_xaxes(type="log", autorange="reversed")
+    # Graduations aux seuils testés seulement : sur un axe logarithmique, Plotly
+    # affiche sinon des « 2, 9, 8, 7… » intermédiaires illisibles.
+    supports = donnees["support_minimal"].tolist()
+    graphique.update_xaxes(type="log", autorange="reversed", tickvals=supports,
+                           ticktext=[f"{valeur:g}".replace(".", ",") for valeur in supports])
     return _finaliser(graphique)
 
 
@@ -1014,7 +1068,6 @@ def tracer_comparaison_erreurs(
         title=titre,
         barmode="group",
         yaxis_title=metrique + " (plus bas = meilleur)",
-        legend={"orientation": "h", "y": -0.18},
     )
     graphique.update_xaxes(type="category")
     return _finaliser(graphique)
@@ -1068,6 +1121,14 @@ def tracer_effets_estimes(
 # Fonction : afficher les clusters Q4 sur une carte interactive
 # Input  : clusters (DataFrame) — centroïde, effectifs et taux de mortalité
 # Output : Figure Plotly — un point par cluster, taille = volume, couleur = mortalité
+# Note   : carte « geo » en SVG (révision du 28/11, Richard) plutôt que scatter_map :
+#          scatter_map a besoin de WebGL et télécharge son fond de carte sur
+#          Internet, si bien que l'export HTML, preuve de fonctionnement exigée,
+#          restait vide hors ligne. Les contours de la carte geo sont intégrés à
+#          Plotly. La couleur s'arrête à ECHELLE_MORTALITE_MAX % : au-delà, la
+#          teinte la plus sombre, sinon les quelques clusters à 20-28 % écrasent
+#          l'échelle et tous les autres paraissent pâles. Les plus petits clusters
+#          sont dessinés en dernier, pour ne pas disparaître sous les grands.
 def tracer_clusters_q4(clusters: pd.DataFrame) -> go.Figure:
     colonnes = [
         "cluster",
@@ -1091,31 +1152,43 @@ def tracer_clusters_q4(clusters: pd.DataFrame) -> go.Figure:
     ):
         raise ValueError("Le taux de mortalité doit être compris entre 0 et 100.")
 
-    graphique = px.scatter_map(
-        clusters,
+    graphique = px.scatter_geo(
+        clusters.sort_values("nombre_accidents", ascending=False),
         lat="lat",
         lon="long",
         size="nombre_accidents",
-        size_max=36,
+        size_max=34,
         color="taux_mortalite_accidents_pct",
+        range_color=(0, ECHELLE_MORTALITE_MAX),
         hover_name="cluster",
         hover_data={
             "nombre_accidents": ":,",
             "nombre_accidents_mortels": ":,",
             "taux_mortalite_accidents_pct": ":.2f",
-            "lat": ":.4f",
-            "long": ":.4f",
+            "lat": ":.3f",
+            "long": ":.3f",
         },
-        zoom=4.3,
-        center={"lat": 46.6, "lon": 2.4},
-        height=650,
+        height=680,
         title="Clusters spatiaux d'accidents — métropole",
-        map_style="carto-positron",
-        color_continuous_scale="Reds",
+        color_continuous_scale=ECHELLE_GRAVITE,
         labels={
             "nombre_accidents": "Accidents",
             "nombre_accidents_mortels": "Accidents mortels",
             "taux_mortalite_accidents_pct": "Mortalité (%)",
+            "lat": "Latitude",
+            "long": "Longitude",
         },
     )
+    graphique.update_traces(marker={"opacity": 0.85, "line": {"color": "white", "width": 0.6}})
+    graphique.update_geos(
+        scope="europe", resolution=50, projection_type="mercator",
+        lataxis_range=[41.2, 51.3], lonaxis_range=[-5.2, 9.8],
+        showland=True, landcolor="#f6f7f9", showocean=True, oceancolor="#eef3f8",
+        showcountries=True, countrycolor=COULEUR_LIGNE_AXE,
+        showcoastlines=True, coastlinecolor=COULEUR_LIGNE_AXE, showlakes=False,
+        bgcolor="white",
+    )
+    graphique.update_layout(coloraxis_colorbar={
+        "title": "Mortalité", "ticksuffix": " %",
+        "tickvals": [0, 5, 10, 15], "ticktext": ["0 %", "5 %", "10 %", "≥ 15 %"]})
     return _finaliser(graphique)

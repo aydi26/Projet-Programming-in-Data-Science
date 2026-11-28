@@ -394,7 +394,7 @@ def test_tracer_effets_estimes_moustaches_asymetriques():
     assert "-71.2 %" in barres.customdata[0]
 
 
-def test_tracer_clusters_q4_retourne_une_carte_scatter_map():
+def test_tracer_clusters_q4_retourne_une_carte_hors_ligne():
     from src.visualization import tracer_clusters_q4
 
     clusters = pd.DataFrame({
@@ -408,7 +408,7 @@ def test_tracer_clusters_q4_retourne_une_carte_scatter_map():
 
     figure = tracer_clusters_q4(clusters)
 
-    assert figure.data[0].type == "scattermap"
+    assert figure.data[0].type == "scattergeo"   # SVG : pas de WebGL ni de fond en ligne
     assert list(figure.data[0].lat) == [48.85, 43.30]
     assert list(figure.data[0].lon) == [2.35, 5.37]
 

@@ -331,7 +331,9 @@ def test_lecture_de_la_configuration():
 
     config = yaml.safe_load(chemin.read_text(encoding="utf-8"))
 
-    assert config["project"]["team"] == ["Richard", "Clément", "Adrian", "Oussama"]
+    assert config["project"]["team"] == [
+        "Richard Kuete", "Clément Samson", "Adrian Verdes", "Oussama Khadraoui",
+    ]
     assert config["source"]["tables"] == [
         "caracteristiques", "lieux", "vehicules", "usagers"
     ]

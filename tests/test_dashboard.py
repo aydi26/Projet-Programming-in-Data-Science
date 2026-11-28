@@ -191,7 +191,7 @@ def test_onglet_q4_trace_la_carte_du_notebook_08():
     figures = [bloc[1] for bloc in blocs if bloc[0] == "figure"]
 
     assert len(figures) == 1
-    assert figures[0].data[0].type == "scattermap"
+    assert figures[0].data[0].type == "scattergeo"
     assert figures[0].layout.title.text == "Clusters spatiaux d'accidents — métropole"
 
 
@@ -216,7 +216,8 @@ def test_vues_q4_seuil_trop_haut_ne_plante_pas():
 def test_phrase_q4_situe_le_plus_grand_cluster_d_apres_ses_coordonnees():
     """« autour de Paris » n'est écrit que si le centre y est vraiment."""
     assert "autour de Paris" in dashboard.phrase_q4(tables_q4_fictives())
-    assert dashboard.situer(45.76, 4.83).startswith("centré en")
+    assert dashboard.situer(45.76, 4.83) == "autour de Lyon"
+    assert dashboard.situer(50.36, 3.46).startswith("centré en")   # hors des grandes villes
     assert "en attente" in dashboard.phrase_q4({})
 
 

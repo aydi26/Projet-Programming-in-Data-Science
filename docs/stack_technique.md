@@ -59,5 +59,5 @@ Les 15 versions sont figées dans `requirements.txt` et vérifiées par `pytest 
 
 **Trois points de vigilance issus de cette installation** (détail dans la décision D-005) :
 - **Python ≥ 3.12 est exigé**, et non 3.11 comme prévu initialement : c'est `numpy 2.5.5` qui l'impose. Testé sur 3.13.16.
-- **`plotly 7` a supprimé `px.scatter_mapbox`** : les cartes de Q4 et du dashboard utilisent `px.scatter_map()` / `px.density_map()`.
+- **`plotly 7` a supprimé `px.scatter_mapbox`** : les cartes utilisaient d'abord `px.scatter_map()`. **Depuis le 28/11, la carte de Q4 utilise `px.scatter_geo()`** (SVG, contours intégrés à Plotly) : `scatter_map` a besoin de WebGL et d'Internet pour son fond de carte, et l'export HTML du dashboard, preuve de fonctionnement à ouvrir hors ligne, restait vide.
 - **Limite Windows de 260 caractères** : un `.venv` placé dans le dossier du projet atteint 256 caractères. La marge est de 4 caractères ; voir « Problèmes connus » dans le README.
