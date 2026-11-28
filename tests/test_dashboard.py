@@ -220,6 +220,23 @@ def test_phrase_q4_situe_le_plus_grand_cluster_d_apres_ses_coordonnees():
     assert "en attente" in dashboard.phrase_q4({})
 
 
+def test_onglet_q4_reconnait_des_tables_hdbscan():
+    """Option HDBSCAN (28/11) : min_cluster_size à la place d'eps_km dans l'évaluation."""
+    tables_q4 = tables_q4_fictives()
+    evaluation = tables_q4["q4_evaluation"]
+    ligne = evaluation["métrique"] == "eps_km"
+    evaluation.loc[ligne, ["métrique", "valeur"]] = ["min_cluster_size", 100]
+    evaluation.loc[evaluation["métrique"] == "silhouette_haversine", "valeur"] = 0.52
+
+    texte = " ".join(bloc[1] for bloc in dashboard.blocs_q4(tables_q4) if bloc[0] == "texte")
+    phrase = dashboard.phrase_q4(tables_q4)
+
+    assert dashboard.methode_q4(dashboard.mesures_q4(tables_q4)) == "HDBSCAN"
+    assert "HDBSCAN" in texte and "rayon unique" in texte
+    assert phrase.startswith("HDBSCAN trouve") and "nettement séparés" in phrase
+    assert dashboard.phrase_q4(tables_q4_fictives()).startswith("DBSCAN trouve")
+
+
 def test_verifier_tables_detecte_une_q4_incoherente(tables):
     """Q4 ne peut pas compter plus d'accidents que la métropole de Q1."""
     incoherentes = dict(tables)

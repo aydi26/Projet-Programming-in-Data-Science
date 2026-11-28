@@ -1,6 +1,6 @@
 # Interprétation des résultats (étape 13)
 
-**Statut** : 🟡 proposée le 28/11 par Richard, **à valider par les quatre membres en séance le 30/11**. La partie Q4 dépend du choix DBSCAN / HDBSCAN (fiche Q4 §10) et sera revue après la séance.
+**Statut** : 🟡 proposée le 28/11 par Richard, **à valider par les quatre membres en séance le 30/11**. La partie Q4 suit **HDBSCAN** (D-031, proposée le 28/11 en l'absence de Clément, à confirmer en séance).
 
 > Ce document rassemble ce que les 4 requêtes disent **ensemble**. Il sert de source à la conclusion du notebook final (`Richard_kuete_notebook.ipynb`) et au plan des slides. Chaque chiffre vient des tables versionnées de `data/final/` ou de `data/processed/`, mesuré le 28/11 ; aucun n'est arrondi au-delà de ce qu'indique la fiche de la requête.
 >
@@ -14,7 +14,7 @@ Les quatre requêtes aboutissent, par quatre méthodes différentes, au même co
 
 - **Q1** : Paris a le plus d'accidents par habitant (224 par an pour 100 000, moyenne nationale 79,7) mais seulement **0,77 %** d'accidents mortels ; les Landes, le Jura et la Dordogne en ont quatre à cinq fois moins par habitant (42 à 58), mais **15 à 15,7 %** de leurs accidents sont mortels. Sur les départements d'au moins 1 000 accidents, la corrélation de rang entre accidents par habitant et part d'accidents mortels est de **−0,67**.
 - **Q2** : la règle la **moins** mortelle est « plein jour + en agglomération » (2,6 % de mortels, lift 0,46) ; les plus mortelles combinent **hors agglomération** et collision « autre » ou nuit sans éclairage (14 à 16 % de mortels, lift 2,5 à 2,8).
-- **Q4** : le plus grand cluster, l'agglomération parisienne, réunit **95 493 accidents dont 0,98 %** seulement sont mortels. Sur les 126 clusters d'au moins 100 accidents, **122** sont sous la mortalité de base de 5,64 % (médiane : 1,89 %).
+- **Q4** : plus une concentration d'accidents est compacte, moins ses accidents sont mortels. Les clusters HDBSCAN de moins de 2 km de rayon ont **1,58 %** d'accidents mortels, ceux de plus de 10 km **11,38 %**, pour une base de 5,64 %. Autour de Paris, 272 clusters réunissent 61 177 accidents, dont **0,99 %** sont mortels.
 - **Q3** : le volume mensuel suit la saison (juin +15 %, février −17 % par rapport à un mois moyen), donc l'activité et le trafic, et non le danger de la route.
 
 Le chiffre qui résume tout : **hors agglomération, il y a 36,7 % des accidents mais 66,6 % des accidents mortels** (10,4 % de mortels contre 3,0 % en agglomération, soit 3,4 fois plus).
@@ -29,9 +29,9 @@ Le chiffre qui résume tout : **hors agglomération, il y a 36,7 % des accidents
 | 2 | **La route hors agglomération et la nuit concentrent la mortalité.** | Hors agglomération : 66,6 % des accidents mortels pour 36,7 % des accidents. Nuit (22h-05h) : 13,4 % des accidents, 9,45 % mortels contre 4,88 % à la pointe du soir. Nuit sans éclairage + hors agglomération : 14,5 % de mortels (lift 2,5) | Q1, Q2 | Une règle d'association est une **co-occurrence**, pas une cause ; la vitesse, absente des items, en est probablement le facteur sous-jacent |
 | 3 | **Ces résultats sont stables dans le temps.** Ce n'est pas un effet de calendrier | Q1 : corrélation de rang 0,84 à 0,97 entre 2019-2022 et 2023-2025 ; Q2 : 74 règles sur 77 dans les deux périodes, top 5 dans le même ordre | Q1, Q2 | Deux périodes seulement ; 2020 (confinements) est dans la première |
 | 4 | **2026 devrait ressembler à 2022-2025 : environ 54 800 accidents, avec un pic en juin.** | SARIMA : 54 814 accidents prévus (2022-2025 : 54 402 à 55 302 par an) ; juin 5 208, février 3 648. Il bat la prévision naïve en validation (MAE 230 contre 292) et en test 2025 (151 contre 166) | Q3 | Intervalle à 95 % trop large (couverture de 100 % sur 36 mois) ; pas de calendrier ni de météo ; suppose un contexte inchangé |
-| 5 | **Les zones denses d'accidents ne sont pas les zones mortelles.** *(à confirmer après la séance)* | DBSCAN : 4 des 126 clusters d'au moins 100 accidents dépassent la base, tous sur la côte méditerranéenne d'après leur centre (Nice : 1 720 accidents, 6,34 % mortels ; Cannes, Sète) | Q4 | Silhouette −0,08 : clusters peu séparés, et un rayon unique fusionne l'agglomération parisienne. Résultat **descriptif**. HDBSCAN (silhouette +0,52) pourrait changer ce message |
+| 5 | **Plus les accidents sont concentrés, moins ils sont mortels.** *(D-031, à confirmer en séance)* | HDBSCAN, 653 clusters, silhouette +0,52 : mortalité de 1,58 % pour les clusters de moins de 2 km de rayon, 4,83 % de 2 à 5 km, 7,56 % de 5 à 10 km, 11,38 % au-delà (Spearman 0,855 entre rayon et mortalité) | Q4 | Les 241 clusters au-dessus de la base sont des **zones étendues** (rayon médian 5,2 km), **pas des points noirs**. Le hors agglomération n'explique qu'une partie de l'écart. Un seul réglage calculé (40 à 70 min chacun) |
 
-**Proposé pour les slides** : les messages 1, 2 et 4, plus le 5 selon la décision de la séance. Le message 3 est un argument de solidité, à garder pour les questions.
+**Proposé pour les slides** : les messages 1, 2, 4 et 5 (le 5 si D-031 est confirmée). Le message 3 est un argument de solidité, à garder pour les questions.
 
 ## 3. Ce que l'on peut recommander, et ce que l'on ne peut pas
 
@@ -73,7 +73,7 @@ Chaque membre présente une partie, mais **tous doivent pouvoir présenter toute
 | 3 | Q1 — Agrégation + INSEE | Carte ou classement : volume par habitant contre part de mortels ; message 1 | 45 s | Oussama |
 | 4 | Q2 — Motifs fréquents | Les règles les plus et les moins mortelles, repère lift = 1 ; message 2 ; « co-occurrence, pas cause » | 45 s | Adrian |
 | 5 | Q3 — Prévision | Série 2019-2025 et prévision 2026 avec intervalle ; SARIMA contre prévision naïve ; message 4 | 45 s | Richard |
-| 6 | Q4 — Clustering spatial | Carte des clusters ; message 5 selon la séance ; la limite de la silhouette | 45 s | Clément |
+| 6 | Q4 — Clustering spatial | Carte des clusters HDBSCAN colorés par mortalité ; message 5 ; pourquoi HDBSCAN plutôt que DBSCAN (cluster parisien de 95 493 accidents) | 45 s | Clément |
 | 7 | Synthèse | Le fil rouge (36,7 % des accidents, 66,6 % des mortels hors agglomération), ce qu'on peut recommander et ce qu'on ne peut pas | 30 s | Les 4 |
 | — | Démo | Dashboard : un filtre par onglet, puis l'export HTML | après les slides | tirage au sort |
 
@@ -82,6 +82,6 @@ Total : 4 min 15 s, ce qui laisse 45 s de marge.
 ## 7. À valider en séance le 30/11
 
 1. **Le fil rouge** du §1 convient-il comme message central de la soutenance ?
-2. **Les 5 messages** du §2 : lesquels garder pour les slides ? *Proposé : 1, 2 et 4, et le 5 après la décision sur Q4.*
+2. **Les 5 messages** du §2 : lesquels garder pour les slides ? *Proposé : 1, 2, 4 et 5, si D-031 est confirmée.*
 3. **Les recommandations** du §3 : trop prudentes, ou au bon niveau ?
 4. **La répartition des slides** du §6.

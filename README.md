@@ -37,7 +37,7 @@ Sur **382 721 accidents corporels** (2019-2025), dont **22 021 mortels** (5,75 %
 | **Q1 — Agrégation** | `groupby` par département et par tranche horaire, taux pour 100 000 habitants (population **INSEE**, bonus) | Paris a le plus d'accidents par habitant (224 par an pour 100 000), mais seulement 0,77 % sont mortels. La nuit (22h-05h) n'a que 13 % des accidents mais 9,5 % sont mortels, contre 4,9 % à la pointe du soir | [05](notebooks/05_requete_agregation.ipynb) | [`q1_aggregation.py`](src/q1_aggregation.py) |
 | **Q2 — Motifs fréquents** | Apriori sur les circonstances (support 0,01, D-027), règles vers « accident mortel » | 77 règles. Collision « autre » hors agglomération : 15,6 % de mortels, soit 2,7 fois le taux de base | [06](notebooks/06_requete_motifs_frequents.ipynb) | [`q2_frequent_patterns.py`](src/q2_frequent_patterns.py) |
 | **Q3 — Prévision** | SARIMA(0,0,1)(1,1,0)₁₂ avec indicatrices de confinement, comparé à une prévision naïve saisonnière | Il bat la prévision naïve en validation (MAE 230 contre 292) et en test 2025 (151 contre 166). **Prévision 2026 : 54 814 accidents** | [07](notebooks/07_requete_temporelle_prevision.ipynb) | [`q3_forecasting.py`](src/q3_forecasting.py) |
-| **Q4 — Clustering spatial** | DBSCAN en distance haversine (`eps` 0,30 km), métropole | 4 313 clusters, 37 % de bruit, silhouette −0,08 : clusters peu séparés, un seul cluster de 95 493 accidents autour de Paris. Méthode **à valider en séance** (comparaison HDBSCAN dans la fiche Q4) | [08](notebooks/08_requete_spatiale_clustering.ipynb) | [`q4_spatial_clustering.py`](src/q4_spatial_clustering.py) |
+| **Q4 — Clustering spatial** | HDBSCAN en distance haversine (`min_cluster_size` 100), métropole ; DBSCAN remplacé (D-031, à confirmer le 30/11) | 653 clusters, 33 % de bruit, silhouette +0,52. Plus un cluster est étendu, plus il est mortel : 1,6 % sous 2 km de rayon, 11,4 % au-delà de 10 km. Les clusters les plus mortels sont des zones étendues, pas des points noirs | [08](notebooks/08_requete_spatiale_clustering.ipynb) | [`q4_spatial_clustering.py`](src/q4_spatial_clustering.py) |
 
 Les questions, choix et limites de chaque requête sont détaillés dans sa **fiche** ([`docs/decisions.md`](docs/decisions.md)). Les résultats sont écrits dans [`data/final/`](data/final/) et restitués dans un **tableau de bord Dash** ([`dashboard/app.py`](dashboard/app.py)).
 
@@ -136,7 +136,7 @@ python -m src.feature_engineering    # variables dérivées → data/processed/*
 python -m src.q1_aggregation         # télécharge la population INSEE, puis → data/final/q1_*.csv
 python -m src.q2_frequent_patterns   # → data/final/q2_*.csv
 python -m src.q3_forecasting         # → data/final/q3_*.csv
-python src/q4_spatial_clustering.py  # → data/final/q4_*.csv (DBSCAN, environ 20 s)
+python src/q4_spatial_clustering.py  # → data/final/q4_*.csv (HDBSCAN, 40 à 70 min ; DBSCAN : 20 s)
 ```
 
 Relancer ces modules sur les mêmes données redonne **exactement** les fichiers versionnés. Les notebooks 01 à 08 se lisent dans l'ordre et appellent ces mêmes fonctions de `src/`.
@@ -144,7 +144,7 @@ Relancer ces modules sur les mêmes données redonne **exactement** les fichiers
 ### Lancer les tests
 
 ```bash
-pytest                               # 198 tests, environnement compris
+pytest                               # 207 tests, environnement compris
 ```
 
 Une CI GitHub Actions relance les tests à chaque pull request, sauf ceux de l'environnement et du téléchargement.

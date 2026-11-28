@@ -183,6 +183,15 @@ def mesures_q4(tables_q4):
     return dict(zip(evaluation["métrique"], evaluation["valeur"]))
 
 
+# Fonction : dire quelle méthode a produit les tables Q4
+# Input  : mesures (dict) — sortie de mesures_q4
+# Output : str — "HDBSCAN" si q4_evaluation.csv porte min_cluster_size, sinon "DBSCAN"
+# Note   : convention de src/q4_spatial_clustering.py (option ajoutée le 28/11) :
+#          DBSCAN écrit eps_km, HDBSCAN écrit min_cluster_size à sa place.
+def methode_q4(mesures):
+    return "HDBSCAN" if "min_cluster_size" in mesures else "DBSCAN"
+
+
 # =====================================================================
 # Mise en forme
 # =====================================================================
@@ -347,15 +356,30 @@ def phrase_q4(tables_q4):
     plus_grand = clusters.loc[clusters["nombre_accidents"].idxmax()]
     gros = clusters.loc[clusters["nombre_accidents"] >= SEUIL_CLUSTER]
     au_dessus = int((gros["taux_mortalite_accidents_pct"] > mesures["taux_mortalite_base_pct"]).sum())
+    silhouette = mesures["silhouette_haversine"]
+    seulement = " seulement" if plus_grand["taux_mortalite_accidents_pct"] < mesures["taux_mortalite_base_pct"] else ""
     return (
-        f"DBSCAN trouve {fr(mesures['nombre_clusters'])} clusters ; le plus grand, "
+        f"{methode_q4(mesures)} trouve {fr(mesures['nombre_clusters'])} clusters ; le plus grand, "
         f"{situer(plus_grand['lat'], plus_grand['long'])}, réunit "
         f"{fr(plus_grand['nombre_accidents'])} accidents, dont "
-        f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % seulement sont mortels. "
+        f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} %{seulement} sont mortels. "
         f"Sur les {len(gros)} clusters d'au moins {SEUIL_CLUSTER} accidents, {au_dessus} "
-        "dépassent la mortalité de base. Clusters peu séparés (silhouette "
-        f"{fr(mesures['silhouette_haversine'], 3)}) : résultat descriptif, à valider en séance."
+        f"dépassent la mortalité de base. {lire_silhouette(silhouette)} (silhouette "
+        f"{fr(silhouette, 3)}) : résultat descriptif, à valider en séance."
     )
+
+
+# Fonction : traduire une silhouette en mots
+# Input  : silhouette (float) — entre −1 et 1
+# Output : str — « Clusters peu séparés », « assez séparés » ou « nettement séparés »
+# Note   : seuils usuels de Kaufman et Rousseeuw (1990) : ≤ 0,25 pas de structure
+#          substantielle, 0,26 à 0,50 structure faible, > 0,50 structure raisonnable.
+def lire_silhouette(silhouette):
+    if silhouette <= 0.25:
+        return "Clusters peu séparés"
+    if silhouette <= 0.50:
+        return "Clusters assez séparés"
+    return "Clusters nettement séparés"
 
 
 # Fonction : construire l'onglet « Vue d'ensemble »
@@ -765,6 +789,36 @@ def blocs_q4(tables_q4):
     carte, table, resume = vues_q4(tables_q4)
     plus_grand = clusters.loc[clusters["nombre_accidents"].idxmax()]
     base = mesures["taux_mortalite_base_pct"]
+    if methode_q4(mesures) == "HDBSCAN":
+        methode = (
+            f"**Méthode.** HDBSCAN, distance haversine, sur les {fr(mesures['nombre_accidents'])} "
+            "accidents de métropole aux coordonnées fiables (D-003, D-014). Au lieu d'un rayon "
+            "unique, HDBSCAN estime la densité d'accidents de chaque zone (d'après les "
+            f"{int(mesures['min_samples'])} plus proches voisins) et ne garde que les zones denses "
+            f"d'au moins {fr(mesures['min_cluster_size'])} accidents. Une agglomération peut "
+            "donc se découper en plusieurs clusters de densités différentes. Paramètres "
+            "proposés dans la fiche Q4, à valider en séance.")
+        limites = (
+            "**Limites.** Chaque cluster compte au moins "
+            f"{fr(mesures['min_cluster_size'])} accidents par construction : ce seuil est un "
+            "paramètre, pas une propriété des données. Un cluster décrit une concentration "
+            "d'accidents, pas un tronçon dangereux, et sa part de mortels se lit avec son "
+            "effectif. Les clusters au-dessus de la mortalité de base sont surtout des zones "
+            "étendues, de plusieurs kilomètres de rayon : ce ne sont pas des points noirs "
+            "(fiche Q4, analyse du 28/11, et notebook 08).")
+    else:
+        methode = (
+            f"**Méthode.** DBSCAN, distance haversine, sur les {fr(mesures['nombre_accidents'])} "
+            "accidents de métropole aux coordonnées fiables (D-003, D-014). Un cluster est un "
+            f"ensemble d'accidents dont chacun a au moins {int(mesures['min_samples'])} voisins "
+            f"à moins de {fr(mesures['eps_km'] * 1000)} m, de proche en proche. Paramètres "
+            "proposés dans la fiche Q4, à valider en séance.")
+        limites = (
+            "**Limites.** La silhouette globale est négative : les clusters sont peu séparés. "
+            "Avec un rayon unique, DBSCAN enchaîne de proche en proche toute une zone dense "
+            "en un seul cluster et découpe le reste en milliers de petits groupes. "
+            "Le choix des paramètres, voire de la méthode, est à trancher en séance "
+            "(fiche Q4, §10).")
     controles = [
         html.Label(["Accidents minimum pour afficher un cluster", dcc.Slider(
             id="q4-minimum", min=0, max=1000, step=None, value=SEUIL_CLUSTER,
@@ -774,11 +828,7 @@ def blocs_q4(tables_q4):
         ("texte",
          "**Question.** Les accidents se concentrent-ils dans des zones précises de "
          "métropole, et la part d'accidents mortels varie-t-elle entre ces zones ?\n\n"
-         f"**Méthode.** DBSCAN, distance haversine, sur les {fr(mesures['nombre_accidents'])} "
-         "accidents de métropole aux coordonnées fiables (D-003, D-014). Un cluster est un "
-         f"ensemble d'accidents dont chacun a au moins {int(mesures['min_samples'])} voisins "
-         f"à moins de {fr(mesures['eps_km'] * 1000)} m, de proche en proche. Paramètres "
-         "proposés dans la fiche Q4, à valider en séance."),
+         + methode),
         ("cartes", [
             (fr(mesures["nombre_clusters"]), "clusters détectés"),
             (fr(mesures["part_bruit_pct"], 1) + " %", "des accidents hors de tout cluster (bruit)"),
@@ -801,14 +851,13 @@ def blocs_q4(tables_q4):
         ("figure", carte, "q4-carte"),
         ("texte",
          f"**Lecture.** Le plus grand cluster, {situer(plus_grand['lat'], plus_grand['long'])}, "
-         f"réunit {fr(plus_grand['nombre_accidents'])} accidents, mais seulement "
-         f"{fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont mortels : comme en Q1, "
-         "la densité urbaine fait le volume, pas la gravité.\n\n"
-         "**Limites.** La silhouette globale est négative : les clusters sont peu séparés. "
-         "Avec un rayon unique, DBSCAN enchaîne de proche en proche toute une zone dense "
-         "en un seul cluster et découpe le reste en milliers de petits groupes. "
-         "Le choix des paramètres, voire de la méthode, est à trancher en séance "
-         "(fiche Q4, §10)."),
+         f"réunit {fr(plus_grand['nombre_accidents'])} accidents, "
+         + (f"mais seulement {fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont "
+            "mortels : comme en Q1, la densité urbaine fait le volume, pas la gravité.\n\n"
+            if plus_grand["taux_mortalite_accidents_pct"] < base else
+            f"dont {fr(plus_grand['taux_mortalite_accidents_pct'], 2)} % sont mortels, "
+            f"au-dessus de la base de {fr(base, 2)} %.\n\n")
+         + limites),
         ("titre", "Clusters affichés (triables, filtrables)"),
         ("table", table, "q4-table"),
         ("titre", "Évaluation complète (q4_evaluation.csv)"),
