@@ -203,7 +203,8 @@ C'est attendu sans la dernière ligne de `requirements.txt`, qui existe précis�
 | [feuille_de_route.md](docs/feuille_de_route.md) | Les 14 étapes : objectifs, livrables, critères de fin |
 | [organisation_equipe.md](docs/organisation_equipe.md) | Méthode de travail à 4, rôles tournants, calendrier |
 | [repartition.md](docs/repartition.md) | Qui pilote / copilote quel fichier, et quand |
-| [decisions.md](docs/decisions.md) | Journal des décisions |
+| [decisions.md](docs/decisions.md) | Journal des décisions et fiches des 4 requêtes |
+| [interpretation.md](docs/interpretation.md) | Ce que disent les 4 requêtes ensemble : messages clés, limites, plan des slides |
 | [suivi.md](docs/suivi.md) | Avancement, blocages, checklist de conformité |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Règles Git / GitHub |
 
