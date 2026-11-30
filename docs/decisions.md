@@ -34,6 +34,7 @@
 | D-028 | Q3 : série France entière, accidents seuls, 2020 par indicatrices (option C) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-029 | Q3 : SARIMA(0,0,1)(1,1,0)₁₂, choisi par AIC parmi les modèles valides | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-030 | Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
+| D-031 | Q4 : HDBSCAN au lieu de DBSCAN | ✅ Validée en séance le 30/11 | 30/11/2026 |
 
 ---
 
@@ -318,14 +319,14 @@
 - **Limite de la validation** : l'ordre a été choisi sur 2019-2024, donc les scores de 2023 et 2024 sont légèrement optimistes. Seul 2025 est entièrement hors échantillon.
 
 ### D-031 — Q4 : HDBSCAN au lieu de DBSCAN
-- **Statut** : 🟡 **proposée le 28/11 par Richard (chef d'équipe), en l'absence de Clément, pilote de Q4.** À confirmer par l'équipe le 30/11. Elle répond au point 2 du §10 de la fiche Q4.
+- **Statut** : ✅ **validée par l'équipe en séance le 30/11.** Proposée le 28/11 par Richard (chef d'équipe), en l'absence de Clément, pilote de Q4. Elle tranche le point 2 du §10 de la fiche Q4.
 - **Contexte** : avec DBSCAN (`eps_km=0,30`, `min_samples=5`), la silhouette est négative (−0,0762) et l'agglomération parisienne forme un seul cluster de 95 493 accidents. La cause est le rayon unique : la densité des accidents varie trop d'une zone à l'autre.
 - **Choix** : `sklearn.cluster.HDBSCAN`, distance haversine, `min_cluster_size=100`, `min_samples=5`. HDBSCAN adapte la densité à chaque zone. Résultat sur les 361 589 accidents : **653 clusters, 33,04 % de bruit, silhouette +0,5158** (référence permutée −0,8325). Le plus grand cluster compte 10 034 accidents.
 - **Ce qui ne change pas** : le périmètre (D-003, D-014), le format des tables `data/final/q4_*.csv` et le dashboard. DBSCAN reste disponible : `method: "dbscan"` dans `config.yaml` redonne exactement les tables de la PR #41 (vérifié octet par octet le 28/11).
 - **Coût** : 40 à 70 minutes par exécution sur nos machines, contre 18 s pour DBSCAN. Le calcul n'est donc pas relancé à chaque fois, et le notebook 08 lit les tables déjà écrites s'il le faut.
 - ⚠️ **Lecture imposée** : les clusters HDBSCAN plus mortels que la base sont des **zones étendues et peu denses** (rayon médian de 5,2 km), pas des points noirs (fiche Q4, analyse du 28/11, fonction `mesurer_etendue_clusters`). Il ne faut jamais les présenter comme des lieux dangereux.
 - **Démo du notebook final** (ajout du 28/11) : `executer_q4(config, utiliser_cache=True)` relit les étiquettes de `data/processed/q4_etiquettes.npz` au lieu de refaire 40 à 70 min de calcul. Elles ne sont relues que si une empreinte SHA-256 des coordonnées, de la méthode, des paramètres et de la version de scikit-learn est identique ; sinon le calcul est refait. Le module et le notebook 08 gardent leur comportement (pas de cache par défaut).
-- **Si l'équipe refuse le 30/11** : remettre `method: "dbscan"` et relancer le module (18 s). Le message 5 de `interpretation.md` reprend alors sa version DBSCAN.
+- **Retour possible à DBSCAN** (non retenu le 30/11) : remettre `method: "dbscan"` et relancer le module (18 s).
 
 ---
 
@@ -799,7 +800,7 @@ Mesurées avec le module de la PR #41 et l'échantillonneur de `src/evaluation.p
 
 #### Bascule vers HDBSCAN (Richard, 28/11, en l'absence de Clément)
 
-Clément étant indisponible, l'option (b) a été réalisée pour lui, en gardant sa méthode et son code. Le choix est proposé en **D-031**, à confirmer le 30/11.
+Clément étant indisponible, l'option (b) a été réalisée pour lui, en gardant sa méthode et son code. Le choix est proposé en **D-031**, validée en séance le 30/11.
 
 - **Code** : `q4_spatial_clustering.py` accepte `method: "dbscan"` ou `"hdbscan"` dans `config.yaml`, avec `min_cluster_size` pour HDBSCAN. La table d'évaluation porte `min_cluster_size` au lieu de `eps_km`, ce qui permet au dashboard de nommer la méthode. Tests ajoutés dans `tests/test_q4_spatial_clustering.py` et `tests/test_dashboard.py`. Avec `method: "dbscan"`, les tables de la PR #41 sont reproduites octet par octet.
 - **Analyse des 653 clusters** (tous d'au moins 100 accidents, par construction) :

@@ -109,7 +109,7 @@ analysis:                     # paramètres des 4 requêtes — à régler penda
     frequency: "MS"           # série mensuelle, indexée au 1er du mois ("M" refusé par pandas 3 ; fiche Q3 §10.4)
     horizon: 12
   spatial_clustering:
-    method: "hdbscan"          # [D-031 proposée le 28/11, à confirmer le 30/11] "dbscan" ou "hdbscan" (fiche Q4 §10)
+    method: "hdbscan"          # [D-031, validée le 30/11] "dbscan" ou "hdbscan" (fiche Q4 §10)
     eps_km: 0.30               # [À VALIDER] DBSCAN seulement — fiche Q4 §3 : meilleur des 4 réglages explorés
     min_samples: 5             # [À VALIDER] voisins minimum d'un point dense (DBSCAN et HDBSCAN)
     min_cluster_size: 100      # [À VALIDER] HDBSCAN seulement — taille minimale d'un cluster (40 à 70 min de calcul)

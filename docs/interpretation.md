@@ -1,6 +1,6 @@
 # Interprétation des résultats (étape 13)
 
-**Statut** : 🟡 proposée le 28/11 par Richard, **à valider par les quatre membres en séance le 30/11**. La partie Q4 suit **HDBSCAN** (D-031, proposée le 28/11 en l'absence de Clément, à confirmer en séance).
+**Statut** : 🟡 proposée le 28/11 par Richard, **à valider par les quatre membres en séance le 30/11**. La partie Q4 suit **HDBSCAN** (D-031, proposée le 28/11 en l'absence de Clément, validée en séance le 30/11).
 
 > Ce document rassemble ce que les 4 requêtes disent **ensemble**. Il sert de source à la conclusion du notebook final (`Richard_kuete_notebook.ipynb`) et au plan des slides. Chaque chiffre vient des tables versionnées de `data/final/` ou de `data/processed/`, mesuré le 28/11 ; aucun n'est arrondi au-delà de ce qu'indique la fiche de la requête.
 >
@@ -29,9 +29,9 @@ Le chiffre qui résume tout : **hors agglomération, il y a 36,7 % des accidents
 | 2 | **La route hors agglomération et la nuit concentrent la mortalité.** | Hors agglomération : 66,6 % des accidents mortels pour 36,7 % des accidents. Nuit (22h-05h) : 13,4 % des accidents, 9,45 % mortels contre 4,88 % à la pointe du soir. Nuit sans éclairage + hors agglomération : 14,5 % de mortels (lift 2,5) | Q1, Q2 | Une règle d'association est une **co-occurrence**, pas une cause ; la vitesse, absente des items, en est probablement le facteur sous-jacent |
 | 3 | **Ces résultats sont stables dans le temps.** Ce n'est pas un effet de calendrier | Q1 : corrélation de rang 0,84 à 0,97 entre 2019-2022 et 2023-2025 ; Q2 : 74 règles sur 77 dans les deux périodes, top 5 dans le même ordre | Q1, Q2 | Deux périodes seulement ; 2020 (confinements) est dans la première |
 | 4 | **2026 devrait ressembler à 2022-2025 : environ 54 800 accidents, avec un pic en juin.** | SARIMA : 54 814 accidents prévus (2022-2025 : 54 402 à 55 302 par an) ; juin 5 208, février 3 648. Il bat la prévision naïve en validation (MAE 230 contre 292) et en test 2025 (151 contre 166) | Q3 | Intervalle à 95 % trop large (couverture de 100 % sur 36 mois) ; pas de calendrier ni de météo ; suppose un contexte inchangé |
-| 5 | **Plus les accidents sont concentrés, moins ils sont mortels.** *(D-031, à confirmer en séance)* | HDBSCAN, 653 clusters, silhouette +0,52 : mortalité de 1,58 % pour les clusters de moins de 2 km de rayon, 4,83 % de 2 à 5 km, 7,56 % de 5 à 10 km, 11,38 % au-delà (Spearman 0,855 entre rayon et mortalité) | Q4 | Les 241 clusters au-dessus de la base sont des **zones étendues** (rayon médian 5,2 km), **pas des points noirs**. Le hors agglomération n'explique qu'une partie de l'écart. Un seul réglage calculé (40 à 70 min chacun) |
+| 5 | **Plus les accidents sont concentrés, moins ils sont mortels.** *(D-031, validée le 30/11)* | HDBSCAN, 653 clusters, silhouette +0,52 : mortalité de 1,58 % pour les clusters de moins de 2 km de rayon, 4,83 % de 2 à 5 km, 7,56 % de 5 à 10 km, 11,38 % au-delà (Spearman 0,855 entre rayon et mortalité) | Q4 | Les 241 clusters au-dessus de la base sont des **zones étendues** (rayon médian 5,2 km), **pas des points noirs**. Le hors agglomération n'explique qu'une partie de l'écart. Un seul réglage calculé (40 à 70 min chacun) |
 
-**Proposé pour les slides** : les messages 1, 2, 4 et 5 (le 5 si D-031 est confirmée). Le message 3 est un argument de solidité, à garder pour les questions.
+**Proposé pour les slides** : les messages 1, 2, 4 et 5 (D-031 validée le 30/11). Le message 3 est un argument de solidité, à garder pour les questions.
 
 ## 3. Ce que l'on peut recommander, et ce que l'on ne peut pas
 
@@ -82,6 +82,6 @@ Total : 4 min 15 s, ce qui laisse 45 s de marge.
 ## 7. À valider en séance le 30/11
 
 1. **Le fil rouge** du §1 convient-il comme message central de la soutenance ?
-2. **Les 5 messages** du §2 : lesquels garder pour les slides ? *Proposé : 1, 2, 4 et 5, si D-031 est confirmée.*
+2. **Les 5 messages** du §2 : lesquels garder pour les slides ? *Proposé : 1, 2, 4 et 5 (D-031 validée le 30/11).*
 3. **Les recommandations** du §3 : trop prudentes, ou au bon niveau ?
 4. **La répartition des slides** du §6.
