@@ -158,13 +158,13 @@ Certains fichiers sont utilisés par tout le monde. Leur pilote en est le **gard
 
 | Quand | Qui | Quoi | Attend | Débloque |
 |---|---|---|---|---|
-| ~~ven. 27/11~~ | Clément (+ Richard) | ~~**Fiche Q4**~~ → ✅ 27/11 (PR #41), 🟡 à valider le 30/11 | — | Q4 |
+| ~~ven. 27/11~~ | Clément (+ Richard) | ~~**Fiche Q4**~~ → ✅ 27/11 (PR #41), validée le 30/11 (D-034) | — | Q4 |
 | ven. 27/11 | Clément | Environnement figé : `pytest tests/test_environment.py` → D-005 (Oussama : ✅ reporté le 26/11) | — | porte J1 complète |
 | ~~ven. 27/11 → lun. 30/11~~ | Clément (+ Richard) | ~~**Q4**~~ → ✅ 27/11 (PR #41) : `q4_spatial_clustering.py` + notebook 08 + métriques dans `evaluation.py` | fiche Q4 | J4 |
 | ~~ven. 27/11 → lun. 30/11~~ | Oussama (+ Richard) | ~~**Dashboard dans `main`**~~ → ✅ 26/11 : `dashboard/app.py` repris de la base d'Oussama (`oussama_project_tasks`) et branché par Richard sur `data/final/q*_*.csv` ; 6 onglets, filtres, export HTML. **Oussama relit la PR** et doit pouvoir le présenter | — | S4 |
 | ~~lun. 30/11~~ | Clément | ~~Tables Q4 pour le dashboard~~ → ✅ 27/11 : contrat respecté, onglet Q4 rempli (PR #41, puis carte et filtre ajoutés par Richard) | Q4 | J4 |
 | ~~ven. 27/11~~ | Richard | ~~Fixer le nom des livrables~~ → ✅ `Richard_kuete` (26/11) | — | dépôt |
-| 🤝 lun. 30/11 *(proposé)* | **Les 4** | Séance courte : trancher le §10 des fiches Q1, Q2 et **Q4** (paramètres DBSCAN, silhouette négative, cluster parisien) ; si la méthode change, Clément relance Q4 **avant le gel du 02/12**. *28/11 : HDBSCAN appliqué par Richard en l'absence de Clément (D-031), ✅ 30/11 : HDBSCAN validé en séance* | fiches | J4 |
+| ~~🤝 lun. 30/11~~ ✅ | **Les 4** | Séance courte : trancher le §10 des fiches Q1, Q2 et **Q4** (paramètres DBSCAN, silhouette négative, cluster parisien) ; si la méthode change, Clément relance Q4 **avant le gel du 02/12**. *28/11 : HDBSCAN appliqué par Richard en l'absence de Clément (D-031), ✅ 30/11 : HDBSCAN validé en séance ; fiches Q1, Q2 et Q4 et interprétation validées (D-031 à D-035, CR séance 03)* | fiches | J4 |
 
 #### S3 — 01/12 → 02/12 · Terminer, évaluer, interpréter
 
