@@ -980,8 +980,8 @@ def blocs_q4(tables_q4):
             "unique, HDBSCAN estime la densité d'accidents de chaque zone (d'après les "
             f"{int(mesures['min_samples'])} plus proches voisins) et ne garde que les zones denses "
             f"d'au moins {fr(mesures['min_cluster_size'])} accidents. Une agglomération peut "
-            "donc se découper en plusieurs clusters de densités différentes. Paramètres "
-            "proposés dans la fiche Q4, à valider en séance.")
+            "donc se découper en plusieurs clusters de densités différentes. Méthode et "
+            "paramètres validés en séance le 30/11 (D-031).")
         limites = (
             "**Limites.** Chaque cluster compte au moins "
             f"{fr(mesures['min_cluster_size'])} accidents par construction : ce seuil est un "

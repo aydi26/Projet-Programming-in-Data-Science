@@ -9,7 +9,7 @@ Pilote : Clément — Copilote : Richard (cf. docs/repartition.md)
 Option HDBSCAN (fiche Q4 §10, point 2) et mesure de l'étendue des clusters
 ajoutées par Richard le 28/11, en l'absence de Clément. La méthode se choisit
 par analysis.spatial_clustering.method : config.yaml propose "hdbscan"
-(D-031, à confirmer le 30/11) ; "dbscan" redonne les tables de la PR #41.
+(D-031, validée le 30/11) ; "dbscan" redonne les tables de la PR #41.
 Sans clé method, le module garde DBSCAN.
 """
 
