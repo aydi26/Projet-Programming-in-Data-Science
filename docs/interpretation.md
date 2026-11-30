@@ -1,6 +1,6 @@
 # Interprétation des résultats (étape 13)
 
-**Statut** : 🟡 proposée le 28/11 par Richard, **à valider par les quatre membres en séance le 30/11**. La partie Q4 suit **HDBSCAN** (D-031, proposée le 28/11 en l'absence de Clément, validée en séance le 30/11).
+**Statut** : ✅ **validée en séance le 30/11** (D-035, CR séance 03). Proposée le 28/11 par Richard. La partie Q4 suit **HDBSCAN** (D-031, validée le même jour).
 
 > Ce document rassemble ce que les 4 requêtes disent **ensemble**. Il sert de source à la conclusion du notebook final (`Richard_kuete_notebook.ipynb`) et au plan des slides. Chaque chiffre vient des tables versionnées de `data/final/` ou de `data/processed/`, mesuré le 28/11 ; aucun n'est arrondi au-delà de ce qu'indique la fiche de la requête.
 >
@@ -79,9 +79,9 @@ Chaque membre présente une partie, mais **tous doivent pouvoir présenter toute
 
 Total : 4 min 15 s, ce qui laisse 45 s de marge.
 
-## 7. À valider en séance le 30/11
+## 7. Validé en séance le 30/11 (D-035)
 
-1. **Le fil rouge** du §1 convient-il comme message central de la soutenance ?
-2. **Les 5 messages** du §2 : lesquels garder pour les slides ? *Proposé : 1, 2, 4 et 5 (D-031 validée le 30/11).*
-3. **Les recommandations** du §3 : trop prudentes, ou au bon niveau ?
-4. **La répartition des slides** du §6.
+1. **Le fil rouge** du §1 convient-il comme message central de la soutenance ? → ✅ **oui**.
+2. **Les 5 messages** du §2 : lesquels garder pour les slides ? → ✅ **1, 2, 4 et 5** ; le 3 est gardé pour les questions.
+3. **Les recommandations** du §3 : trop prudentes, ou au bon niveau ? → ✅ **au bon niveau**.
+4. **La répartition des slides** du §6. → ✅ **retenue** ; chacun doit pouvoir présenter toutes les slides.

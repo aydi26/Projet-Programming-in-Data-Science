@@ -222,3 +222,18 @@ def test_ecrire_resultats_ecrit_des_fins_de_ligne_lf(tmp_path):
 
     for chemin in chemins.values():
         assert b"\r\n" not in chemin.read_bytes()
+
+
+# Fonction : vérifier que config.yaml reprend les seuils de Q2
+# Input  : aucun — lit config/config.yaml
+# Output : aucun (assertions)
+# Note   : le module lit ses constantes, la configuration les documente (D-033).
+#          Ce test empêche les deux sources de diverger.
+def test_config_reprend_les_seuils_de_q2():
+    from src.data_loading import load_config
+
+    config = load_config(racine_projet / "config" / "config.yaml")
+    seuils = config["analysis"]["pattern_mining"]
+
+    assert seuils["min_support"] == q2.SUPPORT_MINIMAL
+    assert seuils["min_confidence"] == q2.CONFIANCE_MINIMALE

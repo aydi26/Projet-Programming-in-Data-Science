@@ -34,7 +34,11 @@
 | D-028 | Q3 : série France entière, accidents seuls, 2020 par indicatrices (option C) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-029 | Q3 : SARIMA(0,0,1)(1,1,0)₁₂, choisi par AIC parmi les modèles valides | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-030 | Q3 : SARIMA retenu contre la prévision naïve ; intervalle prudent | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
-| D-031 | Q4 : HDBSCAN au lieu de DBSCAN | ✅ Validée en séance le 30/11 | 30/11/2026 |
+| D-031 | Q4 : HDBSCAN au lieu de DBSCAN | ✅ Validée en séance (CR séance 03) | 30/11/2026 |
+| D-032 | Fiche Q1 validée : option B pour les 7 territoires sans population, population 2022 | ✅ Validée en séance (CR séance 03) | 30/11/2026 |
+| D-033 | Fiche Q2 validée : vitesse (`vma`) non ajoutée aux items, seuils reportés dans `config.yaml` | ✅ Validée en séance (CR séance 03) | 30/11/2026 |
+| D-034 | Fiche Q4 validée : silhouette comparée aux étiquettes permutées, centroïde sphérique | ✅ Validée en séance (CR séance 03) | 30/11/2026 |
+| D-035 | Interprétation et plan de la soutenance validés | ✅ Validée en séance (CR séance 03) | 30/11/2026 |
 
 ---
 
@@ -319,7 +323,7 @@
 - **Limite de la validation** : l'ordre a été choisi sur 2019-2024, donc les scores de 2023 et 2024 sont légèrement optimistes. Seul 2025 est entièrement hors échantillon.
 
 ### D-031 — Q4 : HDBSCAN au lieu de DBSCAN
-- **Statut** : ✅ **validée par l'équipe en séance le 30/11.** Proposée le 28/11 par Richard (chef d'équipe), en l'absence de Clément, pilote de Q4. Elle tranche le point 2 du §10 de la fiche Q4.
+- **Statut** : ✅ **validée par l'équipe en séance le 30/11** (CR séance 03). Proposée le 28/11 par Richard (chef d'équipe), en l'absence de Clément, pilote de Q4. Elle tranche le point 2 du §10 de la fiche Q4.
 - **Contexte** : avec DBSCAN (`eps_km=0,30`, `min_samples=5`), la silhouette est négative (−0,0762) et l'agglomération parisienne forme un seul cluster de 95 493 accidents. La cause est le rayon unique : la densité des accidents varie trop d'une zone à l'autre.
 - **Choix** : `sklearn.cluster.HDBSCAN`, distance haversine, `min_cluster_size=100`, `min_samples=5`. HDBSCAN adapte la densité à chaque zone. Résultat sur les 361 589 accidents : **653 clusters, 33,04 % de bruit, silhouette +0,5158** (référence permutée −0,8325). Le plus grand cluster compte 10 034 accidents.
 - **Ce qui ne change pas** : le périmètre (D-003, D-014), le format des tables `data/final/q4_*.csv` et le dashboard. DBSCAN reste disponible : `method: "dbscan"` dans `config.yaml` redonne exactement les tables de la PR #41 (vérifié octet par octet le 28/11).
@@ -327,6 +331,37 @@
 - ⚠️ **Lecture imposée** : les clusters HDBSCAN plus mortels que la base sont des **zones étendues et peu denses** (rayon médian de 5,2 km), pas des points noirs (fiche Q4, analyse du 28/11, fonction `mesurer_etendue_clusters`). Il ne faut jamais les présenter comme des lieux dangereux.
 - **Démo du notebook final** (ajout du 28/11) : `executer_q4(config, utiliser_cache=True)` relit les étiquettes de `data/processed/q4_etiquettes.npz` au lieu de refaire 40 à 70 min de calcul. Elles ne sont relues que si une empreinte SHA-256 des coordonnées, de la méthode, des paramètres et de la version de scikit-learn est identique ; sinon le calcul est refait. Le module et le notebook 08 gardent leur comportement (pas de cache par défaut).
 - **Retour possible à DBSCAN** (non retenu le 30/11) : remettre `method: "dbscan"` et relancer le module (18 s).
+
+### D-032 — Fiche Q1 validée
+- **Statut** : ✅ validée en séance le 30/11 (CR séance 03). Elle tranche les 5 points du §10 de la fiche Q1, tels que proposés.
+- **Question** : retenue telle quelle. C'est aussi la question générale de la soutenance (slide 1).
+- **7 territoires sans population INSEE** (975, 976, 977, 978, 986, 987, 988 ; 4 635 accidents, 1,21 %) : **option B**. Ils restent dans les classements en volume et en gravité, sans taux pour 100 000 habitants.
+- **17 territoires de moins de 1 000 accidents** : leur part de mortels est **signalée avec son effectif**, sans les retirer du classement.
+- **Population** : un seul millésime, **2022**.
+- **Territoire** : **France entière**, comme Q2 et Q3.
+- **Conséquence** : aucune. C'est déjà ce que fait `q1_aggregation.py`, et les tables `data/final/q1_*.csv` ne changent pas.
+
+### D-033 — Fiche Q2 validée ; vitesse non ajoutée aux items
+- **Statut** : ✅ validée en séance le 30/11 (CR séance 03). Elle tranche les points 1, 3, 4 et 5 du §10 de la fiche Q2 ; le point 2 l'avait été par D-027.
+- **Question** : retenue telle quelle. Elle n'est plus une hypothèse.
+- **Vitesse (`vma`) : non ajoutée aux items**, contrairement à la proposition de la fiche. L'ajouter demandait de choisir des tranches, de relancer Q2, puis de reprendre le notebook 06, le dashboard et les slides avant le gel du 02/12. Elle reste une **limite annoncée** (slide 4 : la vitesse, absente des items, explique sans doute « hors agglomération ») et un prolongement possible.
+- **`config.yaml`** : `pattern_mining.min_support` passe de `null` à `0.01` et `min_confidence` à `0.0`. Le code lit toujours les constantes `SUPPORT_MINIMAL` et `CONFIANCE_MINIMALE` de `q2_frequent_patterns.py` ; un test vérifie que la configuration leur reste égale.
+- **Territoire** : **France entière**, comme Q1 et Q3.
+
+### D-034 — Fiche Q4 validée
+- **Statut** : ✅ validée en séance le 30/11 (CR séance 03). Elle tranche les points 1, 3, 4 et 5 du §10 de la fiche Q4 ; le point 2 (la méthode) l'est par D-031.
+- **Question** : retenue telle quelle.
+- **Repère de silhouette** : la permutation aléatoire des étiquettes (−0,83, contre +0,52 pour HDBSCAN).
+- **Centre d'un cluster** : le **centroïde sphérique**, déjà calculé par le code.
+- **Bruit et effectifs** : le bruit est exclu de `q4_clusters.csv` mais compté dans `q4_evaluation.csv`, et chaque part de mortels est publiée avec son effectif. Avec HDBSCAN, chaque cluster compte au moins 100 accidents par construction : le seuil d'affichage du dashboard (100 par défaut) n'en écarte aucun.
+- **Paramètres** : `min_cluster_size=100` et `min_samples=5`, validés avec D-031. `config.yaml` ne porte plus la mention `[À VALIDER]`.
+
+### D-035 — Interprétation et plan de la soutenance validés
+- **Statut** : ✅ validée en séance le 30/11 (CR séance 03). Elle tranche les 4 points du §7 de `interpretation.md`, tels que proposés.
+- **Fil rouge** : « le volume n'est pas la gravité » est le message central de la soutenance.
+- **Slides** : les messages 1, 2, 4 et 5. Le message 3 (la solidité du constat) est gardé pour les questions.
+- **Recommandations** : celles du §3, au niveau proposé : deux cibles de prévention, contrôles selon la saison, jamais un seul indicateur ; ni cause, ni risque individuel, ni « point noir ».
+- **Répartition** : Richard présente le titre, les données et Q3 ; Oussama Q1 ; Adrian Q2 ; Clément Q4 ; la synthèse se fait à quatre ; la démo est tirée au sort. **Chacun doit pouvoir présenter toutes les slides**, l'enseignant pouvant interroger n'importe qui.
 
 ---
 
@@ -352,7 +387,7 @@ Mesuré le 26/11 sur les tables de `data/processed/`, issues des règles D-009 �
 
 ### Fiche Q1 — Agrégation
 
-**Statut** : 🟡 proposée le 26/11, à valider · **Pilote** : Oussama · **Copilote** : Adrian · **Barème** : T2a, 1 point, et bonus « dataset externe » (INSEE), +1
+**Statut** : ✅ validée le 30/11 : les points du §10 sont tranchés par D-032, validée en séance · **Pilote** : Oussama · **Copilote** : Adrian · **Barème** : T2a, 1 point, et bonus « dataset externe » (INSEE), +1
 
 > Fiche rédigée d'après le travail d'Oussama : `src/q1_aggregation.py`, notebook 05 et fonction `load_insee_population` (PR #27).
 
@@ -442,15 +477,17 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 - **Contextes ultramarins** : les DOM et COM ont des réseaux routiers et des parcs de véhicules différents ; leurs taux se comparent avec prudence.
 
 #### 10. À trancher en séance
-1. **La question du §1 est-elle la bonne ?**
-2. **Les 7 territoires sans population** : option B du §4 ?
-3. **Effectifs minimaux** : faut-il ne pas classer, ou seulement signaler, les taux de mortalité des 17 territoires de moins de 1 000 accidents ? *Proposé : les signaler avec leur effectif, comme dans le notebook 04.*
-4. **Population** : garder un seul millésime (2022), ou une population par année ? *Proposé : 2022. L'écart est faible sur 7 ans et la source reste unique.*
-5. **Territoire** : France entière, comme Q2 et Q3 ?
+Les cinq points sont ✅ **tranchés le 30/11** par D-032, validée en séance :
+
+1. **La question du §1 est-elle la bonne ?** → **oui**.
+2. **Les 7 territoires sans population** : option B du §4 ? → **oui**, option B.
+3. **Effectifs minimaux** : faut-il ne pas classer, ou seulement signaler, les taux de mortalité des 17 territoires de moins de 1 000 accidents ? *Proposé : les signaler avec leur effectif, comme dans le notebook 04.* → **les signaler** avec leur effectif.
+4. **Population** : garder un seul millésime (2022), ou une population par année ? *Proposé : 2022. L'écart est faible sur 7 ans et la source reste unique.* → **2022**.
+5. **Territoire** : France entière, comme Q2 et Q3 ? → **oui**, France entière.
 
 ### Fiche Q2 — Motifs fréquents
 
-**Statut** : 🟡 proposée le 26/11. Ses décisions de modélisation (D-025 à D-027, dont le seuil) ont été validées en séance le 26/11 ; les points 1, 3, 4 et 5 du §10 restent à trancher · **Pilote** : Adrian · **Copilote** : Oussama · **Barème** : T2b, 2 points
+**Statut** : ✅ validée le 30/11 : décisions de modélisation D-025 à D-027 validées le 26/11, points du §10 tranchés par D-033 · **Pilote** : Adrian · **Copilote** : Oussama · **Barème** : T2b, 2 points
 
 #### 1. Question
 **Quelles combinaisons de circonstances accompagnent les accidents mortels, et lesquelles sont propres à la mortalité plutôt que simplement fréquentes ?**
@@ -461,7 +498,7 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 - **Source** : `data/processed/accidents_features.parquet`, enrichie par `feature_engineering.py`. Une ligne = un accident = **une transaction**.
 - **Transactions** : 382 721, pour **47 items** répartis en 8 familles.
 - **Jointures** : aucune. LIEUX est déjà réduite au grain accident (D-011), donc aucun risque de compter un accident deux fois — piège qui gonflerait artificiellement tous les supports.
-- **Territoire** : le code calcule sur la **France entière**, comme Q1 et Q3. D-003, validée le 26/11, ne vise que les cartes et le clustering. À confirmer au §10, point 5.
+- **Territoire** : le code calcule sur la **France entière**, comme Q1 et Q3. D-003, validée le 26/11, ne vise que les cartes et le clustering. Confirmé le 30/11 (D-033).
 
 | Mesuré le 26/11 | France entière | Métropole |
 |---|---|---|
@@ -573,11 +610,13 @@ Chacun a sa cellule markdown dans le notebook (sinon −2 points).
 - Pas de donnée de trafic : les items ne sont pas rapportés à l'exposition.
 
 #### 10. À trancher en séance
-1. **La question du §1 est-elle la bonne ?** Elle a été posée en **hypothèse**, l'étape 8 n'étant pas rédigée quand le module a été écrit. Tout est paramétré pour qu'une reformulation ne coûte qu'un changement de valeur.
+Les points 1, 3, 4 et 5 sont ✅ **tranchés le 30/11** par D-033, validée en séance ; le point 2 l'a été le 26/11 :
+
+1. **La question du §1 est-elle la bonne ?** Elle a été posée en **hypothèse**, l'étape 8 n'étant pas rédigée quand le module a été écrit. Tout est paramétré pour qu'une reformulation ne coûte qu'un changement de valeur. → **oui**, retenue telle quelle.
 2. **Seuil de support** : option B du §4 ? → ✅ **Tranché le 26/11** : D-027 (0,01) validée en séance.
-3. **Ajouter `vma` aux items ?** *Proposé : oui, en 4 ou 5 tranches.* C'est probablement le facteur sous-jacent de plusieurs règles et cela traiterait l'artefact du §9. Coût : une décision de discrétisation de plus.
-4. **`config.yaml`** : `pattern_mining.min_support` et `min_confidence` valent toujours `null`, alors que Q2 utilise ses propres constantes. *Proposé : y reporter 0,01 et 0,0, ou retirer les clés.* Deux sources de vérité finiront par diverger.
-5. **Territoire** : D-003. *D-003, validée le 26/11, ne vise que les cartes et le clustering (Q4) ; Q3 a retenu la France entière (D-028). Reste à dire si Q2 fait de même.*
+3. **Ajouter `vma` aux items ?** *Proposé : oui, en 4 ou 5 tranches.* C'est probablement le facteur sous-jacent de plusieurs règles et cela traiterait l'artefact du §9. Coût : une décision de discrétisation de plus. → **non** : trop coûteux avant le gel du 02/12 ; gardée comme limite annoncée et prolongement possible.
+4. **`config.yaml`** : `pattern_mining.min_support` et `min_confidence` valent toujours `null`, alors que Q2 utilise ses propres constantes. *Proposé : y reporter 0,01 et 0,0, ou retirer les clés.* Deux sources de vérité finiront par diverger. → **0,01 et 0,0 reportés** dans `config.yaml`, avec un test d'égalité aux constantes du module.
+5. **Territoire** : D-003. *D-003, validée le 26/11, ne vise que les cartes et le clustering (Q4) ; Q3 a retenu la France entière (D-028). Reste à dire si Q2 fait de même.* → **France entière**.
 
 ---
 
@@ -684,7 +723,7 @@ Les quatre points sont ✅ **tranchés le 26/11** par D-028, validée en séance
 
 ### Fiche Q4 — Clustering spatial
 
-**Statut** : 🟡 proposée le 27/11, à valider par les quatre membres · **Pilote** : Clément · **Copilote** : Richard · **Barème** : partie spatiale des 4 points « temporel / spatial »
+**Statut** : ✅ validée le 30/11 : méthode HDBSCAN (D-031), points du §10 tranchés par D-034 · **Pilote** : Clément · **Copilote** : Richard · **Barème** : partie spatiale des 4 points « temporel / spatial »
 
 #### 1. Question
 **Les accidents corporels se concentrent-ils dans des zones précises de métropole, et la part d'accidents mortels varie-t-elle entre ces zones ?**
@@ -731,7 +770,7 @@ Le réglage provisoire `eps_km=0,30`, `min_samples=5` a le meilleur score de sil
 2. Exclure les lignes où `coordonnees_suspectes` vaut `True`, puis contrôler l'effectif restant.
 3. Examiner la courbe des distances au 5e voisin et comparer plusieurs couples `eps_km` / `min_samples`, en documentant le nombre de clusters, le bruit, la silhouette, le temps et la mémoire.
 4. Appliquer DBSCAN aux coordonnées en radians avec la distance haversine. `min_samples` compte le point lui-même. Ne pas échantillonner le calcul final.
-5. Pour chaque cluster hors bruit, calculer un centroïde sphérique et agréger le nombre d'accidents, le nombre d'accidents mortels et leur part. Le choix du centroïde sphérique est celui du code actuel, à confirmer (§10).
+5. Pour chaque cluster hors bruit, calculer un centroïde sphérique et agréger le nombre d'accidents, le nombre d'accidents mortels et leur part. Le choix du centroïde sphérique est celui du code actuel, confirmé le 30/11 (D-034).
 6. Contrôler que les clusters et le bruit couvrent exactement les accidents retenus, sans perte ni doublon, puis écrire les tables du §8.
 
 #### 6. Évaluation
@@ -746,7 +785,7 @@ Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon 
 | Indicateur | Comment le lire |
 |---|---|
 | `cluster` | Identifiant technique du groupe, sans ordre de danger. |
-| `lat`, `long` | Centroïde sphérique du cluster ; choix de méthode à confirmer (§10). |
+| `lat`, `long` | Centroïde sphérique du cluster ; choix confirmé le 30/11 (D-034). |
 | `nombre_accidents` | Volume d'accidents observés dans le cluster, pas son risque. |
 | `nombre_accidents_mortels` | Nombre d'accidents ayant entraîné au moins un tué. |
 | `taux_mortalite_accidents_pct` | Accidents mortels ÷ accidents du cluster × 100 ; à comparer aux **5,64 %** de base métropolitaine et à lire avec l'effectif. |
@@ -773,11 +812,13 @@ Chaque indicateur aura une cellule markdown explicative dans le notebook (sinon 
 - L'exclusion de D-014 évite que des coordonnées suspectes créent des groupes artificiels ; elle n'améliore pas les coordonnées ni ne garantit la précision des autres.
 
 #### 10. À trancher en séance
-1. **Question du §1** : cette formulation, qui distingue concentration et gravité observée, répond-elle à la requête ?
-2. **Paramètres** : valider `eps_km=0,30`, `min_samples=5` malgré une silhouette de −0,0762 et un groupe de 95 493 accidents, ou demander d'autres réglages / une méthode adaptée aux densités variables ? `config.yaml` contient ces valeurs avec la mention `[À VALIDER]`.
-3. **Référence d'évaluation** : conserver la permutation aléatoire des étiquettes comme repère de silhouette, ou définir une autre référence spatiale ?
-4. **Centre du cluster** : confirmer le centroïde sphérique utilisé par le code, ou préférer une moyenne arithmétique des latitudes/longitudes ?
-5. **Bruit et petits effectifs** : confirmer que le bruit est exclu de `q4_clusters.csv` mais compté dans l'évaluation, et que les taux de tous les clusters sont publiés avec leurs effectifs, sans seuil de taille caché ?
+Les points 1, 3, 4 et 5 sont ✅ **tranchés le 30/11** par D-034, le point 2 par D-031, validées en séance :
+
+1. **Question du §1** : cette formulation, qui distingue concentration et gravité observée, répond-elle à la requête ? → **oui**.
+2. **Paramètres** : valider `eps_km=0,30`, `min_samples=5` malgré une silhouette de −0,0762 et un groupe de 95 493 accidents, ou demander d'autres réglages / une méthode adaptée aux densités variables ? `config.yaml` contient ces valeurs avec la mention `[À VALIDER]`. → **HDBSCAN** (D-031), `min_cluster_size=100`, `min_samples=5`.
+3. **Référence d'évaluation** : conserver la permutation aléatoire des étiquettes comme repère de silhouette, ou définir une autre référence spatiale ? → **la permutation**, conservée.
+4. **Centre du cluster** : confirmer le centroïde sphérique utilisé par le code, ou préférer une moyenne arithmétique des latitudes/longitudes ? → **centroïde sphérique**.
+5. **Bruit et petits effectifs** : confirmer que le bruit est exclu de `q4_clusters.csv` mais compté dans l'évaluation, et que les taux de tous les clusters sont publiés avec leurs effectifs, sans seuil de taille caché ? → **oui**, confirmé.
 
 #### Mesures complémentaires pour le §10 (Richard, copilote, 27/11)
 

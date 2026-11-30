@@ -13,7 +13,7 @@ project:
     - "Clément Samson"
     - "Adrian Verdes"
     - "Oussama Khadraoui"
-  leader: "Richard_Kuete"               # [À VALIDER] nom de famille du chef d'équipe (nommage des livrables)
+  leader: "Richard_Kuete"               # ✅ D-006 (26/11) : chef d'équipe, sert à nommer les livrables
   repository: "https://github.com/aydi26/Projet-Programming-in-Data-Science"   # lien affiché dans le dashboard et le notebook final
 
 source:
@@ -78,7 +78,7 @@ source:
 
 scope:
   years: [2019, 2020, 2021, 2022, 2023, 2024, 2025]   # ✅ validé le 18/11/2026 (D-002, option A)
-  territory: "metropole"                              # [À VALIDER] metropole | france_entiere
+  territory: "metropole"                              # ✅ D-003 (26/11) : cartes et clustering ; Q1 à Q3 en France entière (D-028, D-032, D-033)
 
 paths:
   raw: "data/raw"
@@ -103,15 +103,15 @@ missing_values:               # codes "non renseigné" observés / documentés
 
 analysis:                     # paramètres des 4 requêtes — à régler pendant l'EDA
   pattern_mining:
-    min_support: null
-    min_confidence: null
+    min_support: 0.01         # ✅ D-027, D-033 : doit rester égal à SUPPORT_MINIMAL (q2_frequent_patterns.py, vérifié par un test)
+    min_confidence: 0.0       # ✅ D-033 : doit rester égal à CONFIANCE_MINIMALE
   forecasting:
     frequency: "MS"           # série mensuelle, indexée au 1er du mois ("M" refusé par pandas 3 ; fiche Q3 §10.4)
     horizon: 12
   spatial_clustering:
     method: "hdbscan"          # [D-031, validée le 30/11] "dbscan" ou "hdbscan" (fiche Q4 §10)
-    eps_km: 0.30               # [À VALIDER] DBSCAN seulement — fiche Q4 §3 : meilleur des 4 réglages explorés
-    min_samples: 5             # [À VALIDER] voisins minimum d'un point dense (DBSCAN et HDBSCAN)
-    min_cluster_size: 100      # [À VALIDER] HDBSCAN seulement — taille minimale d'un cluster (40 à 70 min de calcul)
+    eps_km: 0.30               # DBSCAN seulement (non retenu, D-031) — fiche Q4 §3 : meilleur des 4 réglages explorés
+    min_samples: 5             # ✅ D-031 : voisins minimum d'un point dense (DBSCAN et HDBSCAN)
+    min_cluster_size: 100      # ✅ D-031 : HDBSCAN seulement — taille minimale d'un cluster (40 à 70 min de calcul)
 
 random_seed: 42

@@ -3,7 +3,7 @@
 > ESILV — A4 DIA — Programming for Data Science (H. Alatrista-Salas)
 > Analyse et visualisation des accidents corporels de la circulation routière en France, selon le processus **KDD** (*Knowledge Discovery in Databases*).
 
-**Statut** : 🟡 Phase 4 — les 4 requêtes sont faites et restituées dans le dashboard ; méthode de la requête spatiale validée le 30/11 (HDBSCAN, D-031) ; restent les livrables (rendu le 08/12/2026). Voir l'[avancement](docs/suivi.md).
+**Statut** : 🟡 Phase 4 — les 4 requêtes sont faites et restituées dans le dashboard ; fiches des 4 requêtes, méthode spatiale (HDBSCAN) et interprétation validées en séance le 30/11 (D-031 à D-035) ; restent les livrables (rendu le 08/12/2026). Voir l'[avancement](docs/suivi.md).
 
 ## 👥 Équipe
 
