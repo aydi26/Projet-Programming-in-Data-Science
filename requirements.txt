@@ -7,10 +7,9 @@
 # Chaque bibliothèque est justifiée dans docs/stack_technique.md.
 #
 # ⚠️  PYTHON >= 3.12 EXIGÉ par ce jeu de versions (contrainte de numpy
-#     2.5.5). La version commune de l'équipe est la décision D-005,
-#     encore ouverte : si un membre n'a que Python 3.11, soit il met à
-#     jour, soit on abaisse numpy et pandas et on refait tourner les
-#     vérifications.
+#     2.5.5). D-005, close le 30/11 : l'équipe utilise Python 3.12.2
+#     (Clément), 3.13.16 (Adrian), 3.14.1 (Richard) et 3.14.8
+#     (Oussama), avec 14/14 vérifications chez chacun.
 #
 # Vérifier son environnement :  pytest tests/test_environment.py -v
 #
@@ -64,3 +63,11 @@ pyyaml==6.0.3              # lecture de config/config.yaml
 # développement, dans un environnement censé être reproductible.
 # La 2.5.2 est la dernière stable ; testée avec SARIMAX et formula.api.
 wrapt==2.5.2
+
+# --- Outil facultatif (non installé par ce fichier) ------------------
+# Seulement pour scripts/ajouter_png_figures.py, qui ajoute une copie PNG
+# des figures Plotly pour qu'elles s'affichent sur GitHub. Il utilise
+# Chrome ou Edge déjà installé. Testé le 30/11 :
+#   pip install kaleido==1.5.2 -c requirements.txt
+# (ajoute choreographer, logistro et simplejson ; aucune version figée
+# ne change, pip check sans conflit).

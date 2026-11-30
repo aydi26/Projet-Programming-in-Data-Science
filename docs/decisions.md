@@ -8,7 +8,7 @@
 | D-002 | Périmètre temporel : **2019-2025** | ✅ Validée | 18/11/2026 |
 | D-003 | Périmètre géographique | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-004 | Organisation du code (`src/` + notebook final assemblé) | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
-| D-005 | Version de Python commune | 🟡 Jeu de versions figé et testé — en attente de la version de Clément (Adrian, Richard et Oussama : ✅) | 18/11/2026 |
+| D-005 | Version de Python commune | ✅ Close : jeu de versions figé, 14/14 chez les 4 membres (Python 3.12.2 à 3.14.8) | 30/11/2026 |
 | D-006 | Date limite et chef d'équipe : **Richard**, rendu le **08/12/2026** | ✅ Tranchée en séance (CR séance 02) | 26/11/2026 |
 | D-007 | Outil de dashboard : Dash | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
 | D-008 | Pas de PostgreSQL ni de Git LFS | ✅ Validée en séance (CR séance 02) | 26/11/2026 |
@@ -85,7 +85,7 @@
   |---|---|---|
   | Adrian | **3.13.16** (Windows 11) | ✅ 14/14 |
   | Richard | **3.14.1** (Windows 11, venv installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 26/11/2026 |
-  | Clément | 🔎 à relever | — |
+  | Clément | **3.12.2** | ✅ 14/14, relevé le 30/11/2026 |
   | Oussama | **3.14.8** (Windows 10, `.venv` installé depuis `requirements.txt`, `pip check` sans conflit) | ✅ 14/14 le 21/11/2026, revalidé le 25/11/2026 avec les pins `numexpr==2.14.2` et `bottleneck==1.6.1` — *relevé par Oussama sur sa branche (`ab5503f`, `c22f518`), reporté ici le 26/11 ; son `requirements.txt` est identique à celui de `main`* |
 
 - **Jeu de versions figé** : `requirements.txt` contient désormais 15 versions en `==`, résolues ensemble et vérifiées par les 14 tests de `tests/test_environment.py` (lecture BAAC 2019+, Parquet, Apriori, SARIMAX, DBSCAN haversine, Dash, config, et import des modules de `src/`).
@@ -93,7 +93,7 @@
   - **Option A** : tout le monde passe à **3.12 ou plus** → on garde le jeu de versions tel qu'il est testé. *Recommandée.*
   - **Option B** : si un membre est bloqué en 3.11, il faut abaisser `numpy` (et probablement `pandas`, qui en dépend), puis **refaire tourner les tests** et re-figer.
 - ⚠️ **Piège Windows constaté le 26/11 (Richard)** : un `.venv` créé **dans** le dépôt échoue dès l'installation de pip si le chemin du dossier est long (189 caractères ici) et que les chemins longs sont désactivés (`LongPathsEnabled = 0`) : certains fichiers de pip et de plotly dépassent la limite de 260 caractères. Solution sans droits administrateur : créer le venv à un chemin court **hors du dépôt** (ex. `%USERPROFILE%\.venvs\baac`) et le sélectionner comme interpréteur dans VS Code.
-- **Décision restante** : les 3 autres membres relèvent leur version avec `python --version` et lancent `pytest tests/test_environment.py -v`. L'option est tranchée en séance 2.
+- ✅ **Close le 30/11/2026** : les quatre membres passent les 14 vérifications avec le jeu de versions figé. **Option A** de fait : tout le monde est en Python 3.12 ou plus (de 3.12.2 chez Clément à 3.14.8 chez Oussama), le plancher imposé par `numpy 2.5.5`. Il n'y a pas de version unique de Python : le jeu de bibliothèques figé suffit à reproduire les résultats, et les notebooks 07 et final s'exécutent dans cet environnement.
 - **Deux problèmes rencontrés et traités** (détail en commentaire dans `requirements.txt` et dans la section « Problèmes connus » du README) :
   1. **Pré-release involontaire** : `formulaic` (dépendance de `statsmodels`) déclare `wrapt>=1.17.0rc1` pour Python ≥ 3.13. Cette borne étant une pré-release, PEP 440 autorise pip à installer des pré-releases : on obtenait `wrapt 2.6.0.dev1`, une version de développement, dans un environnement censé être reproductible. ➡️ `wrapt==2.5.2` est figé explicitement.
   2. **Limite Windows des chemins (260 caractères)** : le fichier le plus profond installé par JupyterLab fait 155 caractères ; avec le dossier de projet actuel (94 caractères), un `.venv` dans le projet atteint **256 caractères, soit 4 de marge**. ➡️ Un membre dont le chemin est un peu plus long **ne pourra pas installer** sans activer `LongPathsEnabled` ou cloner plus près de la racine. À vérifier chez chacun.
