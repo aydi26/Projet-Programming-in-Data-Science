@@ -70,4 +70,5 @@ jobs:
             tests/test_q4_spatial_clustering.py \
             tests/test_evaluation.py \
             tests/test_dashboard.py \
-            tests/test_assembler_notebook.py \n            tests/test_ajouter_png_figures.py
+            tests/test_assembler_notebook.py \
+            tests/test_ajouter_png_figures.py
