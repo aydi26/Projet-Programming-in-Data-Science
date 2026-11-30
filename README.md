@@ -149,7 +149,17 @@ Relancer ces modules sur les mêmes données redonne **exactement** les fichiers
 python scripts/assembler_notebook.py   # réassemble le notebook après toute modification de src/
 ```
 
-Son bloc `main` exécute tout, du téléchargement au dashboard : environ **1 h** la première fois (HDBSCAN), puis **2 à 3 min**, les étiquettes de Q4 étant relues depuis `data/processed/q4_etiquettes.npz` tant que les données et les paramètres n'ont pas changé.
+Son bloc `main` exécute tout, du téléchargement au dashboard : environ **1 h** la première fois (HDBSCAN), puis **2 à 3 min**, les étiquettes de Q4 étant relues depuis `data/processed/q4_etiquettes.npz` tant que les données et les paramètres n'ont pas changé. La procédure complète (exécution, copie PNG des figures) est dans [`deliverables/README.md`](deliverables/README.md).
+
+### Figures sur GitHub
+
+Les figures Plotly sont interactives dans Jupyter et VS Code, mais GitHub ne les affiche pas. Chaque figure des notebooks 04 à 08 et du notebook final porte donc aussi une **copie PNG**, que GitHub montre à sa place :
+
+```bash
+python scripts/ajouter_png_figures.py notebooks/04_eda.ipynb   # après chaque exécution d'un notebook
+```
+
+Le script ne réexécute rien. Il demande l'outil facultatif `kaleido` (voir `requirements.txt`).
 
 ### Lancer les tests
 

@@ -14,5 +14,8 @@
 
 **Avant le dépôt (J5, 06/12)**, après le gel du code :
 1. `python scripts/assembler_notebook.py` ;
-2. exécuter le notebook en entier depuis `deliverables/`, dans l'environnement figé, pour qu'il contienne ses sorties ;
-3. vérifier qu'il n'affiche aucune erreur ni chemin personnel, puis committer le notebook et l'export HTML du dashboard qu'il a écrit.
+2. exécuter le notebook en entier, **avec le noyau de l'environnement figé** (environ 2 min) :
+   `jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.kernel_name=baac --ExecutePreprocessor.timeout=1800 deliverables/Richard_kuete_notebook.ipynb`.
+   ⚠️ Sans `kernel_name`, Jupyter prend le noyau `python3`, souvent un autre Python : le cache des étiquettes de Q4, lié à la version de scikit-learn, ne sert plus, et HDBSCAN recalcule tout pendant environ 40 minutes. `baac` est le nom du noyau chez Richard ; chacun met le sien. Remettre ensuite le noyau `python3` dans les métadonnées du notebook, pour qu'il s'ouvre chez n'importe qui ;
+3. `python scripts/ajouter_png_figures.py deliverables/Richard_kuete_notebook.ipynb` : ajoute une copie PNG de chaque figure, que GitHub affiche à la place des figures interactives (outil facultatif `kaleido`, voir `requirements.txt`) ;
+4. vérifier qu'il n'affiche aucune erreur ni chemin personnel, puis committer le notebook et l'export HTML du dashboard qu'il a écrit.
